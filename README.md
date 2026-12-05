@@ -373,7 +373,7 @@ Toutes les réponses sont dans l'adresse (`#/recommander?type=conf&jauge=300…`
 
 L'onglet **Veille** (`#/veille`) présente les actualités utiles au SAV en cartes, filtrables par catégorie (**Nouveautés / Firmware / Fin de vie / Bulletins sécurité**), de la plus récente à la plus ancienne. Chaque carte indique la date, l'**impact SAV** (faible, moyen, élevé), la source, l'action à mener et le matériel concerné (lien vers sa fiche). Le filtre est dans l'adresse (`#/veille?f=firmware`).
 
-**La veille est saisie à la main** : le site ne va chercher aucune information sur Internet (aucun appel externe). Le lien de la source s'ouvre dans un nouvel onglet.
+**La veille est proposée automatiquement, puis validée à la main** : chaque lundi, une tâche planifiée cherche les nouveaux firmwares, fins de vie, bulletins de sécurité et nouveautés des produits du catalogue, puis ouvre une pull request qui ne modifie que `data/news.json`. Rien n'est publié tant que la pull request n'est pas acceptée. Le site lui-même ne va chercher aucune information sur Internet (aucun appel externe). Le lien de la source s'ouvre dans un nouvel onglet.
 
 ### Format de `data/news.json`
 

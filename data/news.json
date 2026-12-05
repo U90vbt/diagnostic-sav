@@ -3,7 +3,7 @@
     "version": "0.2.0",
     "updated": "2026-11-22",
     "title": "Veille technologique",
-    "note": "Saisie manuelle : le site ne va chercher aucune information sur Internet."
+    "note": "Mise à jour hebdomadaire proposée automatiquement puis validée à la main ; le site ne va chercher aucune information sur Internet."
   },
   "categories": [
     {
