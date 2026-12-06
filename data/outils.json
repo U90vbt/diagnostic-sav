@@ -59,6 +59,16 @@
         "product": "netgear-gsm4210px",
         "budget": 220,
         "ports": 8
+      },
+      {
+        "product": "yealink-rch240",
+        "budget": 370,
+        "ports": 24
+      },
+      {
+        "product": "yealink-rch80",
+        "budget": 130,
+        "ports": 8
       }
     ],
     "appareils": [
@@ -125,6 +135,26 @@
       {
         "product": "shure-mxa902-aniusb",
         "norme": "poe+"
+      },
+      {
+        "product": "yealink-cm50",
+        "norme": "poe+"
+      },
+      {
+        "product": "yealink-cs10-d",
+        "norme": "poe+"
+      },
+      {
+        "product": "yealink-en300",
+        "norme": "poe+"
+      },
+      {
+        "product": "yealink-de300",
+        "norme": "poe+"
+      },
+      {
+        "product": "yealink-ct200",
+        "norme": "poe"
       }
     ],
     "marge": 0.2

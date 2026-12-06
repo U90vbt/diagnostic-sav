@@ -2,7 +2,7 @@
   "meta": {
     "version": "1.2.0",
     "schema": 2,
-    "updated": "2026-11-27",
+    "updated": "2026-12-06",
     "title": "Recommandation avant-vente",
     "disclaimer": "Recommandation indicative calculée à partir de repères à valider : quantités et modèles à confirmer après repérage.",
     "question_marque": "ecosysteme",
@@ -1405,7 +1405,7 @@
             {
               "produit": "yealink-mvc-s90",
               "qte": 1,
-              "pourquoi": "Teams Rooms sur Windows : MCore 4, MTouch Plus, AVHub, 2 caméras UVC86."
+              "pourquoi": "Teams Rooms sur Windows : MCore 4, MTouch Plus, AVHub, 2 caméras UVC86, RoomSensor."
             },
             {
               "produit": "yealink-mcore-4",
@@ -1436,6 +1436,13 @@
               "qte": 1,
               "pourquoi": "Au fond : suivi du formateur et de l'écran.",
               "repere": "s{salle}_cam_ar",
+              "zone": "salle{salle}",
+              "inclus": "yealink-mvc-s90"
+            },
+            {
+              "produit": "yealink-roomsensor",
+              "qte": 1,
+              "pourquoi": "Réveille le système quand quelqu'un entre ; sur pile, appairé à la tablette.",
               "zone": "salle{salle}",
               "inclus": "yealink-mvc-s90"
             }
@@ -1480,9 +1487,9 @@
           "si": "type == \"salles\"",
           "items": [
             {
-              "produit": "yealink-meetingboard-pro-65",
+              "produit": "yealink-meetingboard-pro-86",
               "qte": 1,
-              "pourquoi": "Version 86\" de la gamme MeetingBoard Pro, en écran tactile de la salle Teams.",
+              "pourquoi": "Écran tactile 86\" de la salle Teams.",
               "repere": "s{salle}_ecran",
               "zone": "salle{salle}"
             }
@@ -1492,28 +1499,28 @@
     },
     {
       "id": "salles_prolongateurs",
-      "titre": "Prolongateurs vers l'écran",
+      "titre": "Image vers l'écran (AV ONE)",
       "par_salle": true,
       "regles": [
         {
-          "si": "type == \"salles\" et distance > 5",
+          "si": "type == \"salles\" et (distance > 5 ou cloison == \"oui\")",
           "items": [
             {
-              "libelle": "Émetteur HDMI + USB · salle {salle}",
+              "produit": "yealink-en300",
               "qte": 1,
-              "pourquoi": "Baie à {distance} m : au-delà d'un câble HDMI ou USB passif.",
-              "repere": "s{salle}_tx",
-              "zone": "baie",
-              "status": "draft"
+              "pourquoi": "En baie : envoie l'image de la réunion (sortie HDMI du MCore) sur le réseau AV.",
+              "repere": "s{salle}_en_mtr",
+              "zone": "baie"
             },
             {
-              "libelle": "Récepteur HDMI + USB · salle {salle}",
+              "produit": "yealink-de300",
               "qte": 1,
-              "pourquoi": "Derrière l'écran.",
-              "status": "draft"
+              "pourquoi": "Derrière l'écran : rend l'image et l'USB du tactile.",
+              "repere": "s{salle}_de_ecran",
+              "zone": "salle{salle}"
             }
           ],
-          "note": "Prolongateurs hors catalogue Yealink : modèle à choisir (HDMI 4K et USB pour le tactile)."
+          "note": "Baie à {distance} m ou salles réunies : l'image passe par le réseau AV (Yealink AV ONE), sans limite de 5 m du HDMI ; le CT200 choisit quel écran affiche quoi."
         }
       ]
     },
@@ -1579,17 +1586,37 @@
       "filtre_marque": true,
       "regles": [
         {
-          "si": "type == \"salles\"",
+          "si": "type == \"salles\" et non (cloison == \"oui\")",
           "items": [
             {
               "produit": "yealink-vch51-pro",
               "qte": 1,
-              "pourquoi": "Un câble USB-C : partage 4K et BYOD ; compatible MVC S90.",
+              "pourquoi": "Un câble USB-C : partage 4K et BYOD ; alimenté en PoE par l'AVHub.",
               "repere": "s{salle}_vch",
               "zone": "salle{salle}"
             }
           ],
           "note": "VCH51 Pro : entrée USB-C seule ; un PC en HDMI seul demande un adaptateur."
+        },
+        {
+          "si": "type == \"salles\" et cloison == \"oui\"",
+          "items": [
+            {
+              "produit": "yealink-en300",
+              "qte": 1,
+              "pourquoi": "Sur la table : PC de l'intervenant en USB-C (partage, BYOD, charge). Alimenté par son bloc secteur pour charger le PC.",
+              "repere": "s{salle}_en_table",
+              "zone": "salle{salle}"
+            },
+            {
+              "produit": "yealink-de300",
+              "qte": 1,
+              "pourquoi": "En baie : rend le PC de l'intervenant au MCore (entrée HDMI).",
+              "repere": "s{salle}_de_mtr",
+              "zone": "baie"
+            }
+          ],
+          "note": "Salles divisibles : le PC passe par le réseau AV pour pouvoir s'afficher dans les deux salles réunies. Bloc secteur de l'EN300 (19 V) à prévoir pour la charge du PC ; PoE coupé sur son port."
         }
       ]
     },
@@ -1616,6 +1643,25 @@
       ]
     },
     {
+      "id": "salles_avone",
+      "titre": "Gestion AV sur IP",
+      "regles": [
+        {
+          "si": "type == \"salles\" et (cloison == \"oui\" ou distance_1 > 5 ou distance_2 > 5 ou distance_3 > 5 ou distance_4 > 5)",
+          "items": [
+            {
+              "produit": "yealink-ct200",
+              "qte": 1,
+              "pourquoi": "Pilote les EN300 et DE300 : envoie chaque source vers le bon écran, et les deux salles réunies sur les deux écrans.",
+              "repere": "ct200",
+              "zone": "baie"
+            }
+          ],
+          "note": "Aucune image ne traverse le CT200 : il donne seulement les ordres aux encodeurs et décodeurs."
+        }
+      ]
+    },
+    {
       "id": "salles_dsp",
       "titre": "Traitement audio",
       "regles": [
@@ -1625,11 +1671,12 @@
             {
               "produit": "yealink-ap08",
               "qte": "arrondi_sup(nb_salles / 2)",
-              "pourquoi": "Un AP08 pour deux salles (2 ports USB-B) ; préréglages séparé / regroupé.",
+              "pourquoi": "Un AP08 pour deux salles : 8 canaux à annulation d'écho, préréglages séparé / regroupé. Le son passe par le réseau AV jusqu'aux AVHub (pas de câble USB).",
               "repere": "ap08",
               "zone": "baie"
             }
-          ]
+          ],
+          "note": "Consigne Yealink : ne pas relier l'AP08 en USB à l'AVHub ou au MCore, sinon la prise de son et la diffusion ne fonctionnent plus correctement."
         }
       ]
     },
@@ -1648,7 +1695,7 @@
               "zone": "salle{maitre}"
             }
           ],
-          "note": "Fusion : les AVHub reliés par leur port Codec, celui de la salle {salle_maitre} maître (fonction « Divisible Room » Yealink)."
+          "note": "Fusion : le YPS20 prévient l'AP08 (son en mode grande salle), le CT200 envoie la réunion de la salle {salle_maitre} sur tous les écrans, et l'AVHub de la salle {salle_maitre} prend les caméras."
         }
       ]
     },
@@ -1658,7 +1705,43 @@
       "mode": "toutes",
       "regles": [
         {
-          "si": "type == \"salles\" et nb_salles <= 2",
+          "si": "type == \"salles\" et ecosysteme == \"yealink\" et nb_salles >= 2",
+          "items": [
+            {
+              "produit": "yealink-rch240",
+              "qte": 1,
+              "pourquoi": "Switch A, vidéo : AVHub, MCore, EN300, DE300, CT200 (règle Yealink : la vidéo sur un même switch). IGMP Querier activé, 192.168.0.1.",
+              "repere": "switch_v",
+              "zone": "baie"
+            }
+          ]
+        },
+        {
+          "si": "type == \"salles\" et ecosysteme == \"yealink\" et nb_salles < 2",
+          "items": [
+            {
+              "produit": "yealink-rch240",
+              "qte": 1,
+              "pourquoi": "Switch AV unique : vidéo (AVHub, MCore, EN300, DE300) et audio (AP08, CM50, CS10-D), 24 ports PoE+, 370 W. IGMP Snooping activé d'origine.",
+              "repere": "switch_v",
+              "zone": "baie"
+            }
+          ]
+        },
+        {
+          "si": "type == \"salles\" et ecosysteme == \"yealink\" et nb_salles >= 2",
+          "items": [
+            {
+              "produit": "yealink-rch240",
+              "qte": 1,
+              "pourquoi": "Switch B, audio : AP08, CM50, CS10-D. 192.168.0.2, Querier désactivé.",
+              "repere": "switch_a",
+              "zone": "baie"
+            }
+          ]
+        },
+        {
+          "si": "type == \"salles\" et nb_salles <= 2 et non (ecosysteme == \"yealink\")",
           "niveaux": [
             "essentiel",
             "confort"
@@ -1674,7 +1757,7 @@
           ]
         },
         {
-          "si": "type == \"salles\" et nb_salles > 2",
+          "si": "type == \"salles\" et nb_salles > 2 et non (ecosysteme == \"yealink\")",
           "niveaux": [
             "essentiel",
             "confort"
@@ -1690,7 +1773,7 @@
           ]
         },
         {
-          "si": "type == \"salles\" et nb_salles <= 2",
+          "si": "type == \"salles\" et nb_salles <= 2 et non (ecosysteme == \"yealink\")",
           "niveaux": [
             "premium"
           ],
@@ -1705,7 +1788,7 @@
           ]
         },
         {
-          "si": "type == \"salles\" et nb_salles > 2",
+          "si": "type == \"salles\" et nb_salles > 2 et non (ecosysteme == \"yealink\")",
           "niveaux": [
             "premium"
           ],
@@ -1809,8 +1892,21 @@
       "type": "regle",
       "si": "type == \"salles\" et cloison == \"oui\"",
       "niveau": "info",
-      "message": "Faire confirmer par Yealink que le capteur YPS20 déclenche aussi la fusion des AVHub (pas seulement l'audio), et la durée de bascule (redémarrage des systèmes).",
+      "message": "Faire confirmer par Yealink que le capteur YPS20 déclenche à la fois la fusion de l'audio (AP08), des caméras (AVHub) et de l'image (CT200), et la durée de bascule.",
       "source": "Fonction « Divisible Room » Yealink"
+    },
+    {
+      "type": "regle",
+      "si": "type == \"salles\" et ecosysteme == \"yealink\" et nb_salles >= 2",
+      "niveau": "info",
+      "message": "Switchs Yealink : switch A (vidéo) en 192.168.0.1 avec IGMP Querier ; switch B (audio) en 192.168.0.2, masque 255.255.0.0, Querier désactivé, puis « Save All ». Réseau AV isolé : seul le port Internet de chaque MCore rejoint le réseau du client.",
+      "source": "Guide de cascade RCH240 et guide de déploiement AV ONE (Yealink)"
+    },
+    {
+      "type": "regle",
+      "si": "type == \"salles\"",
+      "niveau": "info",
+      "message": "Mettre à jour tous les appareils avec le firmware Yealink recommandé avant de les brancher sur le réseau AV, sinon l'AVHub peut mal les reconnaître."
     }
   ],
   "zones": [
@@ -1870,6 +1966,16 @@
       "liaison": "ethernet",
       "couleur": 7,
       "port": "poe_out"
+    },
+    "mtouch": {
+      "label": "Liaison MTouch (câble du kit)",
+      "liaison": "ethernet",
+      "couleur": 6
+    },
+    "cascade": {
+      "label": "Liaison entre switchs",
+      "liaison": "ethernet",
+      "couleur": 7
     }
   },
   "liaisons": [
@@ -1880,6 +1986,7 @@
       "port_vers": "VCH",
       "type": "vch",
       "longueur": "distance",
+      "note": "Caméra alimentée par l'AVHub.",
       "par_salle": true
     },
     {
@@ -1889,6 +1996,7 @@
       "port_vers": "VCH",
       "type": "vch",
       "longueur": "distance",
+      "note": "Caméra alimentée par l'AVHub.",
       "par_salle": true
     },
     {
@@ -1898,12 +2006,12 @@
       "port_vers": "VCH",
       "type": "vch",
       "longueur": "distance",
-      "note": "Raccordement à confirmer sur la notice.",
+      "note": "VCH51 Pro alimenté en PoE par l'AVHub.",
       "par_salle": true
     },
     {
       "de": "s{salle}_mcore",
-      "port_de": "USB",
+      "port_de": "USB-A",
       "vers": "s{salle}_avhub",
       "port_vers": "USB-B",
       "type": "usb",
@@ -1911,23 +2019,12 @@
       "par_salle": true
     },
     {
-      "de": "s{salle}_mcore",
-      "port_de": "HDMI + USB",
-      "vers": "s{salle}_tx",
-      "port_vers": "HDMI + USB",
-      "type": "hdmi",
-      "longueur": "2",
-      "si": "distance > 5",
-      "par_salle": true
-    },
-    {
-      "de": "s{salle}_tx",
-      "port_de": "RJ45",
-      "vers": "s{salle}_ecran",
-      "port_vers": "HDMI in + USB tactile",
-      "type": "hdmi_usb_ext",
+      "de": "s{salle}_tab",
+      "port_de": "Connexion MTouch",
+      "vers": "s{salle}_mcore",
+      "port_vers": "MTouch",
+      "type": "mtouch",
       "longueur": "distance",
-      "si": "distance > 5",
       "par_salle": true
     },
     {
@@ -1937,7 +2034,7 @@
       "port_vers": "HDMI in",
       "type": "hdmi",
       "longueur": "distance",
-      "si": "distance <= 5",
+      "si": "distance <= 5 et non (cloison == \"oui\")",
       "par_salle": true
     },
     {
@@ -1947,52 +2044,185 @@
       "port_vers": "USB tactile",
       "type": "usb",
       "longueur": "distance",
-      "si": "distance <= 5",
+      "si": "distance <= 5 et non (cloison == \"oui\")",
       "par_salle": true
     },
     {
-      "de": "ap08",
-      "port_de": "USB-B",
-      "vers": "s{salle}_mcore",
-      "port_vers": "USB",
-      "type": "usb",
+      "de": "s{salle}_mcore",
+      "port_de": "HDMI Out + USB",
+      "vers": "s{salle}_en_mtr",
+      "port_vers": "HDMI In + USB",
+      "type": "hdmi",
       "longueur": "2",
+      "par_salle": true
+    },
+    {
+      "de": "s{salle}_de_ecran",
+      "port_de": "HDMI Out + USB",
+      "vers": "s{salle}_ecran",
+      "port_vers": "HDMI In + USB tactile",
+      "type": "hdmi",
+      "longueur": "2",
+      "par_salle": true
+    },
+    {
+      "de": "s{salle}_de_mtr",
+      "port_de": "HDMI Out",
+      "vers": "s{salle}_mcore",
+      "port_vers": "HDMI In",
+      "type": "hdmi",
+      "longueur": "2",
+      "par_salle": true
+    },
+    {
+      "de": "s{salle}_avhub",
+      "port_de": "Codec",
+      "vers": "switch_v",
+      "port_vers": "LAN",
+      "type": "lan",
+      "longueur": "2",
+      "si": "ecosysteme == \"yealink\"",
+      "par_salle": true
+    },
+    {
+      "de": "s{salle}_mcore",
+      "port_de": "LAN",
+      "vers": "switch_v",
+      "port_vers": "LAN",
+      "type": "lan",
+      "longueur": "2",
+      "si": "ecosysteme == \"yealink\"",
+      "note": "Le port Internet du MCore va au réseau du client.",
+      "par_salle": true
+    },
+    {
+      "de": "s{salle}_en_mtr",
+      "port_de": "RJ45",
+      "vers": "switch_v",
+      "port_vers": "PoE+",
+      "type": "reseau",
+      "longueur": "2",
+      "si": "ecosysteme == \"yealink\"",
+      "par_salle": true
+    },
+    {
+      "de": "s{salle}_de_ecran",
+      "port_de": "RJ45",
+      "vers": "switch_v",
+      "port_vers": "PoE+",
+      "type": "reseau",
+      "longueur": "distance",
+      "si": "ecosysteme == \"yealink\"",
+      "par_salle": true
+    },
+    {
+      "de": "s{salle}_de_mtr",
+      "port_de": "RJ45",
+      "vers": "switch_v",
+      "port_vers": "PoE+",
+      "type": "reseau",
+      "longueur": "2",
+      "si": "ecosysteme == \"yealink\"",
+      "par_salle": true
+    },
+    {
+      "de": "s{salle}_en_table",
+      "port_de": "RJ45",
+      "vers": "switch_v",
+      "port_vers": "LAN",
+      "type": "lan",
+      "longueur": "distance",
+      "si": "ecosysteme == \"yealink\"",
+      "note": "PoE coupé sur ce port : EN300 alimenté par son bloc secteur.",
       "par_salle": true
     },
     {
       "de": "s{salle}_mic",
       "port_de": "RJ45",
-      "vers": "switch",
+      "vers": "switch_a",
       "port_vers": "PoE+",
       "type": "reseau",
       "longueur": "distance",
+      "si": "ecosysteme == \"yealink\" et nb_salles >= 2",
+      "par_salle": true
+    },
+    {
+      "de": "s{salle}_mic",
+      "port_de": "RJ45",
+      "vers": "switch_v",
+      "port_vers": "PoE+",
+      "type": "reseau",
+      "longueur": "distance",
+      "si": "ecosysteme == \"yealink\" et nb_salles < 2",
       "par_salle": true
     },
     {
       "de": "s{salle}_hp",
       "port_de": "RJ45",
-      "vers": "switch",
+      "vers": "switch_a",
       "port_vers": "PoE+",
       "type": "reseau",
       "longueur": "distance",
+      "si": "ecosysteme == \"yealink\" et nb_salles >= 2",
       "par_salle": true
     },
     {
-      "de": "s{salle}_tab",
+      "de": "s{salle}_hp",
       "port_de": "RJ45",
-      "vers": "switch",
+      "vers": "switch_v",
       "port_vers": "PoE+",
       "type": "reseau",
       "longueur": "distance",
+      "si": "ecosysteme == \"yealink\" et nb_salles < 2",
       "par_salle": true
     },
     {
-      "de": "s{salle}_panneau",
-      "port_de": "RJ45",
-      "vers": "switch",
-      "port_vers": "PoE+",
+      "de": "ct200",
+      "port_de": "LAN1",
+      "vers": "switch_v",
+      "port_vers": "PoE",
       "type": "reseau",
-      "longueur": "distance",
+      "longueur": "2",
+      "si": "ecosysteme == \"yealink\""
+    },
+    {
+      "de": "ap08",
+      "port_de": "LAN",
+      "vers": "switch_a",
+      "port_vers": "LAN",
+      "type": "lan",
+      "longueur": "2",
+      "si": "ecosysteme == \"yealink\" et nb_salles >= 2",
+      "note": "AP08 alimenté sur secteur ; il échange le son avec les AVHub par le réseau."
+    },
+    {
+      "de": "ap08",
+      "port_de": "LAN",
+      "vers": "switch_v",
+      "port_vers": "LAN",
+      "type": "lan",
+      "longueur": "2",
+      "si": "ecosysteme == \"yealink\" et nb_salles < 2",
+      "note": "AP08 alimenté sur secteur ; il échange le son avec les AVHub par le réseau."
+    },
+    {
+      "de": "switch_v",
+      "port_de": "Cascade",
+      "vers": "switch_a",
+      "port_vers": "Cascade",
+      "type": "cascade",
+      "longueur": "1",
+      "si": "ecosysteme == \"yealink\" et nb_salles >= 2",
+      "note": "Un seul câble entre les switchs ; IGMP Querier sur le switch A uniquement."
+    },
+    {
+      "de": "s{salle}_avhub",
+      "port_de": "Codec",
+      "vers": "s{maitre}_avhub",
+      "port_vers": "Codec",
+      "type": "codec",
+      "longueur": "2",
+      "si": "cloison == \"oui\" et salle != salle_maitre et non (ecosysteme == \"yealink\")",
       "par_salle": true
     },
     {
@@ -2002,17 +2232,97 @@
       "port_vers": "1G",
       "type": "lan",
       "longueur": "2",
+      "si": "non (ecosysteme == \"yealink\")",
       "par_salle": true
     },
     {
-      "de": "s{salle}_avhub",
-      "port_de": "Codec",
-      "vers": "s{maitre}_avhub",
-      "port_vers": "Codec",
-      "type": "codec",
+      "de": "s{salle}_en_mtr",
+      "port_de": "RJ45",
+      "vers": "switch",
+      "port_vers": "PoE+",
+      "type": "reseau",
       "longueur": "2",
-      "si": "cloison == \"oui\" et salle != salle_maitre",
+      "si": "non (ecosysteme == \"yealink\")",
       "par_salle": true
+    },
+    {
+      "de": "s{salle}_de_ecran",
+      "port_de": "RJ45",
+      "vers": "switch",
+      "port_vers": "PoE+",
+      "type": "reseau",
+      "longueur": "distance",
+      "si": "non (ecosysteme == \"yealink\")",
+      "par_salle": true
+    },
+    {
+      "de": "s{salle}_de_mtr",
+      "port_de": "RJ45",
+      "vers": "switch",
+      "port_vers": "PoE+",
+      "type": "reseau",
+      "longueur": "2",
+      "si": "non (ecosysteme == \"yealink\")",
+      "par_salle": true
+    },
+    {
+      "de": "s{salle}_en_table",
+      "port_de": "RJ45",
+      "vers": "switch",
+      "port_vers": "1G",
+      "type": "lan",
+      "longueur": "distance",
+      "si": "non (ecosysteme == \"yealink\")",
+      "note": "PoE coupé sur ce port : EN300 alimenté par son bloc secteur.",
+      "par_salle": true
+    },
+    {
+      "de": "s{salle}_mic",
+      "port_de": "RJ45",
+      "vers": "switch",
+      "port_vers": "PoE+",
+      "type": "reseau",
+      "longueur": "distance",
+      "si": "non (ecosysteme == \"yealink\")",
+      "par_salle": true
+    },
+    {
+      "de": "s{salle}_hp",
+      "port_de": "RJ45",
+      "vers": "switch",
+      "port_vers": "PoE+",
+      "type": "reseau",
+      "longueur": "distance",
+      "si": "non (ecosysteme == \"yealink\")",
+      "par_salle": true
+    },
+    {
+      "de": "s{salle}_panneau",
+      "port_de": "RJ45",
+      "vers": "switch",
+      "port_vers": "PoE+",
+      "type": "reseau",
+      "longueur": "distance",
+      "si": "non (ecosysteme == \"yealink\")",
+      "par_salle": true
+    },
+    {
+      "de": "ct200",
+      "port_de": "LAN1",
+      "vers": "switch",
+      "port_vers": "PoE",
+      "type": "reseau",
+      "longueur": "2",
+      "si": "non (ecosysteme == \"yealink\")"
+    },
+    {
+      "de": "ap08",
+      "port_de": "LAN",
+      "vers": "switch",
+      "port_vers": "1G",
+      "type": "lan",
+      "longueur": "2",
+      "si": "non (ecosysteme == \"yealink\")"
     },
     {
       "de": "yps20",
@@ -2023,14 +2333,6 @@
       "longueur": "distance",
       "si": "salle == salle_maitre",
       "par_salle": true
-    },
-    {
-      "de": "ap08",
-      "port_de": "Dante",
-      "vers": "switch",
-      "port_vers": "PoE+",
-      "type": "reseau",
-      "longueur": "2"
     }
   ]
 }

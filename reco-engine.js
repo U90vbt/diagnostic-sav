@@ -419,6 +419,23 @@
         const tl = ((ctx.connectique || {}).types_port || {})[pt] || pt;
         if (n > cap) out.push({ niveau: 'erreur', message: itemLabel(ctx, it) + ' : ' + n + ' raccordements « ' + tl + ' » pour ' + cap + ' port' + (cap > 1 ? 's' : '') + '.' });
       }
+      // appareils alimentés par un équipement qui limite leur nombre (ex. AVHub : 4 appareils sur ses ports VCH)
+      const fed = new Map();
+      for (const l of liaisons) {
+        const pt = (types[l.type] || {}).port;
+        if (!pt) continue;
+        for (const [host, other] of [[l.vers, l.de], [l.de, l.vers]]) {
+          const hc = host.product && conn(ctx, host.product);
+          if (!hc || !hc.poe_appareils_max || pt !== (hc.poe_appareils_port || pt) || !portCount(ctx, host.product, pt)) continue;
+          const g = fed.get(host.repere) || { it: host, n: 0, max: hc.poe_appareils_max * host.qty };
+          g.n += other.inclus ? 1 : other.qty; fed.set(host.repere, g);
+          break;
+        }
+      }
+      for (const { it, n, max } of fed.values()) {
+        if (n > max) out.push({ niveau: 'erreur', message: itemLabel(ctx, it) + ' : ' + n + ' appareils à alimenter pour ' + max + ' au maximum. Alimenter les autres par un switch PoE+ ou leur bloc secteur.' });
+        else out.push({ niveau: 'ok', message: itemLabel(ctx, it) + ' : ' + n + ' appareil' + (n > 1 ? 's' : '') + ' alimenté' + (n > 1 ? 's' : '') + ' sur ' + max + ' au maximum.' });
+      }
       return out;
     }
     if (c.type === 'poe' && ctx.connectique && liaisons.some(l => ((data.types_liaison || {})[l.type] || {}).poe)) {
@@ -432,19 +449,24 @@
         const [sw, dev] = conn(ctx, l.vers.product) && conn(ctx, l.vers.product).poe_budget ? [l.vers, l.de] : [l.de, l.vers];
         const sc = conn(ctx, sw.product);
         if (!sc || !sc.poe_budget) continue;
-        const g = bySw.get(sw.repere) || { sw, w: 0, unknown: [] };
+        const g = bySw.get(sw.repere) || { sw, w: 0, wr: 0, unknown: [] };
         const dc = dev.product && conn(ctx, dev.product);
         const nm = dc && dc.poe ? normes.find(x => x.id === dc.poe) : null;
-        if (nm) g.w += nm.watts * dev.qty;
+        // w : réservation par classe (pire cas de la norme) ; wr : consommation maximale de la fiche, sinon la classe
+        if (nm) { g.w += nm.watts * dev.qty; g.wr += (typeof dc.poe_w === 'number' ? dc.poe_w : nm.watts) * dev.qty; }
         else if (!(dc && dc.poe === undefined && dc.ports)) g.unknown.push(itemLabel(ctx, dev) + (dev.qty > 1 ? ' × ' + dev.qty : ''));
         bySw.set(sw.repere, g);
       }
-      for (const { sw, w, unknown } of bySw.values()) {
+      const twins = pid => [...bySw.values()].filter(g => g.sw.product === pid).length > 1;
+      for (const { sw, w, wr, unknown } of bySw.values()) {
         const budget = conn(ctx, sw.product).poe_budget * sw.qty;
-        const name = itemLabel(ctx, sw);
-        if (w > budget) out.push({ niveau: 'erreur', message: name + ' : budget PoE dépassé, ' + fmtNum(w) + ' W réservés pour ' + fmtNum(budget, 0) + ' W.' });
-        else if (w > budget * (1 - marge)) out.push({ niveau: 'alerte', message: name + ' : budget PoE juste, ' + fmtNum(w) + ' W sur ' + fmtNum(budget, 0) + ' W.' });
-        else if (!unknown.length) out.push({ niveau: 'ok', message: name + ' : ' + fmtNum(w) + ' W PoE réservés sur ' + fmtNum(budget, 0) + ' W.' });
+        // deux switchs du même modèle : on les distingue par le début de leur justification (« Switch A, vidéo »)
+        const name = itemLabel(ctx, sw) + (twins(sw.product) && sw.why ? ' · ' + String(sw.why).split(/\s*:/)[0] : '');
+        const reel = wr < w ? ' (' + fmtNum(wr) + ' W en consommation maximale réelle)' : '';
+        if (wr > budget) out.push({ niveau: 'erreur', message: name + ' : budget PoE dépassé, ' + fmtNum(wr) + ' W de consommation maximale pour ' + fmtNum(budget, 0) + ' W.' });
+        else if (w > budget) out.push({ niveau: 'alerte', message: name + ' : ' + fmtNum(w) + ' W si le switch réserve la puissance par classe, pour ' + fmtNum(budget, 0) + ' W ; ' + fmtNum(wr) + ' W en consommation maximale réelle. Régler la réservation PoE du switch sur la consommation réelle (et non par classe).' });
+        else if (w > budget * (1 - marge)) out.push({ niveau: 'alerte', message: name + ' : budget PoE juste, ' + fmtNum(w) + ' W sur ' + fmtNum(budget, 0) + ' W' + reel + '.' });
+        else if (!unknown.length) out.push({ niveau: 'ok', message: name + ' : ' + fmtNum(w) + ' W PoE réservés sur ' + fmtNum(budget, 0) + ' W' + reel + '.' });
         if (unknown.length) out.push({ niveau: 'alerte', message: name + ' : budget PoE vérifiable en partie seulement (' + fmtNum(w) + ' W connus sur ' + fmtNum(budget, 0) + ' W). Consommation non renseignée pour ' + unknown.join(', ') + ' : à relever sur les notices, puis à saisir dans la connectique.' });
       }
       return out;

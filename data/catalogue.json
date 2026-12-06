@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "1.0.0",
-    "updated": "2026-11-24",
+    "updated": "2026-12-06",
     "source": "focus-ete-2025",
     "note": "Caractéristiques reformulées depuis le catalogue (aucun texte commercial, aucun prix). L'identité des produits (marque, modèle, page, famille) est dans decisions.json."
   },
@@ -3080,6 +3080,50 @@
     "yealink-mtouch-plus": {
       "facts": [
         "Console tactile 11,6\" des systèmes MVC (Teams Rooms sur Windows)"
+      ]
+    },
+    "yealink-ct200": {
+      "facts": [
+        "Pilote les encodeurs EN300 et décodeurs DE300 : choisit quelle source va vers quel écran",
+        "Aucun flux audio ou vidéo ne le traverse",
+        "Gère aussi DSP et capteurs de la salle (fusion des salles divisibles)",
+        "1 port PoE, 1 port RJ45 et 1 port de gestion ; PoE 802.3af, environ 3,5 W",
+        "Brancher le port LAN1 sur le réseau AV"
+      ]
+    },
+    "yealink-rch240": {
+      "facts": [
+        "24 ports Gigabit PoE+ et 4 ports SFP Gigabit",
+        "Budget PoE 370 W",
+        "IGMP Snooping activé et EEE désactivé d'origine",
+        "Prévu pour les protocoles Yealink AV, Dante et AES67 (MTR, caméras, audio, EN300 / DE300)",
+        "Switchs chaînés : un seul en IGMP Querier"
+      ]
+    },
+    "yealink-rch80": {
+      "facts": [
+        "8 ports Gigabit PoE+ et 2 ports SFP Gigabit",
+        "Budget PoE 130 W (jusqu'à 30 W par port)",
+        "Sans ventilateur, en baie ou à poser",
+        "IGMP Snooping activé et EEE désactivé d'origine : sans configuration pour les produits Yealink",
+        "Compatible Dante et AES67"
+      ]
+    },
+    "yealink-roomsensor": {
+      "facts": [
+        "Détection de présence (réveil du système), température, humidité et lumière",
+        "Angle de détection 120°",
+        "Sur pile, autonomie annoncée de 4 ans : aucun câble",
+        "Appairé depuis la tablette MTouch Plus (Yealink RoomConnect)",
+        "Fourni dans le kit MVC S90"
+      ]
+    },
+    "yealink-meetingboard-pro-86": {
+      "facts": [
+        "Écran tactile 4K de 86\"",
+        "Gamme MeetingBoard Pro en 65\", 75\" et 86\" ; 86\" annoncé pour les grandes salles (12 à 20 personnes)",
+        "BYOD filaire par HDMI + USB-B ou par le VCH51",
+        "Modes Teams, Zoom et général"
       ]
     }
   }

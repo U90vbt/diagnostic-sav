@@ -7013,6 +7013,51 @@
       "family": "visio",
       "source": "cata-uc-2026",
       "page": 19
+    },
+    "yealink-ct200": {
+      "brand": "Yealink",
+      "model": "CT200",
+      "type": "Gestionnaire de salle AV sur IP (Device Navigator)",
+      "family": "av-ip",
+      "source": "yealink-web",
+      "url": "https://www.yealink.com/en/product-detail/room-system-ct200",
+      "status": "draft"
+    },
+    "yealink-rch240": {
+      "brand": "Yealink",
+      "model": "RCH240",
+      "type": "Switch AV PoE+ 24 ports",
+      "family": "switch-reseau",
+      "source": "yealink-web",
+      "url": "https://www.yealink.com/en/product-detail/room-system-rch-240",
+      "status": "draft"
+    },
+    "yealink-rch80": {
+      "brand": "Yealink",
+      "model": "RCH80",
+      "type": "Switch AV PoE+ 8 ports",
+      "family": "switch-reseau",
+      "source": "yealink-web",
+      "url": "https://www.yealink.com/en/product-detail/room-system-rch-80",
+      "status": "draft"
+    },
+    "yealink-roomsensor": {
+      "brand": "Yealink",
+      "model": "RoomSensor",
+      "type": "Capteur de présence de salle",
+      "family": "gestion-salle",
+      "source": "yealink-web",
+      "url": "https://www.yealink.com/en/product-campare/roomsensor_room-system-mvc-byod-extender_room-system-avhub",
+      "status": "draft"
+    },
+    "yealink-meetingboard-pro-86": {
+      "brand": "Yealink",
+      "model": "MeetingBoard Pro 86\"",
+      "type": "Écran de collaboration",
+      "family": "visio",
+      "source": "yealink-web",
+      "url": "https://www.yealink.com/en/product-tech-specs/microsoft-teams-rooms-meetingboard65",
+      "status": "draft"
     }
   }
 }

@@ -1,8 +1,8 @@
 {
   "meta": {
     "version": "1.0.0",
-    "updated": "2026-11-27",
-    "note": "Ports et alimentation des produits, relevés dans les catalogues (document et page) ou sur la fiche web du constructeur (marqués à valider). Sert au synoptique, au contrôle des ports et au budget PoE de la recommandation avant-vente."
+    "updated": "2026-12-06",
+    "note": "Ports et alimentation des produits, relevés dans les catalogues (document et page) ou sur la fiche web du constructeur (marqués à valider). Sert au synoptique, au contrôle des ports et au budget PoE de la recommandation avant-vente. Champs facultatifs : poe_w (consommation maximale de la fiche, en W, pour le budget en consommation réelle), poe_appareils_max et poe_appareils_port (nombre d'appareils qu'un équipement peut alimenter sur ce type de port, ex. 4 sur les ports VCH de l'AVHub), *_url (source de la valeur)."
   },
   "types_port": {
     "hdmi_in": "Entrée HDMI",
@@ -39,7 +39,10 @@
       ],
       "source": "yealink-web",
       "url": "https://www.yealink.com/en/product-tech-specs/room-system-avhub",
-      "status": "draft"
+      "status": "draft",
+      "poe_appareils_max": 4,
+      "poe_appareils_url": "https://support.yealink.com/docs/avhub/yealink-avhub-quick-start-guide-en-cn-de-fr-es-v1-4-pdf/9069800cac484902a481448fbf9aabba",
+      "poe_appareils_port": "vch"
     },
     "yealink-uvc86": {
       "ports": [
@@ -103,7 +106,9 @@
         }
       ],
       "source": "cata-uc-2026",
-      "page": 35
+      "page": 35,
+      "poe_budget": 90,
+      "poe_budget_url": "https://www.ipphone-warehouse.com/content/product-datasheets/AP08.pdf"
     },
     "yealink-rch40-e2": {
       "ports": [
@@ -133,7 +138,9 @@
       ],
       "poe": "poe+",
       "source": "cata-uc-2026",
-      "page": 49
+      "page": 49,
+      "poe_w": 11.5,
+      "poe_w_url": "https://www.ipphone-warehouse.com/content/product-datasheets/EN300.pdf"
     },
     "yealink-de300": {
       "ports": [
@@ -148,7 +155,9 @@
       ],
       "poe": "poe+",
       "source": "cata-uc-2026",
-      "page": 49
+      "page": 49,
+      "poe_w": 8.5,
+      "poe_w_url": "https://selectumllc.com/attachments/yealink-inc/DE300.pdf"
     },
     "netgear-gsm4212px": {
       "ports": [
@@ -251,6 +260,108 @@
       "poe": "poe",
       "source": "guide-audio-2025",
       "page": 178,
+      "status": "draft"
+    },
+    "yealink-ct200": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 2
+        }
+      ],
+      "poe": "poe",
+      "poe_w": 3.5,
+      "poe_w_url": "https://www.connection.com/product/yealink-ct200-room-device-navigator/1303168/42126337",
+      "fiche": "https://www.ipphone-warehouse.com/content/product-datasheets/CT200.pdf",
+      "source": "yealink-web",
+      "url": "https://www.yealink.com/en/product-detail/room-system-ct200",
+      "status": "draft"
+    },
+    "yealink-rch240": {
+      "ports": [
+        {
+          "type": "poe_out",
+          "nombre": 24
+        },
+        {
+          "type": "sfp",
+          "nombre": 4
+        }
+      ],
+      "poe_budget": 370,
+      "fiche": "https://www.ipphone-warehouse.com/content/product-datasheets/RCH80.pdf",
+      "source": "yealink-web",
+      "url": "https://www.yealink.com/en/product-detail/room-system-rch-240",
+      "status": "draft"
+    },
+    "yealink-rch80": {
+      "ports": [
+        {
+          "type": "poe_out",
+          "nombre": 8
+        },
+        {
+          "type": "sfp",
+          "nombre": 2
+        }
+      ],
+      "poe_budget": 130,
+      "fiche": "https://www.ipphone-warehouse.com/content/product-datasheets/RCH80.pdf",
+      "source": "yealink-web",
+      "url": "https://www.yealink.com/en/product-detail/room-system-rch-80",
+      "status": "draft"
+    },
+    "yealink-cm50": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe+",
+      "poe_w": 19.3,
+      "source": "yealink-web",
+      "url": "https://ipphone-warehouse.com/content/pdf/yealink/Yealink-CM50-Datasheet.pdf",
+      "status": "draft"
+    },
+    "yealink-cs10-d": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe+",
+      "poe_w": 24,
+      "source": "yealink-web",
+      "url": "https://www.ipphone-warehouse.com/content/product-datasheets/CS10-D.pdf",
+      "status": "draft"
+    },
+    "yealink-meetingboard-pro-86": {
+      "ports": [
+        {
+          "type": "hdmi_in",
+          "nombre": 1
+        },
+        {
+          "type": "usb_b",
+          "nombre": 1
+        }
+      ],
+      "source": "yealink-web",
+      "url": "https://www.yealink.com/en/product-tech-specs/microsoft-teams-rooms-meetingboard65",
+      "status": "draft"
+    },
+    "yealink-cm20": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe",
+      "source": "yealink-web",
+      "url": "https://www.yealink.com/en/product-campare/room-system-rch40_accessories-cm20_roomsensor",
       "status": "draft"
     }
   }
