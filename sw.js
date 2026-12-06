@@ -4,13 +4,14 @@
      pour que les modifications SAV soient visibles dès que le réseau est disponible.
    Incrémenter CACHE_VERSION à chaque modification de index.html / styles.css / app.js. */
 
-const CACHE_VERSION = 'diagsav-v1.26.0';
+const CACHE_VERSION = 'diagsav-v1.27.0';
 const DATA_PATH = 'data/decisions.json';
 const CATALOGUE_PATH = 'data/catalogue.json';
 const SHELL = [
   CATALOGUE_PATH,
   'data/reco.json',
   'data/news.json',
+  'data/firmware.json',
   'data/projet.json',
   'data/outils.json',
   'data/formation.json',

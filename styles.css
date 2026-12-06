@@ -1273,3 +1273,9 @@ body.has-tour .toast { bottom: 200px; }
   .reco-level .reco-item { grid-template-columns: 34px minmax(0, 1fr); gap: 8px; padding: 10px; }
   .reco-item__tools > .btn { flex: 1 1 auto; }
 }
+
+/* Fiche produit : dernière version de firmware connue */
+.pfw { margin: 0; }
+.pfw strong { font-variant-numeric: tabular-nums; }
+.pfw__meta { margin: 4px 0 0; font-size: .88rem; overflow-wrap: anywhere; }
+.pdetail__block .pfw__meta:last-child { margin-bottom: 10px; }

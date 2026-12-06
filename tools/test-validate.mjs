@@ -36,6 +36,9 @@ const cases = [
     for (const n of Object.values(d.nodes)) { delete n.escalate; delete n.help; }
     for (const s of d.symptoms) delete s.keywords;
   }), 0, '0 erreur'],
+  ['firmware : produit inconnu et date invalide', ({ edit }) => edit('firmware.json', d => {
+    d.produits['produit-inexistant'] = { version: '1.0', date: '2026-13', verifie: '2026-12-07', source: { name: 'x', url: 'https://example.com' } };
+  }), 1, 'produit absent de decisions.json'],
   ['JSON invalide (virgule en trop)', ({ raw }) => raw('news.json', t => t.replace(/\}\s*$/, ',}')), 1, 'JSON invalide'],
   ['champ requis manquant (titre de symptôme)', ({ edit }) => edit('decisions.json', d => { delete d.symptoms[0].title; }), 1, 'champ « title » manquant'],
   ['identifiant de symptôme en double', ({ edit }) => edit('decisions.json', d => { d.symptoms.push({ ...d.symptoms[0] }); }), 1, 'en double'],

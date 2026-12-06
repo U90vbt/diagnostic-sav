@@ -1966,9 +1966,11 @@
 
   /** Fiche produit : recommandations et actualités qui citent ce produit (fichiers facultatifs). */
   async function renderProductLinks(pid) {
-    const [reco, news] = await Promise.all([
+    const [reco, news, fwData] = await Promise.all([
       loadJson('data/reco.json').catch(() => null),
-      loadJson('data/news.json').catch(() => null)]);
+      loadJson('data/news.json').catch(() => null),
+      loadJson('data/firmware.json').catch(() => null)]);
+    const fw = fwData && fwData.produits ? fwData.produits[pid] : null;
     const slot = $('#pdetail-links');
     if (!slot || $('#product-detail').dataset.pid !== pid) return;
     const lv = reco ? Object.fromEntries((reco.niveaux || []).map(n => [n.id, n.label])) : {};
@@ -1980,6 +1982,14 @@
     }).filter(Boolean) : [];
     const items = news ? (news.items || []).filter(it => (it.products || []).includes(pid)).sort((a, b) => String(b.date).localeCompare(String(a.date))) : [];
     slot.replaceChildren(...[
+      fw ? h('section', { class: 'pdetail__block' },
+        h('h3', { class: 'block-title' }, 'Firmware'),
+        h('p', { class: 'pfw' }, 'Dernière version connue : ', h('strong', null, fw.version),
+          fw.date ? ' (publiée le ' + fmtDate(fw.date) + ')' : ''),
+        h('p', { class: 'muted pfw__meta' }, 'Vérifiée le ' + fmtDate(fw.verifie) + ' · ',
+          fw.source && fw.source.url ? h('a', { href: fw.source.url, target: '_blank', rel: 'noopener' }, fw.source.name || 'source') : (fw.source && fw.source.name) || '',
+          fw.note ? ' · ' + fw.note : ''),
+        h('p', { class: 'muted pfw__meta' }, 'Comparez avec la version installée (interface web ou console de gestion du fabricant) avant de conclure à une panne.')) : null,
       items.length ? h('section', { class: 'pdetail__block' },
         h('h3', { class: 'block-title' }, 'Dans la veille (' + items.length + ')'),
         h('ul', { class: 'plinks' }, items.map(it => h('li', null,

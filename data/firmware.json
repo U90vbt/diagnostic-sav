@@ -1,0 +1,9 @@
+{
+  "meta": {
+    "version": "0.1.0",
+    "updated": "2026-12-06",
+    "title": "Dernières versions de firmware",
+    "note": "Dernière version publiée par le fabricant pour chaque produit suivi. Mise à jour chaque semaine par la tâche de veille, puis validée à la main ; le site ne va chercher aucune information sur Internet."
+  },
+  "produits": {}
+}

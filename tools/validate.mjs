@@ -230,6 +230,22 @@ if (N) {
   });
 }
 
+/* ---------------- firmware.json (facultatif) ---------------- */
+const FW = load('firmware.json', false);
+if (FW) {
+  const F = 'firmware.json';
+  const prods = isObj(FW.produits) ? FW.produits : (err(F, 'produits', 'section manquante'), {});
+  for (const [pid, x] of Object.entries(prods)) {
+    const p = `produits.${pid}`;
+    if (D && !productIds.has(pid)) err(F, p, 'produit absent de decisions.json');
+    need(F, p, x, 'version');
+    if (need(F, p, x, 'date') && !DATE_RE.test(x.date)) err(F, p, 'date au format AAAA-MM-JJ attendue');
+    if (need(F, p, x, 'verifie') && !DATE_RE.test(x.verifie)) err(F, p, '« verifie » : date au format AAAA-MM-JJ attendue');
+    if (!(isObj(x.source) && isStr(x.source.name))) err(F, p, '« source » : { name, url } attendu');
+    else if (!/^https:\/\//.test(x.source.url || '')) err(F, p, 'le lien de la source doit commencer par https://');
+  }
+}
+
 /* ---------------- formation.json ---------------- */
 const T = load('formation.json', false);
 if (T) {

@@ -397,6 +397,20 @@ L'onglet **Veille** (`#/veille`) présente les actualités utiles au SAV en cart
 
 ---
 
+
+### Dernières versions de firmware (`data/firmware.json`, facultatif)
+
+La fiche d'un produit affiche **« Dernière version connue »** quand `data/firmware.json` contient ce produit : version, date de publication, date de vérification et lien vers la source du fabricant. Le technicien compare avec la version installée avant de conclure à une panne.
+
+```json
+"produits": {
+  "yealink-avhub": { "version": "…", "date": "AAAA-MM-JJ", "verifie": "AAAA-MM-JJ",
+                     "source": { "name": "Yealink, notes de version", "url": "https://…" } }
+}
+```
+
+Le fichier est tenu à jour par la même tâche planifiée que la veille (pull request à valider, rien n'est publié sans accord). Les identifiants doivent exister dans `decisions.json` ; le vérificateur contrôle les dates et le lien https.
+
 ## Assistant produit
 
 L'onglet **Assistant produit** (`#/produits`) répond aux questions sur le matériel du catalogue Focus été 2025, **sans IA ni connexion** : c'est un moteur de recherche local sur les caractéristiques.
