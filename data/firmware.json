@@ -1,9 +1,153 @@
 {
   "meta": {
     "version": "0.1.0",
-    "updated": "2026-12-06",
+    "updated": "2026-12-07",
     "title": "Dernières versions de firmware",
     "note": "Dernière version publiée par le fabricant pour chaque produit suivi. Mise à jour chaque semaine par la tâche de veille, puis validée à la main ; le site ne va chercher aucune information sur Internet."
   },
-  "produits": {}
+  "produits": {
+    "neat-neat-bar-2": {
+      "version": "26.6.5",
+      "date": "2026-12-02",
+      "verifie": "2026-12-07",
+      "source": {
+        "name": "Neat, page Software Updates",
+        "url": "https://support.neat.no/c/software-updates/"
+      },
+      "note": "Neat OS canal Stable, Teams Rooms et Zoom Rooms"
+    },
+    "netgear-gsm4248px": {
+      "version": "13.0.7.6",
+      "date": "2026-11-12",
+      "verifie": "2026-12-07",
+      "source": {
+        "name": "NETGEAR, base de connaissances, M4250H Firmware Version 13.0.7.6",
+        "url": "https://kb.netgear.com/000070973/M4250H-Firmware-Version-13-0-7-6"
+      },
+      "note": "image M4250H (modèles 26 et 40 ports)"
+    },
+    "netgear-gsm4352": {
+      "version": "14.0.9.13",
+      "date": "2026-11-12",
+      "verifie": "2026-12-07",
+      "source": {
+        "name": "NETGEAR, base de connaissances, M4350 Firmware Version 14.0.9.13",
+        "url": "https://kb.netgear.com/000070975/M4350-Firmware-Version-14-0-9-13"
+      },
+      "note": "même firmware pour toute la série M4350"
+    },
+    "netgear-xsm4340v": {
+      "version": "14.0.9.13",
+      "date": "2026-11-12",
+      "verifie": "2026-12-07",
+      "source": {
+        "name": "NETGEAR, base de connaissances, M4350 Firmware Version 14.0.9.13",
+        "url": "https://kb.netgear.com/000070975/M4350-Firmware-Version-14-0-9-13"
+      },
+      "note": "même firmware pour toute la série M4350"
+    },
+    "barco-clickshare-c-5-c-10-gen-2": {
+      "version": "2.27.2.2",
+      "date": "2026-11-19",
+      "verifie": "2026-12-07",
+      "source": {
+        "name": "Barco, page logiciel ClickShare C-5/C-10 base unit firmware (R3307284)",
+        "url": "https://www.barco.com/en/support/software/R3307284"
+      }
+    },
+    "barco-clickshare-cx-20-cx-30-gen-2": {
+      "version": "2.27.2.2",
+      "date": "2026-11-19",
+      "verifie": "2026-12-07",
+      "source": {
+        "name": "Barco, page logiciel ClickShare CX-20/CX-30 base unit firmware (R3306473)",
+        "url": "https://www.barco.com/en/support/software/R3306473"
+      }
+    },
+    "barco-clickshare-bar-pro-core": {
+      "version": "2.27.2.2",
+      "date": "2026-11-19",
+      "verifie": "2026-12-07",
+      "source": {
+        "name": "Barco, page logiciel ClickShare CB Pro/CB Core firmware (R3307922)",
+        "url": "https://www.barco.com/en/support/software/R3307922"
+      }
+    },
+    "barco-clickshare-hub-core": {
+      "version": "4.4.0.53",
+      "date": "2026-11-13",
+      "verifie": "2026-12-07",
+      "source": {
+        "name": "Barco, page logiciel ClickShare Hub Core & Hub Pro Firmware (R3307581)",
+        "url": "https://www.barco.com/en/support/software/R3307581"
+      },
+      "note": "version minimale requise avant mise à jour : 4.3.0.54"
+    },
+    "barco-clickshare-hub-pro": {
+      "version": "4.4.0.53",
+      "date": "2026-11-13",
+      "verifie": "2026-12-07",
+      "source": {
+        "name": "Barco, page logiciel ClickShare Hub Core & Hub Pro Firmware (R3307581)",
+        "url": "https://www.barco.com/en/support/software/R3307581"
+      },
+      "note": "version minimale requise avant mise à jour : 4.3.0.54"
+    },
+    "shure-mxa920": {
+      "version": "6.11.0.97",
+      "date": "2026-11-23",
+      "verifie": "2026-12-07",
+      "source": {
+        "name": "Shure, archive logiciels et firmwares MXA920-S",
+        "url": "https://www.shure.com/en-US/support/downloads/software-firmware-archive/mxa920-s"
+      }
+    },
+    "shure-mxa901": {
+      "version": "6.11.0.97",
+      "date": "2026-11-23",
+      "verifie": "2026-12-07",
+      "source": {
+        "name": "Shure, archive logiciels et firmwares MXA901-R",
+        "url": "https://www.shure.com/en-US/support/downloads/software-firmware-archive/mxa901-r"
+      }
+    },
+    "shure-mxa902-aniusb": {
+      "version": "6.11.0.97",
+      "date": "2026-11-23",
+      "verifie": "2026-12-07",
+      "source": {
+        "name": "Shure, archive logiciels et firmwares MXA902",
+        "url": "https://www.shure.com/de-DE/support/downloads/software-firmware-archive/mxa902"
+      },
+      "note": "version du MXA902"
+    },
+    "shure-mxa710": {
+      "version": "6.11.0.77",
+      "date": "2026-11-23",
+      "verifie": "2026-12-07",
+      "source": {
+        "name": "Shure, archive logiciels et firmwares MXA710 (4 pieds)",
+        "url": "https://www.shure.com/en-EU/support/downloads/software-firmware-archive/mxa710-linear-array-microphone-4-foot"
+      }
+    },
+    "shure-aniusb-matrix": {
+      "version": "6.11.0.79",
+      "date": "2026-11-23",
+      "verifie": "2026-12-07",
+      "source": {
+        "name": "Shure, archive logiciels et firmwares ANIUSB-MATRIX",
+        "url": "https://www.shure.com/en-US/support/downloads/software-firmware-archive/aniusb-matrix-audio-network-interface"
+      }
+    },
+    "shure-slxd": {
+      "version": "1.4.9",
+      "date": "2026-11-30",
+      "verifie": "2026-12-07",
+      "source": {
+        "name": "Shure, archive logiciels et firmwares SLXD (émetteurs)",
+        "url": "https://www.shure.com/en-US/support/downloads/software-firmware-archive/slxd-digital-wireless-system-transmitters"
+      },
+      "note": "émetteurs SLXD1, SLXD2 et SLXD3"
+    }
+  }
 }
