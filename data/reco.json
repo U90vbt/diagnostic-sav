@@ -2030,7 +2030,7 @@
               "zone": "baie"
             }
           ],
-          "note": "Salles divisibles en Biamp : configuration manuelle dans le logiciel Tesira, qui a des blocs dédiés aux salles divisibles ; l'auto-configuration Launch ne couvre pas ce cas (Guide de l'audio 2025, p. 10). Un EX-UBT par salle relie le son à chaque MCore."
+          "note": "Salles divisibles en Biamp : configuration manuelle dans le logiciel Tesira, dont les blocs fonctionnels couvrent les cas spécifiques comme les salles divisibles ; Launch est l'auto-configuration d'une salle simple (Guide de l'audio 2025, p. 10). Un EX-UBT par salle relie le son à chaque MCore."
         }
       ]
     },
