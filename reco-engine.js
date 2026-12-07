@@ -278,9 +278,11 @@
           if (base && brand && m.filtre_marque && ctx.products && ctx.products.get) {
             const pr = ctx.products.get(base);
             if (pr && String(pr.brand).toLowerCase() !== String(brand).toLowerCase()) {
-              const alt = sameFamily(ctx.products, base, brand);
+              // équivalent choisi dans les règles (ex. barre pour grande salle), sinon le plus proche de la même famille
+              const eq = Object.entries(it.equivalents || {}).find(([mq, pid]) => mq.toLowerCase() === String(brand).toLowerCase() && ctx.products.get(pid));
+              const alt = eq ? eq[1] : sameFamily(ctx.products, base, brand);
               if (alt) { auto = base; base = alt; }
-              else alerts.push({ niveau: 'alerte', message: 'Pas d\'équivalent ' + brand + ' dans le catalogue pour ' + pr.brand + ' ' + pr.model + ' (' + m.titre + ').' });
+              else alerts.push({ niveau: 'info', message: 'Pas d\'équivalent ' + brand + ' dans le catalogue pour ' + pr.brand + ' ' + pr.model + ' (' + m.titre + ') : produit conservé.' });
             }
           }
           const swapped = base && ctx.swaps && ctx.swaps[niveau + '|' + key];
@@ -361,6 +363,18 @@
       alerts.push({ niveau: 'erreur', message: n + ' liaison' + (n > 1 ? 's' : '') + ' « ' + l.typeLabel + ' » jusqu\'à ' + fmtNum(len, 0) + ' m : au-delà des ' + fmtNum(l.max, 0) + ' m ' + (l.normeLabel ? '(' + l.normeLabel + ')' : 'admis') + '. ' + (l.solution || '') });
     }
     return out;
+  }
+
+  /** Réponse suggérée pour une question (« suggestions » : première condition vraie selon les réponses déjà données). */
+  function suggest(data, q, answers) {
+    const env = { values: Object.assign({}, answers), params: data.parametres || {}, niveau: null };
+    for (const sg of (q && q.suggestions) || []) {
+      let ok = false;
+      try { ok = !sg.si || test(sg.si, env); } catch (e) { ok = false; }
+      const o = ok && (q.options || []).find(x => x.id === sg.option);
+      if (o) return { option: o.id, label: o.label, raison: fill(sg.raison, env) };
+    }
+    return null;
   }
 
   /** Marque imposée par la réponse à la question désignée dans meta.question_marque (sinon null). */
@@ -552,6 +566,12 @@
           if (ids.has(o.id)) w.push(where + ' : réponse « ' + o.id + ' » en double.');
           ids.add(o.id);
         });
+        (q.suggestions || []).forEach((sg, j) => {
+          const ws = where + ', suggestion ' + (j + 1);
+          if (!ids.has(sg.option)) w.push(ws + ' : réponse « ' + (sg.option || '') + ' » inconnue.');
+          if (!sg.raison) w.push(ws + ' : raison manquante.');
+          checkExpr(sg.si, ws + ' (condition)', known);
+        });
       } else if (q.type === 'nombre') {
         if (q.min != null && q.max != null && Number(q.min) > Number(q.max)) w.push(where + ' : minimum supérieur au maximum.');
       } else w.push(where + ' : type « ' + q.type + ' » inconnu (choix ou nombre).');
@@ -594,6 +614,7 @@
           if (!it.produit && !it.libelle) w.push(lw + ' : ni produit du catalogue, ni libellé hors catalogue.');
           else if (it.produit && !hasProduct(it.produit)) w.push(rw + ' : produit inconnu du catalogue (« ' + it.produit + ' »).');
           if (it.produit && it.libelle) w.push(lw + ' : choisir un produit du catalogue OU un libellé hors catalogue, pas les deux.');
+          for (const [mq, pid] of Object.entries(it.equivalents || {})) if (!hasProduct(pid)) w.push(lw + ' : équivalent ' + mq + ' inconnu du catalogue (« ' + pid + ' »).');
           if (it.repere != null && !/^[a-z][a-z0-9_]*$/.test(String(it.repere).replace(/\{(salle|maitre)\}/g, 'x'))) w.push(lw + ' : repère « ' + it.repere + ' » invalide (minuscules, chiffres et _).');
           if (it.repere) reperes.add(String(it.repere).replace(/\{maitre\}/g, '{salle}'));
           if (it.zone && !zones.has(String(it.zone).replace(/\{maitre\}/g, '{salle}'))) w.push(lw + ' : zone « ' + it.zone + ' » inconnue.');
@@ -630,7 +651,7 @@
     return w;
   }
 
-  const API = { questions, roomsCount, expandZones, brandOf, parse: compile, evaluate, refs, test, value, fill, cleanAnswers, visibleQuestions, compute, validate, fmtNum };
+  const API = { questions, roomsCount, expandZones, brandOf, suggest, parse: compile, evaluate, refs, test, value, fill, cleanAnswers, visibleQuestions, compute, validate, fmtNum };
   root.DIAGSAV_RECO = API;
   if (typeof module === 'object' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

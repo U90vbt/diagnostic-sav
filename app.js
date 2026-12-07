@@ -2391,11 +2391,17 @@
           h('button', { type: 'submit', class: 'btn btn--primary' }, 'Valider →')),
         err);
     } else {
+      const sug = RE().suggest ? RE().suggest(data, q, answers) : null;
       body = h('ul', { class: 'options', role: 'list' }, (q.options || []).map((o, i) => h('li', null,
         h('button', { type: 'button', class: 'option', dataset: { index: String(i) }, 'aria-pressed': answers[q.id] === o.id ? 'true' : null, onclick: () => go(o.id) },
           h('span', { class: 'option__key', 'aria-hidden': 'true' }, String(i + 1)),
-          h('span', null, o.label),
+          h('span', null, o.label, sug && sug.option === o.id ? h('span', { class: 'option__badge' }, 'Suggéré') : null),
           h('span', { class: 'option__arrow', 'aria-hidden': 'true' }, '→')))));
+      if (sug) body = h('div', null,
+        h('div', { class: 'reco-sugg', role: 'note' },
+          h('p', { class: 'reco-sugg__title' }, 'Suggestion : ', h('strong', null, sug.label)),
+          h('p', { class: 'reco-sugg__why' }, sug.raison)),
+        body);
     }
     return h('article', { class: 'panel question' },
       h('header', { class: 'panel__head' }, h('span', { class: 'panel__tag' }, 'Étape ' + idx + '/' + visible.length), h('span', null, q.label || 'Question')),
@@ -2465,7 +2471,7 @@
              : h('span', { class: 'reco-item__name is-bad' }, '⚠ Produit inconnu : ' + it.product),
           pr ? h('span', { class: 'reco-item__type' }, pr.type + (productSourceLabel(pr) ? ' · ' + productSourceLabel(pr) : '')) : null,
           it.product === it.original && it.why ? h('span', { class: 'reco-item__why' }, it.why) : null,
-          it.auto && it.product === it.original ? h('span', { class: 'reco-item__why' }, 'Remplace ' + productLabel(state.products.get(it.auto) || { brand: '', model: it.auto }) + ' : marque imposée ' + brand + '.') : null,
+          it.auto && it.product === it.original ? h('span', { class: 'reco-item__why' }, 'Remplace ' + productLabel(state.products.get(it.auto) || { brand: '', model: it.auto }) + ' : marque de préférence ' + brand + '.') : null,
           it.product !== it.original ? h('span', { class: 'reco-item__why' }, 'Remplace ' + productLabel(state.products.get(it.original) || { brand: '', model: it.original }) + ' (même famille).') : null,
           sel ? h('div', { class: 'reco-item__tools' }, sel,
             h('a', { class: 'btn btn--small btn--ghost', href: '#/comparer?ids=' + [it.original, ...alts.filter(a => a[2]).concat(alts.filter(a => !a[2])).slice(0, 2).map(a => a[0])].map(encodeURIComponent).join(',') }, 'Comparer')) : null));

@@ -1279,3 +1279,9 @@ body.has-tour .toast { bottom: 200px; }
 .pfw strong { font-variant-numeric: tabular-nums; }
 .pfw__meta { margin: 4px 0 0; font-size: .88rem; overflow-wrap: anywhere; }
 .pdetail__block .pfw__meta:last-child { margin-bottom: 10px; }
+
+/* Recommander : marque suggérée selon les besoins */
+.reco-sugg { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--blue); border-radius: 12px; background: color-mix(in srgb, var(--blue) 10%, transparent); }
+.reco-sugg__title { margin: 0; }
+.reco-sugg__why { margin: 4px 0 0; color: var(--muted); font-size: .92rem; }
+.option__badge { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--blue); color: #fff; font-size: .75rem; font-weight: 600; vertical-align: 1px; }

@@ -223,22 +223,59 @@
     },
     {
       "id": "ecosysteme",
-      "label": "Écosystème souhaité",
+      "label": "Marque de préférence",
       "type": "choix",
-      "texte": "Quel écosystème souhaitez-vous pour la visio ?",
+      "texte": "Avez-vous une marque de préférence pour la visio et le matériel de salle ?",
       "options": [
+        {
+          "id": "libre",
+          "label": "Pas de préférence (meilleur choix par fonction)"
+        },
         {
           "id": "yealink",
           "label": "Yealink",
           "marque": "Yealink"
         },
         {
-          "id": "libre",
-          "label": "Pas de préférence"
+          "id": "neat",
+          "label": "Neat",
+          "marque": "Neat"
+        },
+        {
+          "id": "biamp",
+          "label": "Biamp",
+          "marque": "Biamp"
+        },
+        {
+          "id": "aver",
+          "label": "AVer",
+          "marque": "AVer"
+        },
+        {
+          "id": "huddly",
+          "label": "Huddly",
+          "marque": "Huddly"
         }
       ],
       "si": "type dans [\"reunion\", \"salles\"]",
-      "aide": "Les remplacements de produits sont alors limités à cette marque."
+      "aide": "Chaque produit est remplacé par son équivalent de cette marque quand le catalogue en a un ; sinon le meilleur choix est conservé et signalé.",
+      "suggestions": [
+        {
+          "si": "type == \"salles\"",
+          "option": "yealink",
+          "raison": "Seule marque du catalogue avec une solution complète de salles divisibles : image sur le réseau AV (EN300 / DE300, CT200), capteur de cloison YPS20 et processeur AP08."
+        },
+        {
+          "si": "type == \"reunion\" et jauge > 12",
+          "option": "yealink",
+          "raison": "Pour {jauge} personnes, toute la chaîne d'une même marque : système de visio MVC, micros de plafond CM50 et processeur AP08 (enceintes CS10-D en Premium)."
+        },
+        {
+          "si": "type == \"reunion\"",
+          "option": "neat",
+          "raison": "Pour {jauge} personnes, une barre tout-en-un certifiée Teams et Zoom (Neat Bar 2, Neat Bar Pro) : simple à installer et à utiliser."
+        }
+      ]
     },
     {
       "id": "visio",
@@ -940,7 +977,13 @@
             {
               "produit": "neat-neat-bar-byod",
               "qte": 1,
-              "pourquoi": "Barre USB : le portable apporte la visio."
+              "pourquoi": "Barre USB : le portable apporte la visio.",
+              "equivalents": {
+                "Neat": "neat-neat-bar-2",
+                "Huddly": "huddly-c1",
+                "Biamp": "biamp-parle-vbc-2500a",
+                "AVer": "aver-vb370a"
+              }
             }
           ]
         },
@@ -953,7 +996,12 @@
             {
               "produit": "biamp-parle-vbc-2500a",
               "qte": 1,
-              "pourquoi": "Barre de visioconférence BYOD."
+              "pourquoi": "Barre de visioconférence BYOD.",
+              "equivalents": {
+                "Neat": "neat-neat-bar-2",
+                "Huddly": "huddly-c1",
+                "AVer": "aver-vb370a"
+              }
             }
           ]
         },
@@ -966,7 +1014,12 @@
             {
               "produit": "huddly-c1",
               "qte": 1,
-              "pourquoi": "Barre 4K 150°, extensible avec des caméras Crew."
+              "pourquoi": "Barre 4K 150°, extensible avec des caméras Crew.",
+              "equivalents": {
+                "Neat": "neat-neat-bar-2",
+                "Biamp": "biamp-parle-vbc-2500a",
+                "AVer": "aver-vb370a"
+              }
             }
           ]
         },
@@ -979,7 +1032,12 @@
             {
               "produit": "vaddio-venture-videobar",
               "qte": 1,
-              "pourquoi": "Barre 4K pour salle moyenne."
+              "pourquoi": "Barre 4K pour salle moyenne.",
+              "equivalents": {
+                "Neat": "neat-neat-bar-pro",
+                "Huddly": "huddly-c1-crew",
+                "Biamp": "biamp-parle-vbc-2800"
+              }
             }
           ]
         },
@@ -992,7 +1050,11 @@
             {
               "produit": "biamp-parle-vbc-2800",
               "qte": 1,
-              "pourquoi": "Barre 4K, captation préconisée jusqu'à 8,5 m."
+              "pourquoi": "Barre 4K, captation préconisée jusqu'à 8,5 m.",
+              "equivalents": {
+                "Neat": "neat-neat-bar-pro",
+                "Huddly": "huddly-c1-crew"
+              }
             }
           ]
         },
@@ -1005,7 +1067,11 @@
             {
               "produit": "huddly-c1-crew",
               "qte": 1,
-              "pourquoi": "Système multi-caméras avec réalisation automatique."
+              "pourquoi": "Système multi-caméras avec réalisation automatique.",
+              "equivalents": {
+                "Neat": "neat-neat-bar-pro",
+                "Biamp": "biamp-parle-vbc-2800"
+              }
             }
           ]
         },
@@ -1018,7 +1084,13 @@
             {
               "produit": "yealink-a40",
               "qte": 1,
-              "pourquoi": "Barre tout-en-un sans portable."
+              "pourquoi": "Barre tout-en-un sans portable.",
+              "equivalents": {
+                "Neat": "neat-neat-bar-2",
+                "Huddly": "huddly-c1",
+                "Biamp": "biamp-parle-vbc-2500a",
+                "AVer": "aver-vb370a"
+              }
             }
           ]
         },
@@ -1031,7 +1103,12 @@
             {
               "produit": "neat-neat-bar-2",
               "qte": 1,
-              "pourquoi": "Barre tout-en-un, cadrage automatique."
+              "pourquoi": "Barre tout-en-un, cadrage automatique.",
+              "equivalents": {
+                "Huddly": "huddly-c1",
+                "Biamp": "biamp-parle-vbc-2500a",
+                "AVer": "aver-vb370a"
+              }
             }
           ]
         },
@@ -1044,7 +1121,13 @@
             {
               "produit": "yealink-mvc-s40",
               "qte": 1,
-              "pourquoi": "Système Microsoft Teams Rooms complet."
+              "pourquoi": "Système Microsoft Teams Rooms complet.",
+              "equivalents": {
+                "Neat": "neat-neat-bar-2",
+                "Huddly": "huddly-c1",
+                "Biamp": "biamp-parle-vbc-2500a",
+                "AVer": "aver-vb370a"
+              }
             }
           ]
         },
@@ -1058,7 +1141,12 @@
             {
               "produit": "yealink-mvc-s50",
               "qte": 1,
-              "pourquoi": "Système Microsoft Teams Rooms pour salles moyennes à grandes."
+              "pourquoi": "Système Microsoft Teams Rooms pour salles moyennes à grandes.",
+              "equivalents": {
+                "Neat": "neat-neat-bar-pro",
+                "Huddly": "huddly-c1-crew",
+                "Biamp": "biamp-parle-vbc-2800"
+              }
             }
           ]
         },
@@ -1071,11 +1159,17 @@
             {
               "produit": "yealink-mvc-s80",
               "qte": 1,
-              "pourquoi": "Système Teams Rooms pour grandes salles, caméra zoom 20x."
+              "pourquoi": "Système Teams Rooms pour grandes salles, caméra zoom 20x.",
+              "equivalents": {
+                "Neat": "neat-neat-bar-pro",
+                "Huddly": "huddly-c1-crew",
+                "Biamp": "biamp-parle-vbc-2800"
+              }
             }
           ]
         }
-      ]
+      ],
+      "filtre_marque": true
     },
     {
       "id": "micros_plafond",
@@ -1194,7 +1288,8 @@
             }
           ]
         }
-      ]
+      ],
+      "filtre_marque": true
     },
     {
       "id": "partage",
@@ -1267,7 +1362,8 @@
             }
           ]
         }
-      ]
+      ],
+      "filtre_marque": true
     },
     {
       "id": "son_stand",

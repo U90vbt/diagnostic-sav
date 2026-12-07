@@ -1602,7 +1602,7 @@
           field('Titre du bloc', textInput(m.titre, v => { m.titre = v; changed(false); })),
           field('Règles appliquées', selectInput([{ value: '', label: 'La première règle vraie' }, { value: 'toutes', label: 'Toutes les règles vraies' }], m.mode || '', v => { setOpt(m, 'mode', v); changed(false); }))),
         checkField('Bloc répété pour chaque salle', !!m.par_salle, v => { if (v) m.par_salle = true; else delete m.par_salle; changed(false); }, 'Les repères et zones peuvent contenir {salle} (numéro de la salle) et {maitre} (salle maître).'),
-        checkField('Respecter la marque imposée', !!m.filtre_marque, v => { if (v) m.filtre_marque = true; else delete m.filtre_marque; changed(false); }, 'Un produit d\'une autre marque est remplacé par un produit de la même famille de la marque imposée.'),
+        checkField('Respecter la marque de préférence', !!m.filtre_marque, v => { if (v) m.filtre_marque = true; else delete m.filtre_marque; changed(false); }, 'Un produit d\'une autre marque est remplacé par son équivalent de la marque choisie (même famille), s\'il existe.'),
         h('p', { class: 'ed-hint' }, SYNTAX_HELP),
         box,
         h('div', { class: 'ed-actions' }, testButton('Tester'), deleteButton('recob:' + id, 'Supprimer ce bloc', () => {
