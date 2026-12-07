@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "0.2.0",
-    "updated": "2026-11-22",
+    "updated": "2026-12-07",
     "title": "Veille technologique",
     "note": "Mise à jour hebdomadaire proposée automatiquement puis validée à la main ; le site ne va chercher aucune information sur Internet."
   },
@@ -38,6 +38,161 @@
     }
   },
   "items": [
+    {
+      "id": "neat-os-26-6-5-cve-2026-111497",
+      "category": "securite",
+      "title": "Neat OS 26.6.5 en canal Stable : correctif de la faille Brotli CVE-2026-111497",
+      "date": "2026-12-02",
+      "impact": "eleve",
+      "summary": "La faille CVE-2026-111497 (décodeur Brotli du navigateur intégré, CVSS 3.1 de 8,1, inscrite par la CISA au catalogue des failles exploitées) touche tous les appareils Neat sous Neat OS antérieur à 26.6.3. Le correctif arrive avec la 26.6.3 ; la 26.6.5, publiée en Stable le 2 décembre, l'inclut pour les barres, boards et Center, tandis que les Pad restent en 26.6.3. Les versions 26.6.x corrigent aussi une adresse MAC supplémentaire après redémarrage qui pouvait bloquer le port sur les switchs limités à un appareil par port.",
+      "action": "Vérifier dans Neat Pulse que tout le parc est au minimum en 26.6.3 (26.6.5 pour les barres et boards) et forcer la mise à jour des appareils en retard. En attendant : pas de portail captif, Neat Browser désactivé ou limité à des sites de confiance, appareils isolés sur un réseau segmenté.",
+      "products": [
+        "neat-neat-bar-2",
+        "neat-neat-bar-pro",
+        "neat-neat-center",
+        "neat-neat-board-50",
+        "neat-neat-board-pro",
+        "neat-neat-board-32",
+        "neat-neat-pad-pro"
+      ],
+      "source": {
+        "name": "Neat, notes de version Neat Devices 26.6.x et avis de sécurité CVE-2026-111497",
+        "url": "https://support.neat.no/article/security-advisory-november-2026-brotli-decoder-vulnerability-cve-2026-111497-affecting-neat-devices/"
+      }
+    },
+    {
+      "id": "netgear-m4250-13-0-7-6",
+      "category": "firmware",
+      "title": "Switchs NETGEAR M4250 : firmware 13.0.7.6 (multicast et PTP)",
+      "date": "2026-11-12",
+      "impact": "moyen",
+      "summary": "NETGEAR publie la 13.0.7.6 pour les petits M4250 (GSM4210PD/PX, GSM4212P/PX/UX) et, sous une image séparée « M4250H », pour les GSM4230P/PX/UP et GSM4248P/PX/UX. Elle corrige notamment des redémarrages liés aux réponses ICMP, un défaut d'IGMPv3 fast-leave qui coupait la vidéo et une instabilité PTP avec les horloges Milan AVB ; aucun correctif de sécurité n'est annoncé. Problème connu : avec PIM et IGMPv2 snooping, le multicast peut remonter au processeur toutes les 4 minutes et provoquer des coupures image et son.",
+      "action": "Planifier la mise à jour sur les sites AVB, Dante ou IPTV qui ont des coupures multicast ou des redémarrages, en prenant le bon fichier (M4250 ou M4250H). Ne pas l'installer sur un réseau qui utilise PIM avec IGMPv2 snooping : y rester en 13.0.5.26. Sauvegarder la configuration avant.",
+      "products": [
+        "netgear-gsm4210pd",
+        "netgear-gsm4210px",
+        "netgear-gsm4212p",
+        "netgear-gsm4212px",
+        "netgear-gsm4212ux",
+        "netgear-gsm4230p",
+        "netgear-gsm4230px",
+        "netgear-gsm4230up",
+        "netgear-gsm4248p",
+        "netgear-gsm4248px",
+        "netgear-gsm4248ux"
+      ],
+      "source": {
+        "name": "NETGEAR, base de connaissances, M4250H Firmware Version 13.0.7.6",
+        "url": "https://kb.netgear.com/000070973/M4250H-Firmware-Version-13-0-7-6"
+      }
+    },
+    {
+      "id": "netgear-m4350-14-0-9-13",
+      "category": "firmware",
+      "title": "Switchs NETGEAR M4350 : firmware 14.0.9.13",
+      "date": "2026-11-12",
+      "impact": "moyen",
+      "summary": "La 14.0.9.13 couvre toute la série M4350 (dont GSM4328, GSM4352, MSM4310 et XSM4340V). Elle corrige des plantages ARP/ICMP, des pertes de LAG et de MLAG, l'IGMPv3 fast-leave et l'instabilité PTP avec les horloges Milan AVB ; aucun correctif de sécurité n'est annoncé. Points d'attention : le code de démarrage peut ne pas se mettre à jour seul, les sauvegardes contenant d'anciennes commandes PTP ne se réimportent pas, et le retour en 14.0.6.x est déconseillé.",
+      "action": "Sauvegarder la configuration puis planifier la mise à jour, en vérifiant ensuite la version du code de démarrage. Sur un réseau avec PIM et IGMPv2 snooping, attendre la version suivante (contournement NETGEAR : rester en 14.0.6.19).",
+      "products": [
+        "netgear-gsm4328",
+        "netgear-gsm4352",
+        "netgear-msm4310",
+        "netgear-xsm4340v"
+      ],
+      "source": {
+        "name": "NETGEAR, base de connaissances, M4350 Firmware Version 14.0.9.13",
+        "url": "https://kb.netgear.com/000070975/M4350-Firmware-Version-14-0-9-13"
+      }
+    },
+    {
+      "id": "clickshare-hub-4-4-0-53",
+      "category": "firmware",
+      "title": "ClickShare Hub Core / Hub Pro : firmware 4.4.0.53, mise à jour de sécurité",
+      "date": "2026-11-13",
+      "impact": "moyen",
+      "summary": "Barco présente la version 04.04.00.0053 comme une mise à jour de sécurité fortement recommandée, sans citer de CVE ; elle exige d'être au minimum en 04.03.00.0054. Elle corrige entre autres l'écran noir du Control Panel au réveil via extendeur CAT, les scintillements HDMI et écrans secondaires noirs après veille profonde, la coupure audio au jumelage d'un Button pendant un partage Teams Rooms et les fausses alertes « Limited Connectivity ».",
+      "action": "Planifier la mise à jour des Hub (passer par la 04.03.00.0054 si besoin). Penser à cette version pour les tickets d'écran noir au réveil, de scintillement HDMI ou de son coupé au jumelage d'un Button.",
+      "products": [
+        "barco-clickshare-hub-core",
+        "barco-clickshare-hub-pro"
+      ],
+      "source": {
+        "name": "Barco, page logiciel ClickShare Hub Core & Hub Pro Firmware (R3307581)",
+        "url": "https://www.barco.com/en/support/software/R3307581"
+      }
+    },
+    {
+      "id": "clickshare-2-27-2-2-xms-proxy",
+      "category": "firmware",
+      "title": "ClickShare 2.27.2.2 : retour de la connexion XMS derrière un proxy",
+      "date": "2026-11-19",
+      "impact": "moyen",
+      "summary": "Après le passage en 2.27, les bases ClickShare placées derrière un proxy ne se connectaient plus au cloud XMS. La 2.27.2.2 corrige ce défaut pour les C-5/C-10, CX-20/CX-30 et Bar Pro/Bar Core. Elle conserve le correctif des failles PHP apporté par la 2.27.1.",
+      "action": "Si une base apparaît hors ligne dans XMS depuis la 2.27 sur un réseau avec proxy, installer la 2.27.2.2 (localement ou via XMS si la connexion le permet).",
+      "products": [
+        "barco-clickshare-c-5-c-10-gen-2",
+        "barco-clickshare-cx-20-cx-30-gen-2",
+        "barco-clickshare-bar-pro-core"
+      ],
+      "source": {
+        "name": "Barco, page logiciel ClickShare CB Pro/CB Core firmware (R3307922)",
+        "url": "https://www.barco.com/en/support/software/R3307922"
+      }
+    },
+    {
+      "id": "shure-microflex-6-11-0-97",
+      "category": "firmware",
+      "title": "Shure Microflex : firmwares 6.11.0.x de novembre et Designer 6.11.1",
+      "date": "2026-11-23",
+      "impact": "moyen",
+      "summary": "Shure publie une révision de la 6.11.0 : 6.11.0.97 pour les MXA920, MXA901 et MXA902, 6.11.0.77 pour le MXA710 et 6.11.0.79 pour l'ANIUSB-MATRIX. Les micros MXW neXt passent en 6.11.2 (18 novembre) et le logiciel Designer en 6.11.1 (18 novembre). Shure ne détaille pas les changements dans l'archive.",
+      "action": "Mettre à jour Designer et Shure Update Utility sur les PC d'intervention, lire les notes de version, puis planifier le firmware. Garder la même version sur tous les appareils Shure d'une salle (micros, point d'accès, interfaces).",
+      "products": [
+        "shure-mxa920",
+        "shure-mxa901",
+        "shure-mxa902-aniusb",
+        "shure-mxa710",
+        "shure-aniusb-matrix",
+        "shure-mxw-next-2"
+      ],
+      "source": {
+        "name": "Shure, archive logiciels et firmwares MXA920-S",
+        "url": "https://www.shure.com/en-US/support/downloads/software-firmware-archive/mxa920-s"
+      }
+    },
+    {
+      "id": "shure-slxd-1-4-9",
+      "category": "firmware",
+      "title": "Shure SLX-D : firmware 1.4.9",
+      "date": "2026-11-30",
+      "impact": "moyen",
+      "summary": "Nouvelle version 1.4.9 pour les émetteurs SLXD1, SLXD2 et SLXD3, qui succède à la 1.4.7 de février 2026. La page ne précise pas si les modèles SLX-D+ sont concernés.",
+      "action": "Lire les notes de version, puis aligner émetteurs et récepteurs sur la même version avec Wireless Workbench ou Shure Update Utility lors de la prochaine intervention.",
+      "products": [
+        "shure-slxd"
+      ],
+      "source": {
+        "name": "Shure, archive logiciels et firmwares SLXD (émetteurs)",
+        "url": "https://www.shure.com/en-US/support/downloads/software-firmware-archive/slxd-digital-wireless-system-transmitters"
+      }
+    },
+    {
+      "id": "huddly-s1-2-0-1",
+      "category": "firmware",
+      "title": "Huddly S1 : logiciel 2.0.1",
+      "date": "2026-12-04",
+      "impact": "faible",
+      "summary": "Huddly publie la version 2.0.1 du logiciel de la caméra S1. Elle n'annonce que des corrections mineures et une meilleure stabilité.",
+      "action": "Aucune urgence : appliquer lors de la prochaine maintenance, ou en premier recours sur une S1 instable.",
+      "products": [
+        "huddly-s1"
+      ],
+      "source": {
+        "name": "Huddly, page Software Releases",
+        "url": "https://www.huddly.com/software-releases/"
+      }
+    },
     {
       "id": "clickshare-php-2026",
       "category": "securite",
