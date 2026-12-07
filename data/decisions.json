@@ -7058,6 +7058,78 @@
       "source": "yealink-web",
       "url": "https://www.yealink.com/en/product-tech-specs/microsoft-teams-rooms-meetingboard65",
       "status": "draft"
+    },
+    "biamp-parle-tcm-x": {
+      "brand": "Biamp",
+      "model": "Parlé TCM-X",
+      "type": "Micro de plafond Beamtracking",
+      "family": "micro-conference",
+      "source": "guide-audio-2025",
+      "page": 19,
+      "status": "draft"
+    },
+    "biamp-parle-tcm-1": {
+      "brand": "Biamp",
+      "model": "Parlé TCM-1",
+      "type": "Micro suspendu Beamtracking",
+      "family": "micro-conference",
+      "source": "guide-audio-2025",
+      "page": 19,
+      "status": "draft"
+    },
+    "biamp-parle-ttm-x": {
+      "brand": "Biamp",
+      "model": "Parlé TTM-X",
+      "type": "Micro de table plat Beamtracking",
+      "family": "micro-conference",
+      "source": "guide-audio-2025",
+      "page": 19,
+      "status": "draft"
+    },
+    "biamp-tesira-ex-ubt": {
+      "brand": "Biamp",
+      "model": "Tesira EX-UBT",
+      "type": "Extendeur USB et Bluetooth AVB",
+      "family": "dsp",
+      "source": "guide-audio-2025",
+      "page": 13,
+      "status": "draft"
+    },
+    "biamp-tesira-connect-tc5": {
+      "brand": "Biamp",
+      "model": "Tesira Connect TC-5",
+      "type": "Concentrateur d'extendeurs AVB",
+      "family": "dsp",
+      "source": "guide-audio-2025",
+      "page": 13,
+      "status": "draft"
+    },
+    "biamp-cic-6": {
+      "brand": "Biamp",
+      "model": "CIC-6",
+      "type": "Paire d'enceintes de plafond pour la visio",
+      "family": "enceinte",
+      "source": "guide-audio-2025",
+      "page": 13,
+      "status": "draft"
+    },
+    "biamp-tesira-amp-450bp": {
+      "brand": "Biamp",
+      "model": "Tesira AMP-450BP",
+      "type": "Amplificateur PoE+ 4 canaux",
+      "family": "ampli",
+      "source": "guide-audio-2025",
+      "page": 13,
+      "status": "draft"
+    },
+    "shure-a900-r-gm": {
+      "brand": "Shure",
+      "model": "A900-R-GM",
+      "type": "Kit de suspension pour MXA920 rond",
+      "family": "micro-conference",
+      "source": "guide-audio-2025",
+      "page": 179,
+      "status": "draft"
     }
   }
 }

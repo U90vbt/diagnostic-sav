@@ -2,7 +2,7 @@
   "meta": {
     "version": "1.2.0",
     "schema": 2,
-    "updated": "2026-12-06",
+    "updated": "2026-12-07",
     "title": "Recommandation avant-vente",
     "disclaimer": "Recommandation indicative calculée à partir de repères à valider : quantités et modèles à confirmer après repérage.",
     "question_marque": "ecosysteme",
@@ -276,6 +276,28 @@
           "raison": "Pour {jauge} personnes, une barre tout-en-un certifiée Teams et Zoom (Neat Bar 2, Neat Bar Pro) : simple à installer et à utiliser."
         }
       ]
+    },
+    {
+      "id": "type_micro",
+      "label": "Type de micros",
+      "type": "choix",
+      "texte": "Quel type de micros pour la salle ?",
+      "options": [
+        {
+          "id": "plafond",
+          "label": "Micros de plafond (encastrés ou en dalle)"
+        },
+        {
+          "id": "suspendu",
+          "label": "Micros suspendus (plafond haut ou non démontable)"
+        },
+        {
+          "id": "table",
+          "label": "Micros de table"
+        }
+      ],
+      "si": "type == \"salles\" ou (type == \"reunion\" et jauge > 8)",
+      "aide": "Plafond : rien sur la table, le plus discret. Suspendu : quand le plafond est haut ou ne peut pas recevoir de dalle. Table : au plus près des participants, mais câbles et objets sur la table."
     },
     {
       "id": "visio",
@@ -1173,11 +1195,11 @@
     },
     {
       "id": "micros_plafond",
-      "titre": "Micros de plafond",
+      "titre": "Micros",
       "mode": "toutes",
       "regles": [
         {
-          "si": "type == \"reunion\" et jauge > 8 et non (ecosysteme == \"yealink\")",
+          "si": "type == \"reunion\" et jauge > 8 et non (ecosysteme == \"yealink\") et non (type_micro == \"suspendu\" ou type_micro == \"table\")",
           "niveaux": [
             "essentiel"
           ],
@@ -1185,12 +1207,15 @@
             {
               "produit": "shure-mxa901",
               "qte": "nb_micros_plafond",
-              "pourquoi": "{nb_micros_plafond} micro(s) pour {surface_salle} m²."
+              "pourquoi": "{nb_micros_plafond} micro(s) pour {surface_salle} m².",
+              "equivalents": {
+                "Biamp": "biamp-parle-tcm-x"
+              }
             }
           ]
         },
         {
-          "si": "type == \"reunion\" et jauge > 8 et non (ecosysteme == \"yealink\")",
+          "si": "type == \"reunion\" et jauge > 8 et non (ecosysteme == \"yealink\") et non (type_micro == \"suspendu\" ou type_micro == \"table\")",
           "niveaux": [
             "confort"
           ],
@@ -1198,12 +1223,15 @@
             {
               "produit": "shure-mxa920",
               "qte": "nb_micros_plafond",
-              "pourquoi": "{nb_micros_plafond} micro(s) pour {surface_salle} m²."
+              "pourquoi": "{nb_micros_plafond} micro(s) pour {surface_salle} m².",
+              "equivalents": {
+                "Biamp": "biamp-parle-tcm-x"
+              }
             }
           ]
         },
         {
-          "si": "type == \"reunion\" et jauge > 8 et visio == \"salle\" et non (ecosysteme == \"yealink\")",
+          "si": "type == \"reunion\" et jauge > 8 et visio == \"salle\" et non (ecosysteme == \"yealink\") et non (type_micro == \"suspendu\" ou type_micro == \"table\")",
           "niveaux": [
             "premium"
           ],
@@ -1211,17 +1239,23 @@
             {
               "produit": "yealink-cm50",
               "qte": "nb_micros_plafond",
-              "pourquoi": "Micro plafond Dante intégré à l'écosystème Yealink."
+              "pourquoi": "Micro plafond Dante intégré à l'écosystème Yealink.",
+              "equivalents": {
+                "Biamp": "biamp-parle-tcm-x"
+              }
             },
             {
               "produit": "yealink-ap08",
               "qte": 1,
-              "pourquoi": "DSP de salle, AEC, PoE+ pour 3 périphériques."
+              "pourquoi": "DSP de salle, AEC, PoE+ pour 3 périphériques.",
+              "equivalents": {
+                "Biamp": "biamp-devio-scx"
+              }
             }
           ]
         },
         {
-          "si": "type == \"reunion\" et jauge > 8 et visio == \"byod\" et non (ecosysteme == \"yealink\")",
+          "si": "type == \"reunion\" et jauge > 8 et visio == \"byod\" et non (ecosysteme == \"yealink\") et non (type_micro == \"suspendu\" ou type_micro == \"table\")",
           "niveaux": [
             "premium"
           ],
@@ -1229,22 +1263,28 @@
             {
               "produit": "shure-mxa925",
               "qte": "nb_micros_plafond",
-              "pourquoi": "Couverture automatique, suivi caméra."
+              "pourquoi": "Couverture automatique, suivi caméra.",
+              "equivalents": {
+                "Biamp": "biamp-parle-tcm-x"
+              }
             }
           ]
         },
         {
-          "si": "type == \"reunion\" et jauge > 8 et non (niveau == \"premium\" et visio == \"salle\") et non (ecosysteme == \"yealink\")",
+          "si": "type == \"reunion\" et jauge > 8 et non (niveau == \"premium\" et visio == \"salle\" et non (type_micro == \"suspendu\" ou type_micro == \"table\")) et non (ecosysteme == \"yealink\")",
           "items": [
             {
               "produit": "shure-p300",
               "qte": 1,
-              "pourquoi": "Traitement audio de conférence : AEC, USB vers la visio."
+              "pourquoi": "Traitement audio de conférence : AEC, USB vers la visio.",
+              "equivalents": {
+                "Biamp": "biamp-devio-scx"
+              }
             }
           ]
         },
         {
-          "si": "type == \"reunion\" et jauge > 8 et ecosysteme == \"yealink\"",
+          "si": "type == \"reunion\" et jauge > 8 et ecosysteme == \"yealink\" et non (type_micro == \"suspendu\" ou type_micro == \"table\")",
           "niveaux": [
             "essentiel"
           ],
@@ -1257,7 +1297,7 @@
           ]
         },
         {
-          "si": "type == \"reunion\" et jauge > 8 et ecosysteme == \"yealink\"",
+          "si": "type == \"reunion\" et jauge > 8 et ecosysteme == \"yealink\" et non (type_micro == \"suspendu\" ou type_micro == \"table\")",
           "niveaux": [
             "confort",
             "premium"
@@ -1285,6 +1325,101 @@
               "produit": "yealink-cs10-d",
               "qte": "max(2, arrondi_sup(surface_salle / p.hp_plafond_m2))",
               "pourquoi": "Enceintes de plafond Dante."
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et jauge > 8 et non (ecosysteme == \"yealink\") et type_micro == \"suspendu\"",
+          "items": [
+            {
+              "produit": "shure-mxa920",
+              "qte": "nb_micros_plafond",
+              "pourquoi": "{nb_micros_plafond} micro(s) suspendu(s) pour {surface_salle} m².",
+              "equivalents": {
+                "Biamp": "biamp-parle-tcm-1"
+              }
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et jauge > 8 et non (ecosysteme == \"yealink\") et non (ecosysteme == \"biamp\") et type_micro == \"suspendu\"",
+          "items": [
+            {
+              "produit": "shure-a900-r-gm",
+              "qte": "nb_micros_plafond",
+              "pourquoi": "Kit de suspension Gripple, un par micro."
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et jauge > 8 et non (ecosysteme == \"yealink\") et type_micro == \"table\"",
+          "niveaux": [
+            "essentiel",
+            "confort"
+          ],
+          "items": [
+            {
+              "produit": "shure-mxa310",
+              "qte": "nb_micros_plafond",
+              "pourquoi": "{nb_micros_plafond} micro(s) de table pour {surface_salle} m², Dante.",
+              "equivalents": {
+                "Biamp": "biamp-parle-ttm-x"
+              }
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et jauge > 8 et non (ecosysteme == \"yealink\") et type_micro == \"table\"",
+          "niveaux": [
+            "premium"
+          ],
+          "items": [
+            {
+              "produit": "shure-mxa320",
+              "qte": "nb_micros_plafond",
+              "pourquoi": "Micros de table à zones orientables, AEC intégré.",
+              "equivalents": {
+                "Biamp": "biamp-parle-ttm-x"
+              }
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et jauge > 8 et ecosysteme == \"yealink\" et (type_micro == \"suspendu\" ou type_micro == \"table\")",
+          "items": [
+            {
+              "produit": "yealink-ap08",
+              "qte": 1,
+              "pourquoi": "DSP de salle : AEC pour les micros Dante, PoE+ pour 3 périphériques."
+            }
+          ],
+          "note": "Yealink n'a pas de micro suspendu ni de micro de table Dante au catalogue : micros Shure Dante sur l'AP08, qui accepte des micros Dante tiers sans AEC intégré. À faire confirmer par Yealink."
+        },
+        {
+          "si": "type == \"reunion\" et jauge > 8 et ecosysteme == \"yealink\" et type_micro == \"suspendu\"",
+          "items": [
+            {
+              "produit": "shure-mxa920",
+              "qte": "max(1, arrondi_sup(surface_salle / p.cm50_surface_m2))",
+              "pourquoi": "Micro suspendu Dante, sur l'AP08.",
+              "hors_marque": true
+            },
+            {
+              "produit": "shure-a900-r-gm",
+              "qte": "max(1, arrondi_sup(surface_salle / p.cm50_surface_m2))",
+              "pourquoi": "Kit de suspension Gripple, un par micro.",
+              "hors_marque": true
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et jauge > 8 et ecosysteme == \"yealink\" et type_micro == \"table\"",
+          "items": [
+            {
+              "produit": "shure-mxa310",
+              "qte": "nb_micros_plafond",
+              "pourquoi": "Micro de table Dante sans AEC intégré : l'AP08 traite l'écho.",
+              "hors_marque": true
             }
           ]
         }
@@ -1493,7 +1628,6 @@
       "titre": "Teams Rooms",
       "par_salle": true,
       "mode": "toutes",
-      "filtre_marque": true,
       "regles": [
         {
           "si": "type == \"salles\"",
@@ -1577,7 +1711,6 @@
       "id": "salles_affichage",
       "titre": "Écran interactif",
       "par_salle": true,
-      "filtre_marque": true,
       "regles": [
         {
           "si": "type == \"salles\"",
@@ -1622,12 +1755,11 @@
     },
     {
       "id": "salles_micros",
-      "titre": "Micros de plafond",
+      "titre": "Micros",
       "par_salle": true,
-      "filtre_marque": true,
       "regles": [
         {
-          "si": "type == \"salles\"",
+          "si": "type == \"salles\" et non (ecosysteme == \"biamp\") et non (type_micro == \"suspendu\" ou type_micro == \"table\")",
           "niveaux": [
             "essentiel"
           ],
@@ -1642,7 +1774,7 @@
           ]
         },
         {
-          "si": "type == \"salles\"",
+          "si": "type == \"salles\" et non (ecosysteme == \"biamp\") et non (type_micro == \"suspendu\" ou type_micro == \"table\")",
           "items": [
             {
               "produit": "yealink-cm50",
@@ -1652,6 +1784,95 @@
               "zone": "salle{salle}"
             }
           ]
+        },
+        {
+          "si": "type == \"salles\" et non (ecosysteme == \"biamp\") et type_micro == \"suspendu\"",
+          "items": [
+            {
+              "produit": "shure-mxa920",
+              "qte": "mic50",
+              "pourquoi": "{mic50} micro(s) suspendu(s) pour {superficie} m², Dante sur l'AP08.",
+              "repere": "s{salle}_mic",
+              "zone": "salle{salle}"
+            },
+            {
+              "produit": "shure-a900-r-gm",
+              "qte": "mic50",
+              "pourquoi": "Kit de suspension Gripple, un par micro.",
+              "zone": "salle{salle}"
+            }
+          ],
+          "note": "Pas de micro suspendu Yealink au catalogue : micro Shure Dante sur l'AP08 (micros Dante tiers acceptés). À faire confirmer par Yealink."
+        },
+        {
+          "si": "type == \"salles\" et non (ecosysteme == \"biamp\") et type_micro == \"table\"",
+          "items": [
+            {
+              "produit": "shure-mxa310",
+              "qte": "mic50",
+              "pourquoi": "{mic50} micro(s) de table Dante pour {superficie} m², sans AEC intégré : l'AP08 traite l'écho.",
+              "repere": "s{salle}_mic",
+              "zone": "salle{salle}"
+            }
+          ],
+          "note": "Pas de micro de table Dante Yealink au catalogue : micro Shure sur l'AP08. À faire confirmer par Yealink."
+        },
+        {
+          "si": "type == \"salles\" et ecosysteme == \"biamp\" et non (type_micro == \"suspendu\" ou type_micro == \"table\")",
+          "items": [
+            {
+              "produit": "biamp-parle-tcm-x",
+              "qte": "mic50",
+              "pourquoi": "{mic50} micro(s) de plafond Parlé pour {superficie} m², AVB, PoE+.",
+              "repere": "s{salle}_mic",
+              "zone": "salle{salle}"
+            },
+            {
+              "produit": "biamp-tesira-ex-ubt",
+              "qte": 1,
+              "pourquoi": "Relie le son de la salle au MCore en USB (configuration certifiée Teams Rooms).",
+              "repere": "s{salle}_exubt",
+              "zone": "baie"
+            }
+          ]
+        },
+        {
+          "si": "type == \"salles\" et ecosysteme == \"biamp\" et type_micro == \"suspendu\"",
+          "items": [
+            {
+              "produit": "biamp-parle-tcm-1",
+              "qte": "mic50",
+              "pourquoi": "{mic50} micro(s) suspendu(s) Parlé pour {superficie} m², AVB, PoE+.",
+              "repere": "s{salle}_mic",
+              "zone": "salle{salle}"
+            },
+            {
+              "produit": "biamp-tesira-ex-ubt",
+              "qte": 1,
+              "pourquoi": "Relie le son de la salle au MCore en USB (configuration certifiée Teams Rooms).",
+              "repere": "s{salle}_exubt",
+              "zone": "baie"
+            }
+          ]
+        },
+        {
+          "si": "type == \"salles\" et ecosysteme == \"biamp\" et type_micro == \"table\"",
+          "items": [
+            {
+              "produit": "biamp-parle-ttm-x",
+              "qte": "mic50",
+              "pourquoi": "{mic50} micro(s) de table Parlé pour {superficie} m², AVB, PoE+.",
+              "repere": "s{salle}_mic",
+              "zone": "salle{salle}"
+            },
+            {
+              "produit": "biamp-tesira-ex-ubt",
+              "qte": 1,
+              "pourquoi": "Relie le son de la salle au MCore en USB (configuration certifiée Teams Rooms).",
+              "repere": "s{salle}_exubt",
+              "zone": "baie"
+            }
+          ]
         }
       ]
     },
@@ -1659,15 +1880,26 @@
       "id": "salles_hp",
       "titre": "Enceintes de plafond",
       "par_salle": true,
-      "filtre_marque": true,
       "regles": [
         {
-          "si": "type == \"salles\"",
+          "si": "type == \"salles\" et non (ecosysteme == \"biamp\")",
           "items": [
             {
               "produit": "yealink-cs10-d",
               "qte": "hp",
               "pourquoi": "{hp} enceintes Dante pour {superficie} m².",
+              "repere": "s{salle}_hp",
+              "zone": "salle{salle}"
+            }
+          ]
+        },
+        {
+          "si": "type == \"salles\" et ecosysteme == \"biamp\"",
+          "items": [
+            {
+              "produit": "biamp-cic-6",
+              "qte": "arrondi_sup(hp / 2)",
+              "pourquoi": "{hp} enceintes pour {superficie} m², vendues par paire.",
               "repere": "s{salle}_hp",
               "zone": "salle{salle}"
             }
@@ -1679,7 +1911,6 @@
       "id": "salles_partage",
       "titre": "PC de l'intervenant",
       "par_salle": true,
-      "filtre_marque": true,
       "regles": [
         {
           "si": "type == \"salles\" et non (cloison == \"oui\")",
@@ -1762,7 +1993,7 @@
       "titre": "Traitement audio",
       "regles": [
         {
-          "si": "type == \"salles\"",
+          "si": "type == \"salles\" et non (ecosysteme == \"biamp\")",
           "items": [
             {
               "produit": "yealink-ap08",
@@ -1773,6 +2004,33 @@
             }
           ],
           "note": "Consigne Yealink : ne pas relier l'AP08 en USB à l'AVHub ou au MCore, sinon la prise de son et la diffusion ne fonctionnent plus correctement."
+        },
+        {
+          "si": "type == \"salles\" et ecosysteme == \"biamp\"",
+          "items": [
+            {
+              "produit": "biamp-tesiraforte-x",
+              "qte": 1,
+              "pourquoi": "Tesira FORTÉ X 400, 800 ou 1600 selon le nombre de micros (4, 8 ou 16 canaux d'AEC). Switch 4 ports PoE+ AVB intégré : au-delà, ajouter un switch compatible AVB.",
+              "repere": "dsp_b",
+              "zone": "baie"
+            },
+            {
+              "produit": "biamp-tesira-connect-tc5",
+              "qte": "arrondi_sup(nb_salles / 4)",
+              "pourquoi": "Raccorde jusqu'à 4 extendeurs EX-UBT au Tesira.",
+              "repere": "tc5",
+              "zone": "baie"
+            },
+            {
+              "produit": "biamp-tesira-amp-450bp",
+              "qte": "arrondi_sup(nb_salles / 2)",
+              "pourquoi": "Ampli PoE+ 4 canaux pour les enceintes CIC-6 (sorties RJ45).",
+              "repere": "amp_b",
+              "zone": "baie"
+            }
+          ],
+          "note": "Salles divisibles en Biamp : configuration manuelle dans le logiciel Tesira, qui a des blocs dédiés aux salles divisibles ; l'auto-configuration Launch ne couvre pas ce cas (Guide de l'audio 2025, p. 10). Un EX-UBT par salle relie le son à chaque MCore."
         }
       ]
     },
@@ -1781,7 +2039,7 @@
       "titre": "Fusion des salles",
       "regles": [
         {
-          "si": "type == \"salles\" et cloison == \"oui\"",
+          "si": "type == \"salles\" et cloison == \"oui\" et non (ecosysteme == \"biamp\")",
           "items": [
             {
               "produit": "yealink-yps20",
@@ -1792,6 +2050,11 @@
             }
           ],
           "note": "Fusion : le YPS20 prévient l'AP08 (son en mode grande salle), le CT200 envoie la réunion de la salle {salle_maitre} sur tous les écrans, et l'AVHub de la salle {salle_maitre} prend les caméras."
+        },
+        {
+          "si": "type == \"salles\" et cloison == \"oui\" et ecosysteme == \"biamp\"",
+          "items": [],
+          "note": "Fusion audio par les blocs « salles divisibles » du Tesira (préréglages séparé / regroupé). Déclenchement par contact de cloison ou depuis la tablette : à définir avec Biamp. L'image reste gérée par le CT200 (Yealink AV ONE)."
         }
       ]
     },
@@ -2072,6 +2335,16 @@
       "label": "Liaison entre switchs",
       "liaison": "ethernet",
       "couleur": 7
+    },
+    "avb": {
+      "label": "AVB PoE+ (Biamp)",
+      "liaison": "ethernet",
+      "couleur": 3,
+      "port": "poe_out"
+    },
+    "hp_analog": {
+      "label": "Enceinte (RJ45 analogique)",
+      "couleur": 0
     }
   },
   "liaisons": [
@@ -2239,7 +2512,7 @@
       "port_vers": "PoE+",
       "type": "reseau",
       "longueur": "distance",
-      "si": "ecosysteme == \"yealink\" et nb_salles >= 2",
+      "si": "ecosysteme == \"yealink\" et nb_salles >= 2 et non (ecosysteme == \"biamp\")",
       "par_salle": true
     },
     {
@@ -2249,7 +2522,7 @@
       "port_vers": "PoE+",
       "type": "reseau",
       "longueur": "distance",
-      "si": "ecosysteme == \"yealink\" et nb_salles < 2",
+      "si": "ecosysteme == \"yealink\" et nb_salles < 2 et non (ecosysteme == \"biamp\")",
       "par_salle": true
     },
     {
@@ -2259,7 +2532,7 @@
       "port_vers": "PoE+",
       "type": "reseau",
       "longueur": "distance",
-      "si": "ecosysteme == \"yealink\" et nb_salles >= 2",
+      "si": "ecosysteme == \"yealink\" et nb_salles >= 2 et non (ecosysteme == \"biamp\")",
       "par_salle": true
     },
     {
@@ -2269,7 +2542,7 @@
       "port_vers": "PoE+",
       "type": "reseau",
       "longueur": "distance",
-      "si": "ecosysteme == \"yealink\" et nb_salles < 2",
+      "si": "ecosysteme == \"yealink\" et nb_salles < 2 et non (ecosysteme == \"biamp\")",
       "par_salle": true
     },
     {
@@ -2288,7 +2561,7 @@
       "port_vers": "LAN",
       "type": "lan",
       "longueur": "2",
-      "si": "ecosysteme == \"yealink\" et nb_salles >= 2",
+      "si": "ecosysteme == \"yealink\" et nb_salles >= 2 et non (ecosysteme == \"biamp\")",
       "note": "AP08 alimenté sur secteur ; il échange le son avec les AVHub par le réseau."
     },
     {
@@ -2298,7 +2571,7 @@
       "port_vers": "LAN",
       "type": "lan",
       "longueur": "2",
-      "si": "ecosysteme == \"yealink\" et nb_salles < 2",
+      "si": "ecosysteme == \"yealink\" et nb_salles < 2 et non (ecosysteme == \"biamp\")",
       "note": "AP08 alimenté sur secteur ; il échange le son avec les AVHub par le réseau."
     },
     {
@@ -2318,7 +2591,7 @@
       "port_vers": "Codec",
       "type": "codec",
       "longueur": "2",
-      "si": "cloison == \"oui\" et salle != salle_maitre et non (ecosysteme == \"yealink\")",
+      "si": "cloison == \"oui\" et salle != salle_maitre et non (ecosysteme == \"yealink\") et nb_salles == 2",
       "par_salle": true
     },
     {
@@ -2379,7 +2652,7 @@
       "port_vers": "PoE+",
       "type": "reseau",
       "longueur": "distance",
-      "si": "non (ecosysteme == \"yealink\")",
+      "si": "non (ecosysteme == \"yealink\") et non (ecosysteme == \"biamp\")",
       "par_salle": true
     },
     {
@@ -2389,7 +2662,7 @@
       "port_vers": "PoE+",
       "type": "reseau",
       "longueur": "distance",
-      "si": "non (ecosysteme == \"yealink\")",
+      "si": "non (ecosysteme == \"yealink\") et non (ecosysteme == \"biamp\")",
       "par_salle": true
     },
     {
@@ -2418,7 +2691,7 @@
       "port_vers": "1G",
       "type": "lan",
       "longueur": "2",
-      "si": "non (ecosysteme == \"yealink\")"
+      "si": "non (ecosysteme == \"yealink\") et non (ecosysteme == \"biamp\")"
     },
     {
       "de": "yps20",
@@ -2427,8 +2700,66 @@
       "port_vers": "GPIO",
       "type": "gpio",
       "longueur": "distance",
-      "si": "salle == salle_maitre",
+      "si": "salle == salle_maitre et non (ecosysteme == \"biamp\")",
       "par_salle": true
+    },
+    {
+      "de": "s{salle}_mic",
+      "port_de": "RJ45",
+      "vers": "dsp_b",
+      "port_vers": "AVB PoE+",
+      "type": "avb",
+      "longueur": "distance",
+      "si": "ecosysteme == \"biamp\"",
+      "par_salle": true
+    },
+    {
+      "de": "s{salle}_exubt",
+      "port_de": "USB",
+      "vers": "s{salle}_mcore",
+      "port_vers": "USB-A",
+      "type": "usb",
+      "longueur": "2",
+      "si": "ecosysteme == \"biamp\"",
+      "par_salle": true
+    },
+    {
+      "de": "s{salle}_exubt",
+      "port_de": "RJ45",
+      "vers": "tc5",
+      "port_vers": "AVB PoE+",
+      "type": "avb",
+      "longueur": "2",
+      "si": "ecosysteme == \"biamp\"",
+      "par_salle": true
+    },
+    {
+      "de": "s{salle}_hp",
+      "port_de": "RJ45 analog",
+      "vers": "amp_b",
+      "port_vers": "Sortie HP",
+      "type": "hp_analog",
+      "longueur": "distance",
+      "si": "ecosysteme == \"biamp\"",
+      "par_salle": true
+    },
+    {
+      "de": "tc5",
+      "port_de": "RJ45",
+      "vers": "dsp_b",
+      "port_vers": "AVB PoE+",
+      "type": "avb",
+      "longueur": "1",
+      "si": "ecosysteme == \"biamp\""
+    },
+    {
+      "de": "amp_b",
+      "port_de": "RJ45",
+      "vers": "dsp_b",
+      "port_vers": "AVB PoE+",
+      "type": "avb",
+      "longueur": "1",
+      "si": "ecosysteme == \"biamp\""
     }
   ]
 }

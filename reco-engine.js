@@ -275,7 +275,7 @@
           const key = m.id + (k ? '@' + k : '') + ':' + (m.regles || []).indexOf(r) + ':' + i;
           let base = it.produit || null, auto = null;
           // marque imposée : remplacement automatique dans la même famille (blocs « filtre_marque »)
-          if (base && brand && m.filtre_marque && ctx.products && ctx.products.get) {
+          if (base && brand && m.filtre_marque && !it.hors_marque && ctx.products && ctx.products.get) {
             const pr = ctx.products.get(base);
             if (pr && String(pr.brand).toLowerCase() !== String(brand).toLowerCase()) {
               // équivalent choisi dans les règles (ex. barre pour grande salle), sinon le plus proche de la même famille

@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "1.0.0",
-    "updated": "2026-12-06",
+    "updated": "2026-12-07",
     "source": "focus-ete-2025",
     "note": "Caractéristiques reformulées depuis le catalogue (aucun texte commercial, aucun prix). L'identité des produits (marque, modèle, page, famille) est dans decisions.json."
   },
@@ -3124,6 +3124,64 @@
         "Gamme MeetingBoard Pro en 65\", 75\" et 86\" ; 86\" annoncé pour les grandes salles (12 à 20 personnes)",
         "BYOD filaire par HDMI + USB-B ou par le VCH51",
         "Modes Teams, Zoom et général"
+      ]
+    },
+    "biamp-parle-tcm-x": {
+      "facts": [
+        "Micro de plafond, AVB, PoE+ requis",
+        "Boîte de connexion pour un micro d'extension TCM-XEX",
+        "Version TCM-XA avec ampli 2 canaux pour la diffusion du site distant",
+        "À associer à un Devio SCX ou un Tesira AVB"
+      ]
+    },
+    "biamp-parle-tcm-1": {
+      "facts": [
+        "Micro principal suspendu avec boîte de connexion et sortie d'extension",
+        "AVB, PoE+ requis",
+        "Jusqu'à 2 micros d'extension TCM-1EX par ligne",
+        "Version TCM-1A avec ampli 2 canaux (sorties Phoenix)"
+      ]
+    },
+    "biamp-parle-ttm-x": {
+      "facts": [
+        "Micro de table plat avec boîte de connexion",
+        "Un micro d'extension TTM-XEX possible",
+        "AVB, PoE+ requis",
+        "Prévoir ampli et enceintes à part"
+      ]
+    },
+    "biamp-tesira-ex-ubt": {
+      "facts": [
+        "Extendeur USB et Bluetooth, présent dans les configurations certifiées Teams Rooms et Zoom Rooms",
+        "Déport pour de multiples connexions (espaces divisibles)",
+        "Compatible processeurs AVB",
+        "Version EX-USB sans Bluetooth"
+      ]
+    },
+    "biamp-tesira-connect-tc5": {
+      "facts": [
+        "Connecte jusqu'à 4 extendeurs Tesira AVB sur un DSP AVB",
+        "Version TC-5D : ajoute Dante 32 x 32 à un DSP AVB"
+      ]
+    },
+    "biamp-cic-6": {
+      "facts": [
+        "Paire de plafonniers 8 Ω optimisés pour la visioconférence, HP 6,5\" + tweeter",
+        "Connexion Phoenix ou RJ45 analogique (AMP-450BP, TCM-XA)",
+        "Version CIC-6LP à faible encastrement"
+      ]
+    },
+    "biamp-tesira-amp-450bp": {
+      "facts": [
+        "Amplificateur 4 canaux alimenté en PoE+",
+        "Sorties RJ45 pour les enceintes passives Biamp CIC",
+        "Version AMP-450P à sorties Phoenix"
+      ]
+    },
+    "shure-a900-r-gm": {
+      "facts": [
+        "Kit de montage par suspension Gripple avec cache",
+        "Pour MXA920 rond (noir, alu ou blanc selon la référence)"
       ]
     }
   }

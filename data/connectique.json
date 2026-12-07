@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "1.0.0",
-    "updated": "2026-12-06",
+    "updated": "2026-12-07",
     "note": "Ports et alimentation des produits, relevés dans les catalogues (document et page) ou sur la fiche web du constructeur (marqués à valider). Sert au synoptique, au contrôle des ports et au budget PoE de la recommandation avant-vente. Champs facultatifs : poe_w (consommation maximale de la fiche, en W, pour le budget en consommation réelle), poe_appareils_max et poe_appareils_port (nombre d'appareils qu'un équipement peut alimenter sur ce type de port, ex. 4 sur les ports VCH de l'AVHub), *_url (source de la valeur)."
   },
   "types_port": {
@@ -362,6 +362,104 @@
       "poe": "poe",
       "source": "yealink-web",
       "url": "https://www.yealink.com/en/product-campare/room-system-rch40_accessories-cm20_roomsensor",
+      "status": "draft"
+    },
+    "biamp-tesiraforte-x": {
+      "ports": [
+        {
+          "type": "poe_out",
+          "nombre": 4
+        },
+        {
+          "type": "rj45",
+          "nombre": 1
+        },
+        {
+          "type": "usb_b",
+          "nombre": 1
+        }
+      ],
+      "source": "guide-audio-2025",
+      "page": 10,
+      "status": "draft"
+    },
+    "biamp-tesira-connect-tc5": {
+      "ports": [
+        {
+          "type": "poe_out",
+          "nombre": 4
+        },
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "source": "guide-audio-2025",
+      "page": 13,
+      "status": "draft"
+    },
+    "biamp-tesira-ex-ubt": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 1
+        },
+        {
+          "type": "usb_b",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe+",
+      "source": "guide-audio-2025",
+      "page": 13,
+      "status": "draft"
+    },
+    "biamp-parle-tcm-x": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe+",
+      "source": "guide-audio-2025",
+      "page": 19,
+      "status": "draft"
+    },
+    "biamp-parle-tcm-1": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe+",
+      "source": "guide-audio-2025",
+      "page": 19,
+      "status": "draft"
+    },
+    "biamp-parle-ttm-x": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe+",
+      "source": "guide-audio-2025",
+      "page": 19,
+      "status": "draft"
+    },
+    "biamp-tesira-amp-450bp": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe+",
+      "source": "guide-audio-2025",
+      "page": 13,
       "status": "draft"
     }
   }
