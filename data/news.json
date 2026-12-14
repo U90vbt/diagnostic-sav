@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "0.2.0",
-    "updated": "2026-12-07",
+    "updated": "2026-12-14",
     "title": "Veille technologique",
     "note": "Mise à jour hebdomadaire proposée automatiquement puis validée à la main ; le site ne va chercher aucune information sur Internet."
   },
@@ -38,6 +38,67 @@
     }
   },
   "items": [
+    {
+      "id": "clickshare-2-27-3-5-cve-2026-111497",
+      "category": "securite",
+      "title": "ClickShare 2.27.3.5 : correctifs de sécurité (dont CVE-2026-111497) et retour arrière impossible",
+      "date": "2026-12-08",
+      "impact": "eleve",
+      "summary": "Barco publie le firmware 2.27.3.5 pour les bases C-5/C-10, CX-20/CX-30, CX-50 Gen 2 et les barres CB Pro/CB Core. Il corrige notamment les failles CVE-2026-111497 (décodeur Brotli, déjà signalée comme exploitée) et CVE-2026-106070, ainsi que des figeages d'écran avec le Button Gen 4.1 en mode client Wi-Fi, des blocages de la base en Google Cast et des échecs AirPlay après un arrêt de recopie. Une fois au-delà de la 02.27.03, il n'est plus possible de revenir à une version antérieure.",
+      "action": "Planifier rapidement le passage du parc ClickShare en 2.27.3.5 via XMS ou l'interface web, après avoir vérifié que la configuration est sauvegardée, puisque le retour arrière est impossible. Pour les postes en niveau de sécurité 2 ou 3, vérifier que l'application ClickShare est au moins en 4.45.",
+      "products": [
+        "barco-clickshare-c-5-c-10-gen-2",
+        "barco-clickshare-cx-20-cx-30-gen-2",
+        "barco-clickshare-cx-50-gen-2",
+        "barco-clickshare-bar-pro-core"
+      ],
+      "source": {
+        "name": "Barco, page logiciel ClickShare CX-20/CX-30 base unit firmware (notes de version 2.27.3)",
+        "url": "https://www.barco.com/en/support/software/R3306473"
+      }
+    },
+    {
+      "id": "yealink-mdep-journaux-stockage-a40",
+      "category": "firmware",
+      "title": "Yealink MeetingBar A40, A50 et MeetingBoard Pro : journaux saturant le stockage et bloquant les mises à jour",
+      "date": "2026-11-27",
+      "impact": "moyen",
+      "summary": "Yealink signale que le framework MDEP n'impose pas de limite de taille aux journaux : ils s'accumulent jusqu'à empêcher la mise à jour du firmware, voire gêner les réunions. Le problème touche surtout la MeetingBar A40 et les appareils sous MDEP antérieur à 2025.13.3. Les versions correctives sont 289.320.0.94 (A40), 323.320.0.71 (A50) et 331.320.0.64 (MeetingBoard Pro) ; le correctif de la MeetingBar A25 est annoncé pour décembre 2026.",
+      "action": "Mettre à jour les A40, A50 et MeetingBoard Pro vers la version corrective. Si la mise à jour échoue faute d'espace, noter la configuration et les identifiants, faire une réinitialisation usine (appareil ou interface web), puis installer immédiatement le firmware corrigé. Surveiller la sortie du correctif A25.",
+      "products": [
+        "yealink-a40",
+        "yealink-meetingbar-a50",
+        "yealink-meetingboard-pro-65",
+        "yealink-meetingboard-pro-86",
+        "yealink-meetingbar-a25"
+      ],
+      "source": {
+        "name": "Yealink, annonce de problème connu « A40 Insufficient Memory Causing Firmware Upgrade Failure »",
+        "url": "https://support.yealink.com/docs/known-issue/a40-insufficient-memory-causing-firmware-upgrade-failure-announcement/073b281e4ebd435d8191dda40d5d4b4e"
+      }
+    },
+    {
+      "id": "neat-os-26-7-0-preview",
+      "category": "firmware",
+      "title": "Neat OS 26.7.0 en canal Preview : partage réseau par le port AUX et mises à jour différentielles",
+      "date": "2026-12-09",
+      "impact": "faible",
+      "summary": "Neat diffuse la 26.7.0 en canal Preview pour les appareils Android 13 et 15 (barres, boards, Center, Pad Pro). Elle permet aux Neat Bar Pro et Board Pro de partager leur connexion réseau par le port AUX, appaire les appareils récents par certificat d'usine au lieu d'un code PIN et ne télécharge plus que les différences (50 à 500 Mo au lieu d'environ 2 Go). Les appareils Android 10 (Neat Bar et Board de première génération) restent en 26.6.5.",
+      "action": "Aucune action en production : le canal Preview n'est pas recommandé pour les salles en service. Anticiper le passage en Stable (moins de prises réseau possibles avec le port AUX, nouvel appairage sans PIN) et tester éventuellement sur un appareil de démonstration.",
+      "products": [
+        "neat-neat-bar-2",
+        "neat-neat-bar-pro",
+        "neat-neat-center",
+        "neat-neat-board-50",
+        "neat-neat-board-pro",
+        "neat-neat-board-32",
+        "neat-neat-pad-pro"
+      ],
+      "source": {
+        "name": "Neat, page Neat Preview Channel Firmware",
+        "url": "https://support.neat.no/article/neat-preview-channel-firmware/"
+      }
+    },
     {
       "id": "neat-os-26-6-5-cve-2026-111497",
       "category": "securite",
