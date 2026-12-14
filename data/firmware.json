@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "0.1.0",
-    "updated": "2026-12-07",
+    "updated": "2026-12-14",
     "title": "Dernières versions de firmware",
     "note": "Dernière version publiée par le fabricant pour chaque produit suivi. Mise à jour chaque semaine par la tâche de veille, puis validée à la main ; le site ne va chercher aucune information sur Internet."
   },
@@ -9,7 +9,7 @@
     "neat-neat-bar-2": {
       "version": "26.6.5",
       "date": "2026-12-02",
-      "verifie": "2026-12-07",
+      "verifie": "2026-12-14",
       "source": {
         "name": "Neat, page Software Updates",
         "url": "https://support.neat.no/c/software-updates/"
@@ -47,31 +47,34 @@
       "note": "même firmware pour toute la série M4350"
     },
     "barco-clickshare-c-5-c-10-gen-2": {
-      "version": "2.27.2.2",
-      "date": "2026-11-19",
-      "verifie": "2026-12-07",
+      "version": "2.27.3.5",
+      "date": "2026-12-08",
+      "verifie": "2026-12-14",
       "source": {
         "name": "Barco, page logiciel ClickShare C-5/C-10 base unit firmware (R3307284)",
         "url": "https://www.barco.com/en/support/software/R3307284"
-      }
+      },
+      "note": "pas de retour possible sous la 2.27.3 après mise à jour"
     },
     "barco-clickshare-cx-20-cx-30-gen-2": {
-      "version": "2.27.2.2",
-      "date": "2026-11-19",
-      "verifie": "2026-12-07",
+      "version": "2.27.3.5",
+      "date": "2026-12-08",
+      "verifie": "2026-12-14",
       "source": {
         "name": "Barco, page logiciel ClickShare CX-20/CX-30 base unit firmware (R3306473)",
         "url": "https://www.barco.com/en/support/software/R3306473"
-      }
+      },
+      "note": "pas de retour possible sous la 2.27.3 après mise à jour"
     },
     "barco-clickshare-bar-pro-core": {
-      "version": "2.27.2.2",
-      "date": "2026-11-19",
-      "verifie": "2026-12-07",
+      "version": "2.27.3.5",
+      "date": "2026-12-08",
+      "verifie": "2026-12-14",
       "source": {
         "name": "Barco, page logiciel ClickShare CB Pro/CB Core firmware (R3307922)",
         "url": "https://www.barco.com/en/support/software/R3307922"
-      }
+      },
+      "note": "pas de retour possible sous la 2.27.3 après mise à jour"
     },
     "barco-clickshare-hub-core": {
       "version": "4.4.0.53",
@@ -148,6 +151,125 @@
         "url": "https://www.shure.com/en-US/support/downloads/software-firmware-archive/slxd-digital-wireless-system-transmitters"
       },
       "note": "émetteurs SLXD1, SLXD2 et SLXD3"
+    },
+    "barco-clickshare-cx-50-gen-2": {
+      "version": "2.27.3.5",
+      "date": "2026-12-08",
+      "verifie": "2026-12-14",
+      "source": {
+        "name": "Barco, page logiciel ClickShare CX-50 Gen2 base unit firmware (R3307902)",
+        "url": "https://www.barco.com/en/support/software/R3307902"
+      },
+      "note": "pas de retour possible sous la 2.27.3 après mise à jour"
+    },
+    "neat-neat-bar-pro": {
+      "version": "26.6.5",
+      "date": "2026-12-02",
+      "verifie": "2026-12-14",
+      "source": {
+        "name": "Neat, notes de version Neat Devices 26.6.x",
+        "url": "https://support.neat.no/article/neat-devices-version-26-6-3-release-notes/"
+      },
+      "note": "Neat OS canal Stable, Teams Rooms et Zoom Rooms"
+    },
+    "neat-neat-center": {
+      "version": "26.6.5",
+      "date": "2026-12-02",
+      "verifie": "2026-12-14",
+      "source": {
+        "name": "Neat, notes de version Neat Devices 26.6.x",
+        "url": "https://support.neat.no/article/neat-devices-version-26-6-3-release-notes/"
+      },
+      "note": "Neat OS canal Stable, Teams Rooms et Zoom Rooms"
+    },
+    "neat-neat-board-50": {
+      "version": "26.6.5",
+      "date": "2026-12-02",
+      "verifie": "2026-12-14",
+      "source": {
+        "name": "Neat, notes de version Neat Devices 26.6.x",
+        "url": "https://support.neat.no/article/neat-devices-version-26-6-3-release-notes/"
+      },
+      "note": "Neat OS canal Stable, Teams Rooms et Zoom Rooms"
+    },
+    "neat-neat-board-pro": {
+      "version": "26.6.5",
+      "date": "2026-12-02",
+      "verifie": "2026-12-14",
+      "source": {
+        "name": "Neat, notes de version Neat Devices 26.6.x",
+        "url": "https://support.neat.no/article/neat-devices-version-26-6-3-release-notes/"
+      },
+      "note": "Neat OS canal Stable, Teams Rooms et Zoom Rooms"
+    },
+    "neat-neat-board-32": {
+      "version": "26.6.5",
+      "date": "2026-12-02",
+      "verifie": "2026-12-14",
+      "source": {
+        "name": "Neat, notes de version Neat Devices 26.6.x",
+        "url": "https://support.neat.no/article/neat-devices-version-26-6-3-release-notes/"
+      },
+      "note": "Neat OS canal Stable, Teams Rooms et Zoom Rooms"
+    },
+    "huddly-s1": {
+      "version": "2.0.1",
+      "date": "2026-12-04",
+      "verifie": "2026-12-14",
+      "source": {
+        "name": "Huddly, page Software releases",
+        "url": "https://www.huddly.com/software-releases/"
+      }
+    },
+    "yealink-avhub": {
+      "version": "153.440.0.60",
+      "date": "2026-11-13",
+      "verifie": "2026-12-14",
+      "source": {
+        "name": "Yealink, notes de version AVHub 153.440.0.60",
+        "url": "https://support.yealink.com/docs/avhub/avhub-153-440-0-60-firmware-release-note/19eff0177a9f432ebc3c47a6e72f99ec"
+      },
+      "note": "téléchargement manuel, pas encore proposé dans YMCS"
+    },
+    "netgear-gsm4210pd": {
+      "version": "13.0.7.6",
+      "date": "2026-11-12",
+      "verifie": "2026-12-14",
+      "source": {
+        "name": "Netgear, article KB M4250 Firmware Version 13.0.7.6",
+        "url": "https://kb.netgear.com/000070972/M4250-Firmware-Version-13-0-7-6"
+      },
+      "note": "image M4250 (modèles 10 ports)"
+    },
+    "netgear-gsm4210px": {
+      "version": "13.0.7.6",
+      "date": "2026-11-12",
+      "verifie": "2026-12-14",
+      "source": {
+        "name": "Netgear, article KB M4250 Firmware Version 13.0.7.6",
+        "url": "https://kb.netgear.com/000070972/M4250-Firmware-Version-13-0-7-6"
+      },
+      "note": "image M4250 (modèles 10 ports)"
+    },
+    "netgear-gsm4212p": {
+      "version": "13.0.7.6",
+      "date": "2026-11-12",
+      "verifie": "2026-12-14",
+      "source": {
+        "name": "Netgear, article KB M4250 Firmware Version 13.0.7.6",
+        "url": "https://kb.netgear.com/000070972/M4250-Firmware-Version-13-0-7-6"
+      },
+      "note": "image M4250 (modèles 10 ports)"
+    },
+    "netgear-gsm4212px": {
+      "version": "13.0.7.6",
+      "date": "2026-11-12",
+      "verifie": "2026-12-14",
+      "source": {
+        "name": "Netgear, article KB M4250 Firmware Version 13.0.7.6",
+        "url": "https://kb.netgear.com/000070972/M4250-Firmware-Version-13-0-7-6"
+      },
+      "note": "image M4250 (modèles 10 ports)"
     }
   }
 }
