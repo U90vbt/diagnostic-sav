@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#171b20">
-  <meta name="diagsav-version" content="1.26.0">
+  <meta name="diagsav-version" content="1.27.0">
   <meta name="description" content="Du brief au dossier technique : besoin, matériel, câblage et contrôle de cohérence.">
   <title>Assistant AV — Dossiers de projet audiovisuel</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -105,14 +105,14 @@
                  placeholder="Un symptôme, un produit, une actualité…">
           <kbd class="search__kbd" aria-hidden="true">Ctrl K</kbd>
         </form>
-        <p class="search__hint quick" id="hub-quick" aria-label="Symptômes fréquents"></p>
+        <p class="search__hint quick hub-quick" id="hub-quick" aria-label="Symptômes fréquents"></p>
         <div id="gsearch-results" class="gresults" aria-live="polite"></div>
       </div>
       <section class="hub-projects" id="hub-projects" aria-labelledby="hub-projects-title" hidden>
         <h2 class="pp-h2" id="hub-projects-title">Reprendre un projet</h2>
         <ul class="pp-grid pp-grid--3" id="hub-projects-list"></ul>
       </section>
-      <ol class="hub__grid" aria-label="Sections">
+      <ol class="hub__grid hub__grid--3" aria-label="Sections">
         <li><a class="hcard" href="#/projets">
           <span class="hcard__num">01</span>
           <svg class="hcard__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3zM8 14l2.5 2.5L16 11.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -125,43 +125,14 @@
           <span class="hcard__title">Assistant produit</span>
           <span class="hcard__text">Le catalogue, avec des réponses sourcées.</span>
         </a></li>
-        <li><a class="hcard" href="#/comparer">
-          <span class="hcard__num">03</span>
-          <svg class="hcard__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M19 4v16M9 8h6M9 12h6M9 16h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          <span class="hcard__title">Comparer</span>
-          <span class="hcard__text">Deux ou trois produits côte à côte.</span>
-        </a></li>
-        <li><a class="hcard" href="#/outils">
-          <span class="hcard__num">04</span>
-          <svg class="hcard__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 7v10M16 7v10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          <span class="hcard__title">Outils réseau</span>
-          <span class="hcard__text">Budget PoE, débit vidéo, longueurs de liaison.</span>
-        </a></li>
         <li><a class="hcard" href="#/diagnostic">
-          <span class="hcard__num">05</span>
+          <span class="hcard__num">03</span>
           <svg class="hcard__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span class="hcard__title">Diagnostic</span>
           <span class="hcard__text">Un symptôme, quelques questions, la marche à suivre.</span>
         </a></li>
-        <li><a class="hcard" href="#/veille">
-          <span class="hcard__num">06</span>
-          <svg class="hcard__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9M10 19V5M15 19v-7M20 19v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          <span class="hcard__title">Veille</span>
-          <span class="hcard__text">Nouveautés, firmwares, fins de vie, sécurité.</span>
-        </a></li>
-        <li><a class="hcard" href="#/formation">
-          <span class="hcard__num">07</span>
-          <svg class="hcard__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-4 9 4-9 4-9-4zM7 11v5c3 2 7 2 10 0v-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-          <span class="hcard__title">Formation</span>
-          <span class="hcard__text">Tutoriels courts, quiz, techniciens formés.</span>
-        </a></li>
-        <li><a class="hcard" href="#/demos">
-          <span class="hcard__num">08</span>
-          <svg class="hcard__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 21h8M12 17v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          <span class="hcard__title">Démos et prêt</span>
-          <span class="hcard__text">Préparer une démonstration, suivre le matériel prêté.</span>
-        </a></li>
       </ol>
+      <p class="hub__more"><a href="#/outils">Outils réseau</a> <a href="#/comparer">Comparer</a> <a href="#/veille">Veille</a> <a href="#/formation">Formation</a> <a href="#/demos">Démos et prêt</a></p>
         <p class="hub__project hub__project--end">Site réalisé pour une candidature de Conseiller technique · <a href="#/projet">Découvrir le site</a> · <a href="#/visite">Visite guidée (6 scénarios)</a></p>
     </section>
 
@@ -199,6 +170,15 @@
         </div>
         <ul class="recents__list" id="recents-list"></ul>
       </section>
+      <div class="diag-tools">
+        <p id="footer-disclaimer">Diagnostic de premier niveau. Toute intervention à l'intérieur d'un équipement sous tension est réservée au personnel habilité.</p>
+        <p class="hub__more">
+          <a href="#/journal">Mon journal</a>
+          <a href="#/editeur">Éditer les procédures</a>
+          <button type="button" class="footer__link" id="btn-prepare-offline">Préparer le hors-ligne</button>
+          <span class="muted">Procédures <span id="data-version">—</span></span>
+        </p>
+      </div>
     </section>
 
     <!-- Assistant produit -->
@@ -268,6 +248,8 @@
             </div>
           </div>
 
+          <p class="diag-safe">Équipement sous tension : intervention interne réservée au personnel habilité.</p>
+
           <div id="diag-stage" class="stage" aria-live="polite"></div>
 
           <div class="diag__controls">
@@ -322,18 +304,6 @@
   </main>
 
   <footer class="footer" role="contentinfo">
-    <span id="footer-disclaimer">Diagnostic de premier niveau — usage interne.</span>
-    <span class="footer__sep" aria-hidden="true">|</span>
-    <span>Procédures <span id="data-version">—</span></span>
-    <span class="footer__sep" aria-hidden="true">|</span>
-    <span>Aucune donnée collectée</span>
-    <span class="footer__sep" aria-hidden="true">|</span>
-<button type="button" class="footer__link" id="btn-prepare-offline">Préparer le hors-ligne</button>
-    <span class="footer__sep" aria-hidden="true">|</span>
-    <a href="#/produits">Assistant produit</a>
-    <span class="footer__sep" aria-hidden="true">|</span>
-    <a href="#/journal">Mon journal</a>
-    <span class="footer__sep" aria-hidden="true">|</span>
     <a href="#/projet">À propos du site</a>
     <span class="footer__sep" aria-hidden="true">|</span>
     <span class="theme-switch" role="group" aria-label="Thème d'affichage">Thème :
@@ -341,8 +311,6 @@
       <button type="button" class="theme-switch__btn" data-theme-choice="light" aria-pressed="false">Clair</button>
       <button type="button" class="theme-switch__btn" data-theme-choice="system" aria-pressed="false">Système</button>
     </span>
-    <span class="footer__sep" aria-hidden="true">|</span>
-        <a href="#/editeur">Éditer les procédures</a>
     <span id="data-warnings" class="footer__warn" hidden></span>
   </footer>
 

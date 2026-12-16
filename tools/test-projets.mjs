@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 const module = { exports: {} };
 new Function('module', readFileSync(new URL('../projets-engine.js', import.meta.url), 'utf8'))(module);
 const E = module.exports;
+E.options.prix = true;   // les prix sont masqués sur le site, mais leur contrôle reste testé
 let ko = 0, n = 0;
 const ok = (label, cond, got) => { n++; if (!cond) { ko++; console.log('ÉCHEC · ' + label, got === undefined ? '' : JSON.stringify(got)); } };
 const has = (p, re, niveau) => E.check(E.create(p), '2026-01-15').some(x => re.test(x.texte) && (!niveau || x.niveau === niveau));
@@ -62,6 +63,8 @@ a1.projet.materiel[2].prix = '99'; a1.projet.reserves[0].etat = 'clos';
 let a2 = E.applyReco(a1.projet, dos(2), '#/recommander?type=conf', '2026-01-16').projet;
 ok('reco relancée : quantité à jour, prix gardé, rien en double', a2.materiel.length === 3 && a2.materiel[2].qte === '2' && a2.materiel[2].prix === '99' && a2.liaisons.length === 1 && a2.choix.length === 1 && a2.reserves.length === 1 && a2.reco.endsWith('conf'), a2);
 ok('adresse de reprise filtrée', E.create({ reco: 'javascript:alert(1)' }).reco === '');
+E.options.prix = false;
+ok('prix masqués : ni contrôle ni export', !has({ materiel: mat, totalAnnonce: '450' }, /prix|Total|€/) && !/€|Prix/.test(E.markdown(E.create({ nom: 'N', materiel: mat }))));
 let threw = false; try { E.clean({ a: 1 }); } catch { threw = true; } ok('fichier étranger refusé', threw);
 ok('import nettoyé', E.clean({ nom: 'X', id: '<b>', besoins: 'x', materiel: [null, { nom: { a: 1 }, qte: 2 }] }).materiel[0].qte === '2');
 ok('Markdown', /\| A\\\|B \|/.test(E.markdown(E.create({ nom: 'N', besoins: [{ exigence: 'A|B', solution: 's' }] }))));

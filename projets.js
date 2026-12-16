@@ -64,7 +64,7 @@
       h('div', { class: 'phead pp-head' },
         h('p', { class: 'eyebrow' }, 'Projets'),
         h('h1', { class: 'phead__title', tabindex: '-1' }, 'Du brief au dossier'),
-        h('p', { class: 'phead__lead' }, 'Besoin, choix, matériel, câblage, réserves : tout au même endroit, et contrôlé.')),
+        h('p', { class: 'phead__lead' }, 'Le besoin, le matériel et le câblage, contrôlés au même endroit.')),
       list.length ? h('section', { class: 'pp-section' }, h('h2', { class: 'pp-h2' }, 'En cours'), h('ul', { class: 'pp-grid pp-grid--3' }, list.map(card))) : null,
       h('section', { class: 'pp-section' }, h('h2', { class: 'pp-h2' }, 'Nouveau projet'),
         h('form', { class: 'pp-form', onsubmit: e => {
@@ -78,7 +78,7 @@
           h('div', { class: 'pp-actions' },
             h('button', { type: 'submit', class: 'btn btn--primary' }, 'Créer le projet'),
             h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => file.click() }, 'Ouvrir une sauvegarde'), file))),
-      h('p', { class: 'pp-note pj-foot' }, 'Les projets sont enregistrés dans ce navigateur et ne sont jamais envoyés. Vider les données du navigateur les efface : téléchargez une sauvegarde depuis l\'onglet Dossier.'));
+      h('p', { class: 'pp-note pj-foot' }, 'Enregistré dans ce navigateur uniquement. Pensez à la sauvegarde, dans Dossier.'));
   }
 
   async function importFile(input) {
@@ -106,6 +106,14 @@
       h('label', { class: 'pp-field', for: id }, f.label), input, f.help ? h('p', { class: 'pp-note' }, f.help) : null);
   }
 
+  /** Champs essentiels, puis « Plus de détails » pour les autres (champ more). */
+  function form(obj, fields, onChange) {
+    const draw = list => h('div', { class: 'pj-fields' }, list.map(f => field(obj, f, onChange)));
+    const more = fields.filter(f => f.more);
+    const n = more.filter(f => obj[f.key] && !(f.options && obj[f.key] === f.options[0][0])).length;
+    return [draw(fields.filter(f => !f.more)), more.length ? h('details', { class: 'pj-more' }, h('summary', null, 'Plus de détails' + (n ? ' (' + n + ')' : '')), draw(more)) : null];
+  }
+
   /** Liste de fiches repliables : une ligne lisible, le formulaire à l'ouverture. */
   function rows(ctx, key, cfg) {
     const box = h('div', { class: 'pj-rows' });
@@ -117,7 +125,7 @@
         head();
         const body = h('div', { class: 'pj-row__body' });
         const build = () => { if (!body.firstChild) fill(body,
-          h('div', { class: 'pj-fields' }, cfg.fields.map(f => field(r, f, () => { head(); ctx.changed(); }))),
+          form(r, cfg.fields, () => { head(); ctx.changed(); }),
           h('div', { class: 'pp-actions' },
             h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: () => { list.splice(i + 1, 0, Object.assign({}, r)); ctx.changed(); draw(i + 1); } }, 'Dupliquer'),
             h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: () => { if (window.confirm('Supprimer « ' + (cfg.title(r) || 'cette ligne') + ' » ?')) { list.splice(i, 1); ctx.changed(); draw(); } } }, 'Supprimer'))); };
@@ -160,45 +168,43 @@
   const block = (title, lead, ...kids) => h('section', { class: 'pp-section pj-block' }, h('h2', { class: 'pp-h2' }, title), lead ? h('p', { class: 'pp-p' }, lead) : null, ...kids);
 
   /* ---------- onglets d'un projet ---------- */
-  const TABS = [['besoin', 'Besoin'], ['choix', 'Choix'], ['materiel', 'Matériel'], ['cablage', 'Câblage'], ['reserves', 'Réserves'], ['controle', 'Contrôle'], ['dossier', 'Dossier']];
+  const TABS = [['besoin', 'Besoin'], ['materiel', 'Matériel'], ['cablage', 'Câblage'], ['suivi', 'Suivi'], ['dossier', 'Dossier']];
+  const ALIAS = { choix: 'suivi', reserves: 'suivi' };   // anciennes rubriques, regroupées dans Suivi
   const short = (t, n = 110) => A.truncate(t, n);
 
   const VIEWS = {
     besoin: ctx => [
-      block('Le projet', '', h('div', { class: 'pj-fields' },
-        field(ctx.p, { key: 'nom', label: 'Nom du projet' }, () => { ctx.changed(); ctx.title(); }),
-        field(ctx.p, { key: 'client', label: 'Client ou lieu' }, ctx.changed),
-        field(ctx.p, { key: 'echeance', label: 'Fin du projet', type: 'date' }, ctx.changed),
-        field(ctx.p, { key: 'brief', label: 'Brief du client, mot pour mot', long: true, rows: 7 }, ctx.changed))),
-      block('Exigences et réponses', 'Une ligne par demande du brief, sans rien ajouter. Une exigence sans réponse est signalée au contrôle.',
+      block('Le projet', '', form(ctx.p, [{ key: 'brief', label: 'Brief du client, mot pour mot', long: true, rows: 6 }, { more: true, key: 'nom', label: 'Nom du projet' }, { more: true, key: 'client', label: 'Client ou lieu' }, { more: true, key: 'echeance', label: 'Fin du projet', type: 'date' }], () => { ctx.changed(); ctx.title(); })),
+      block('Exigences et réponses', '',
         rows(ctx, 'besoins', { add: 'Ajouter une exigence', empty: 'Aucune exigence pour l\'instant.', paste: 'Exigence, Solution', title: r => r.exigence, sub: r => short(r.solution || 'Sans réponse'), meta: r => r.etat ? E.ETAT[r.etat] : '',
-          fields: [{ key: 'exigence', label: 'Exigence', wide: true }, { key: 'solution', label: 'Solution proposée', long: true }, { key: 'etat', label: 'État', options: [['', 'OK'], ['confirmer', 'À confirmer'], ['ecart', 'Écart assumé']] }] }))],
+          fields: [{ key: 'exigence', label: 'Exigence', wide: true }, { key: 'solution', label: 'Solution proposée', long: true }, { more: true, key: 'etat', label: 'État', options: [['', 'OK'], ['confirmer', 'À confirmer'], ['ecart', 'Écart assumé']] }] }))],
 
-    choix: ctx => [block('Choix et versions écartées', 'Ce qui est retenu, ce qui ne l\'est pas, et pourquoi. Un produit écarté qui traîne encore dans le dossier est signalé au contrôle.',
+    choix: ctx => [block('Choix', '',
       rows(ctx, 'choix', { add: 'Ajouter un choix', empty: 'Aucun choix noté.', paste: 'Sujet, Retenu, Écarté, Pourquoi', title: r => r.sujet, sub: r => r.retenu ? 'Retenu : ' + r.retenu + (r.ecarte ? ' · écarté : ' + r.ecarte : '') : 'À trancher', meta: r => fmtDate(r.date),
-        fields: [{ key: 'sujet', label: 'Sujet', wide: true }, { key: 'retenu', label: 'Retenu' }, { key: 'ecarte', label: 'Écarté', help: 'Séparez les produits par des virgules.' }, { key: 'pourquoi', label: 'Pourquoi', long: true }, { key: 'date', label: 'Date de la décision', type: 'date' }] })),
-      h('p', { class: 'pp-actions' }, h('a', { class: 'btn btn--ghost', href: '#/comparer' }, 'Comparer deux produits'))],
+        fields: [{ key: 'sujet', label: 'Sujet', wide: true }, { key: 'retenu', label: 'Retenu' }, { more: true, key: 'ecarte', label: 'Écarté', help: 'Séparez les produits par des virgules.' }, { key: 'pourquoi', label: 'Pourquoi', long: true }, { more: true, key: 'date', label: 'Date de la décision', type: 'date' }] })),],
 
     materiel: ctx => {
       const sum = h('p', { class: 'pj-total', 'aria-live': 'polite' });
-      ctx.onChange = () => { sum.textContent = 'Total HT : ' + E.euro(E.total(ctx.p)); };
+      const cmp = h('details', { class: 'pj-more' });
+      ctx.onChange = () => { const any = E.options.prix && ctx.p.materiel.some(r => E.num(r.prix) != null); sum.hidden = !any; cmp.hidden = !any; sum.textContent = 'Total HT : ' + E.euro(E.total(ctx.p)); };
       ctx.onChange();
+      fill(cmp, h('summary', null, 'Comparer avec un devis'), h('div', { class: 'pj-fields' },
+        field(ctx.p, { key: 'totalAnnonce', label: 'Total du devis (HT)', num: true }, ctx.changed),
+        field(ctx.p, { key: 'prixMode', label: 'Les prix saisis sont', options: [['ligne', 'Le total de la ligne'], ['unite', 'À l\'unité']] }, () => { ctx.changed(); ctx.redraw(); })));
       const seen = ctx.p.reco || ctx.p.materiel.some(r => r.origine === 'reco');
-      return [h('section', { class: 'pj-find' }, h('div', null, h('strong', null, seen ? 'Matériel proposé selon vos réponses' : 'Pas encore de matériel en tête ?'),
-        h('p', { class: 'pp-note' }, seen ? 'Changez une réponse ou un niveau : vos lignes et vos prix sont gardés.' : 'Quelques questions sur la salle ou l\'événement, et la liste se remplit avec ses liaisons.')),
+      return [h('section', { class: 'pj-find' }, h('div', null, h('strong', null, seen ? 'Matériel proposé' : ctx.p.materiel.length ? 'Compléter la liste' : 'Pas encore de matériel en tête ?'),
+        null),
         h('a', { class: 'btn' + (ctx.p.materiel.length ? '' : ' btn--primary'), href: recoLink(ctx.p) }, seen ? 'Revoir la proposition' : 'Trouver le matériel')),
-      block('Liste du matériel', 'Notez aussi ce que fournissent le client et les prestataires : le contrôle s\'en sert pour vérifier le câblage.',
-        rows(ctx, 'materiel', { add: 'Ajouter un matériel', empty: 'Aucun matériel pour l\'instant.', paste: 'Lot ou Catégorie, Matériel, Qté, Prix, Remarque. La ligne Total est lue aussi.', title: r => r.nom,
+      block('Liste du matériel', '',
+        rows(ctx, 'materiel', { add: 'Ajouter un matériel', empty: 'Aucun matériel pour l\'instant.', paste: 'Lot ou Catégorie, Matériel, Qté, Remarque', title: r => r.nom,
           sub: r => [r.lot, r.fourni && r.fourni !== 'nous' ? 'fourni par : ' + E.FOURNI[r.fourni] : '', r.etat ? 'à confirmer' : '', r.origine === 'reco' ? 'proposé' : ''].filter(Boolean).join(' · '),
-          meta: r => { const l = E.linePrice(ctx.p, r); return E.qty(r) + ' ×' + (l == null ? '' : '  ' + E.euro(l)); },
-          fields: [{ key: 'nom', label: 'Matériel', list: 'pj-products', wide: true }, { key: 'lot', label: 'Lot' }, { key: 'qte', label: 'Quantité', num: true }, { key: 'prix', label: 'Prix HT', num: true },
-            { key: 'reperes', label: 'Repères sur le plan', help: 'Un nom par exemplaire, séparés par des virgules.' },
-            { key: 'fourni', label: 'Fourni par', options: [['nous', 'Nous'], ['client', 'Client (existant)'], ['prestataire', 'Prestataire']] },
-            { key: 'cable', label: 'À câbler', options: [['', 'Oui'], ['non', 'Non (licence, support…)']] },
-            { key: 'etat', label: 'État', options: [['', 'OK'], ['confirmer', 'À confirmer']] }, { key: 'remarque', label: 'Remarque', long: true, rows: 2 }] }), sum,
-        h('div', { class: 'pj-fields' },
-          field(ctx.p, { key: 'prixMode', label: 'Les prix saisis sont', options: [['ligne', 'Le total de la ligne'], ['unite', 'À l\'unité']] }, () => { ctx.changed(); ctx.redraw(); }),
-          field(ctx.p, { key: 'totalAnnonce', label: 'Total annoncé ailleurs (devis, Notion)', num: true, help: 'Facultatif : il est comparé à la somme des lignes.' }, ctx.changed)))];
+          meta: r => { const l = E.linePrice(ctx.p, r); return E.qty(r) + ' ×' + (l == null || !E.options.prix ? '' : '  ' + E.euro(l)); },
+          fields: [{ key: 'nom', label: 'Matériel', list: 'pj-products', wide: true }, { more: true, key: 'lot', label: 'Lot' }, { key: 'qte', label: 'Quantité', num: true }, ...(E.options.prix ? [{ key: 'prix', label: 'Prix HT', num: true }] : []),
+            { more: true, key: 'reperes', label: 'Repères sur le plan', help: 'Un nom par exemplaire, séparés par des virgules.' },
+            { more: true, key: 'fourni', label: 'Fourni par', options: [['nous', 'Nous'], ['client', 'Client (existant)'], ['prestataire', 'Prestataire']] },
+            { more: true, key: 'cable', label: 'À câbler', options: [['', 'Oui'], ['non', 'Non (licence, support…)']] },
+            { more: true, key: 'etat', label: 'État', options: [['', 'OK'], ['confirmer', 'À confirmer']] }, { more: true, key: 'remarque', label: 'Remarque', long: true, rows: 2 }] }), sum,
+        cmp)];
     },
 
     cablage: ctx => {
@@ -211,31 +217,32 @@
       ctx.onChange();
       return [
         block('Switch', '', rows(ctx, 'switchs', { add: 'Ajouter un switch', empty: 'Aucun switch déclaré.', title: r => r.nom, meta: r => [r.ports && r.ports + ' ports', r.budget && r.budget + ' W'].filter(Boolean).join(', '),
-          fields: [{ key: 'nom', label: 'Nom', list: 'pj-names' }, { key: 'ports', label: 'Nombre de ports', num: true, help: 'SFP compris si vous les listez.' }, { key: 'budget', label: 'Budget PoE (W)', num: true }] }), stats),
+          fields: [{ key: 'nom', label: 'Nom', list: 'pj-names' }, { key: 'ports', label: 'Nombre de ports', num: true }, { key: 'budget', label: 'Budget PoE (W)', num: true }] }), stats),
         block('Ports', '', rows(ctx, 'ports', { add: 'Ajouter un port', empty: 'Aucun port affecté.', paste: 'Port, Équipement ou Relié à, PoE, Emplacement', title: r => [r.port, r.materiel].filter(Boolean).join('  '), sub: r => [r.sw, r.usage, r.lieu].filter(Boolean).join(' · '), meta: r => r.poe,
-          fields: [{ key: 'port', label: 'Port', help: 'Un port ou une série : P1 à P3.' }, { key: 'materiel', label: 'Équipement', list: 'pj-names' }, { key: 'poe', label: 'PoE par port', list: 'pj-poe', help: 'Norme ou watts. Une norme compte pour son maximum.' }, { key: 'sw', label: 'Switch (si plusieurs)', list: 'pj-switchs' }, { key: 'usage', label: 'Usage' }, { key: 'lieu', label: 'Emplacement' }] })),
-        block('Liaisons directes', 'Tout ce qui ne passe pas par le switch : HDMI, USB, XLR, haut-parleurs.', rows(ctx, 'liaisons', { add: 'Ajouter une liaison', empty: 'Aucune liaison directe.', paste: 'De, Port, Câble, Vers, Port', title: r => r.de || r.vers ? (r.de || '?') + ' → ' + (r.vers || '?') : '', sub: r => [r.portDe, r.portVers].filter(Boolean).join(' → '), meta: r => r.cable,
-          fields: [{ key: 'de', label: 'De', list: 'pj-names' }, { key: 'portDe', label: 'Port de départ' }, { key: 'vers', label: 'Vers', list: 'pj-names' }, { key: 'portVers', label: 'Port d\'arrivée' }, { key: 'cable', label: 'Câble' }, { key: 'note', label: 'Remarque' }] })),
-        h('p', { class: 'pp-actions' }, h('a', { class: 'btn btn--ghost', href: '#/outils/longueurs' }, 'Vérifier une longueur de câble'), h('a', { class: 'btn btn--ghost', href: '#/outils/video' }, 'Calculer un débit vidéo'))];
+          fields: [{ key: 'port', label: 'Port', help: 'Un port ou une série : P1 à P3.' }, { key: 'materiel', label: 'Équipement', list: 'pj-names' }, { key: 'poe', label: 'PoE par port', list: 'pj-poe' }, { more: true, key: 'sw', label: 'Switch (si plusieurs)', list: 'pj-switchs' }, { more: true, key: 'usage', label: 'Usage' }, { more: true, key: 'lieu', label: 'Emplacement' }] })),
+        block('Liaisons directes', '', rows(ctx, 'liaisons', { add: 'Ajouter une liaison', empty: 'Aucune liaison directe.', paste: 'De, Port, Câble, Vers, Port', title: r => r.de || r.vers ? (r.de || '?') + ' → ' + (r.vers || '?') : '', sub: r => [r.portDe, r.portVers].filter(Boolean).join(' → '), meta: r => r.cable,
+          fields: [{ key: 'de', label: 'De', list: 'pj-names' }, { more: true, key: 'portDe', label: 'Port de départ' }, { key: 'vers', label: 'Vers', list: 'pj-names' }, { more: true, key: 'portVers', label: 'Port d\'arrivée' }, { key: 'cable', label: 'Câble' }, { more: true, key: 'note', label: 'Remarque' }] }))];
     },
 
     reserves: ctx => [
-      block('Points à confirmer', 'Ce qui bloque ou reste flou, et la personne qui a la réponse.', rows(ctx, 'reserves', { add: 'Ajouter un point', empty: 'Aucun point ouvert.', paste: 'Point, Avec', title: r => r.texte, sub: r => [r.avec, fmtDate(r.echeance)].filter(Boolean).join(' · '), meta: r => r.etat === 'clos' ? 'Réglé' : 'Ouvert',
-        fields: [{ key: 'texte', label: 'Point à confirmer', long: true, rows: 2 }, { key: 'avec', label: 'Avec', list: 'pj-avec' }, { key: 'echeance', label: 'Réponse attendue le', type: 'date' }, { key: 'etat', label: 'État', options: [['', 'Ouvert'], ['clos', 'Réglé']] }] })),
+      block('Points à confirmer', '', rows(ctx, 'reserves', { add: 'Ajouter un point', empty: 'Aucun point ouvert.', paste: 'Point, Avec', title: r => r.texte, sub: r => [r.avec, fmtDate(r.echeance)].filter(Boolean).join(' · '), meta: r => r.etat === 'clos' ? 'Réglé' : 'Ouvert',
+        fields: [{ key: 'texte', label: 'Point à confirmer', long: true, rows: 2 }, { key: 'avec', label: 'Avec', list: 'pj-avec' }, { more: true, key: 'echeance', label: 'Réponse attendue le', type: 'date' }, { key: 'etat', label: 'État', options: [['', 'Ouvert'], ['clos', 'Réglé']] }] })),
       block('Risques et plans B', '', rows(ctx, 'risques', { add: 'Ajouter un risque', empty: 'Aucun risque noté.', paste: 'Risque, Proba, Impact, Prévention, Plan B', title: r => r.risque, sub: r => r.planb ? 'Plan B : ' + short(r.planb) : 'Sans plan B', meta: r => { const c = (E.num(r.proba) || 0) * (E.num(r.impact) || 0); return c ? c + ' sur 9' : ''; },
-        fields: [{ key: 'risque', label: 'Risque', wide: true }, { key: 'proba', label: 'Probabilité', options: [['', '—'], ['1', '1, faible'], ['2', '2, moyenne'], ['3', '3, forte']] }, { key: 'impact', label: 'Impact', options: [['', '—'], ['1', '1, faible'], ['2', '2, moyen'], ['3', '3, fort']] }, { key: 'prevention', label: 'Prévention', long: true, rows: 2 }, { key: 'planb', label: 'Plan B', long: true, rows: 2 }] }))],
+        fields: [{ key: 'risque', label: 'Risque', wide: true }, { more: true, key: 'proba', label: 'Probabilité', options: [['', '—'], ['1', '1, faible'], ['2', '2, moyenne'], ['3', '3, forte']] }, { more: true, key: 'impact', label: 'Impact', options: [['', '—'], ['1', '1, faible'], ['2', '2, moyen'], ['3', '3, fort']] }, { more: true, key: 'prevention', label: 'Prévention', long: true, rows: 2 }, { key: 'planb', label: 'Plan B', long: true, rows: 2 }] }))],
+
+    suivi: ctx => [...VIEWS.reserves(ctx), ...VIEWS.choix(ctx)],
 
     controle: ctx => {
       const { list } = counts(ctx.p);
-      const group = (niveau, title) => { const l = list.filter(x => x.niveau === niveau); return l.length ? block(title + ' (' + l.length + ')', '', h('ul', { class: 'pj-checks pj-checks--' + niveau }, l.map(x => h('li', null, h('span', null, x.texte), h('a', { href: href(ctx.p, x.onglet) }, 'Ouvrir ' + TABS.find(t => t[0] === x.onglet)[1]))))) : null; };
+      const group = (niveau, title) => { const l = list.filter(x => x.niveau === niveau); return l.length ? block(title + ' (' + l.length + ')', '', h('ul', { class: 'pj-checks pj-checks--' + niveau }, l.map(x => h('li', null, h('span', null, x.texte), h('a', { href: href(ctx.p, ALIAS[x.onglet] || x.onglet) }, 'Corriger'))))) : null; };
       return list.length ? [group('erreur', 'À corriger'), group('alerte', 'À vérifier'), group('info', 'À savoir')] : [block('Dossier cohérent', 'Aucun écart trouvé entre le besoin, le matériel et le câblage.')];
     },
 
     dossier: ctx => [
-      block('Le fonctionnement, en phrases simples', 'Cinq ou six phrases que le client comprend sans vous.', field(ctx.p, { key: 'fonctionnement', label: 'Explication', long: true, rows: 9 }, ctx.changed)),
+      block('Le fonctionnement, en phrases simples', '', field(ctx.p, { key: 'fonctionnement', label: 'Explication', long: true, rows: 9 }, ctx.changed)),
       block('Remettre le dossier', '', h('ul', { class: 'pj-out' },
-        out('Pour le client', 'Besoin, réponses, fonctionnement, matériel sans prix et questions à lui poser.', 'PDF client', () => exportPdf(ctx.p, true)),
-        out('Pour l\'installateur', 'Dossier complet, avec câblage, réserves, risques et prix.', 'PDF complet', () => exportPdf(ctx.p, false)),
+        out('Pour le client', 'Besoin, réponses, fonctionnement, matériel et questions à lui poser.', 'PDF client', () => exportPdf(ctx.p, true)),
+        out('Pour l\'installateur', 'Dossier complet, avec câblage, réserves et risques.', 'PDF complet', () => exportPdf(ctx.p, false)),
         out('Pour Excel', 'Une feuille par rubrique.', 'Tableur .xlsx', () => exportXlsx(ctx.p)),
         out('Pour Notion', 'Copie tout le dossier : collez-le dans une page.', 'Copier', () => A.copyText(E.markdown(ctx.p), 'Dossier copié')))),
       block('Sauvegarde', ctx.p.sauve ? 'Dernière sauvegarde le ' + fmtDate(ctx.p.sauve) + '.' : 'Ce projet n\'existe que dans ce navigateur.', h('div', { class: 'pp-actions' },
@@ -254,7 +261,7 @@
   }
   async function exportPdf(p, client) {
     const { e } = counts(p);
-    if (client && e && !window.confirm(plural(e, 'point reste', 'points restent') + ' à corriger dans ce dossier (rubrique Contrôle). Créer quand même le PDF client ?')) return;
+    if (client && e && !window.confirm(plural(e, 'point reste', 'points restent') + ' à corriger dans ce dossier (liste sous le nom du projet). Créer quand même le PDF client ?')) return;
     let PDF;
     try { PDF = await A.loadScript('pdf.js', 'DIAGSAV_PDF'); } catch (err) { toast('Export indisponible : ' + err.message); return; }
     const date = fmtDate(today());
@@ -269,8 +276,8 @@
     t('Les choix et leur justification', client ? [['Sujet', .24], ['Retenu', .28], ['Pourquoi', .48]] : [['Sujet', .18], ['Retenu', .22], ['Écarté', .2], ['Pourquoi', .4]], p.choix.map(c => client ? [c.sujet, c.retenu, c.pourquoi] : [c.sujet, c.retenu, c.ecarte, c.pourquoi]));
     if (client) t('Le matériel', [['Lot', .2], ['Matériel', .56], ['Qté', .08], ['Fourni par', .16]], p.materiel.map(r => [r.lot, r.nom, E.qty(r), E.FOURNI[r.fourni] || 'Nous']));
     else {
-      t('Liste du matériel', [['Lot', .11], ['Matériel', .33], ['Qté', .06], ['Prix HT', .12], ['Fourni par', .12], ['Remarque', .26]], p.materiel.map(r => { const l = E.linePrice(p, r); return [r.lot, r.nom + (r.reperes ? ' [' + r.reperes + ']' : ''), E.qty(r), l == null ? '—' : E.euro(l), E.FOURNI[r.fourni] || 'Nous', r.remarque]; }));
-      if (p.materiel.some(r => E.num(r.prix) != null)) doc.text('Total HT : ' + E.euro(E.total(p)), { bold: true });
+      t('Liste du matériel', E.options.prix ? [['Lot', .11], ['Matériel', .33], ['Qté', .06], ['Prix HT', .12], ['Fourni par', .12], ['Remarque', .26]] : [['Lot', .12], ['Matériel', .38], ['Qté', .07], ['Fourni par', .13], ['Remarque', .3]], p.materiel.map(r => { const l = E.linePrice(p, r); return [r.lot, r.nom + (r.reperes ? ' [' + r.reperes + ']' : ''), E.qty(r), ...(E.options.prix ? [l == null ? '—' : E.euro(l)] : []), E.FOURNI[r.fourni] || 'Nous', r.remarque]; }));
+      if (E.options.prix && p.materiel.some(r => E.num(r.prix) != null)) doc.text('Total HT : ' + E.euro(E.total(p)), { bold: true });
       for (const s of E.switchStats(p)) if (s.used) { doc.heading('Ports : ' + s.nom, { keep: 60 }); doc.text(s.used + ' ports utilisés' + (s.ports ? ' sur ' + s.ports : '') + ', ' + s.watts.toLocaleString('fr-FR') + ' W de PoE' + (s.budget ? ' sur ' + s.budget + ' W' : ''), { size: 9.5, color: '#555555', after: 4 });
         const first = !p.switchs.length || p.switchs[0].nom === s.nom;
         doc.table([{ label: 'Port', w: .13 }, { label: 'Équipement', w: .37 }, { label: 'PoE', w: .12 }, { label: 'Usage', w: .19 }, { label: 'Emplacement', w: .19 }], p.ports.filter(r => r.sw ? A.normalize(r.sw) === A.normalize(s.nom) : first).map(r => [r.port, r.materiel, r.poe, r.usage, r.lieu])); }
@@ -287,7 +294,7 @@
     const sheets = [
       { name: 'Besoin', widths: [44, 70, 16], rows: [['Exigence', 'Solution', 'État'], ...p.besoins.map(b => [b.exigence, b.solution, E.ETAT[b.etat] || 'OK'])] },
       { name: 'Choix', widths: [30, 34, 34, 60, 12], rows: [['Sujet', 'Retenu', 'Écarté', 'Pourquoi', 'Date'], ...p.choix.map(c => [c.sujet, c.retenu, c.ecarte, c.pourquoi, fmtDate(c.date)])] },
-      { name: 'Matériel', widths: [16, 46, 30, 7, 14, 18, 60], rows: [['Lot', 'Matériel', 'Repères', 'Qté', 'Prix HT (ligne)', 'Fourni par', 'Remarque'], ...p.materiel.map(r => [r.lot, r.nom, r.reperes, E.qty(r), E.linePrice(p, r), E.FOURNI[r.fourni] || 'Nous', r.remarque]), ['', 'Total HT', '', '', E.total(p), '', '']] },
+      { name: 'Matériel', widths: [16, 46, 30, 7, 18, 60, 14], rows: [['Lot', 'Matériel', 'Repères', 'Qté', 'Fourni par', 'Remarque', ...(E.options.prix ? ['Prix HT (ligne)'] : [])], ...p.materiel.map(r => [r.lot, r.nom, r.reperes, E.qty(r), E.FOURNI[r.fourni] || 'Nous', r.remarque, ...(E.options.prix ? [E.linePrice(p, r)] : [])]), ...(E.options.prix ? [['', 'Total HT', '', '', '', '', E.total(p)]] : [])] },
       { name: 'Ports', widths: [24, 12, 40, 12, 24, 24], rows: [['Switch', 'Port', 'Équipement', 'PoE', 'Usage', 'Emplacement'], ...p.ports.map(r => [r.sw || (p.switchs[0] || {}).nom, r.port, r.materiel, r.poe, r.usage, r.lieu])] },
       { name: 'Liaisons', widths: [34, 20, 26, 34, 20, 30], rows: [['De', 'Port', 'Câble', 'Vers', 'Port', 'Remarque'], ...p.liaisons.map(l => [l.de, l.portDe, l.cable, l.vers, l.portVers, l.note])] },
       { name: 'Points à confirmer', widths: [80, 18, 14, 10], rows: [['Point', 'Avec', 'Pour le', 'État'], ...p.reserves.map(r => [r.texte, r.avec, fmtDate(r.echeance), r.etat === 'clos' ? 'Réglé' : 'Ouvert'])] },
@@ -300,6 +307,7 @@
   function pageProject(root, id, tab) {
     const p = all().find(x => x.id === id);
     if (!p) { toast('Ce projet n\'est pas sur cet appareil'); navigate('#/projets', { replace: true }); return; }
+    tab = ALIAS[tab] || tab;
     if (!VIEWS[tab]) tab = 'besoin';
     const title = h('h1', { class: 'pj-title', tabindex: '-1' });
     const badge = h('a', { href: href(p, 'controle') });
@@ -339,7 +347,7 @@
   function fromReco(d, hash, lien) {
     const base = lien ? all().find(x => x.id === lien.id) : E.create({ nom: 'Nouveau projet' });
     if (!base) { toast('Ce projet n\'est plus sur cet appareil'); return; }
-    if (base.materiel.some(r => r.origine === 'reco') && !window.confirm('Remplacer le matériel et les liaisons proposés la dernière fois ? Vos lignes saisies à la main et vos prix sont gardés.')) return;
+    if (base.materiel.some(r => r.origine === 'reco') && !window.confirm('Remplacer le matériel et les liaisons proposés la dernière fois ? Vos lignes saisies à la main sont gardées.')) return;
     const r = E.applyReco(base, d, hash, today());
     if (!save(r.projet)) return;
     toast(plural(r.ajoutes, 'matériel proposé', 'matériels proposés') + (r.gardes.length ? ', ' + plural(r.gardes.length, 'déjà présent', 'déjà présents') : ''));

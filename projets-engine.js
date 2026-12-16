@@ -40,6 +40,10 @@
     return create(Object.assign({}, raw, { id: /^[a-z0-9]{4,30}$/.test(raw.id) ? raw.id : undefined, maj: str(raw.maj), sauve: str(raw.sauve) }));
   }
 
+  /* Prix masqués pour le moment : les valeurs déjà saisies sont conservées, mais ni affichées,
+     ni contrôlées, ni exportées. Passer à true pour les réactiver. */
+  const options = { prix: false };
+
   /* ---------------- Nombres ---------------- */
   /** « 1 057,50 € », « ≈ 50 € », « 14 300.44 » → nombre ; null si absent. */
   function num(text) {
@@ -172,8 +176,8 @@
 
     // Matériel : total, prix, doublons, repères
     const sum = total(p), said = num(p.totalAnnonce);
-    if (said != null && Math.abs(said - sum) >= 0.01) add('erreur', 'materiel', 'Total annoncé ' + euro(said) + ', somme des lignes ' + euro(sum) + ' : écart de ' + euro(Math.abs(said - sum)) + '.');
-    const priced = p.materiel.some(r => num(r.prix) != null);
+    if (options.prix && said != null && Math.abs(said - sum) >= 0.01) add('erreur', 'materiel', 'Total annoncé ' + euro(said) + ', somme des lignes ' + euro(sum) + ' : écart de ' + euro(Math.abs(said - sum)) + '.');
+    const priced = options.prix && p.materiel.some(r => num(r.prix) != null);
     if (priced) {
       const none = p.materiel.filter(r => r.nom.trim() && (r.fourni || 'nous') === 'nous' && num(r.prix) == null).map(r => r.nom);
       if (none.length) add('alerte', 'materiel', 'Sans prix, donc absent du total : ' + some(none) + '.');
@@ -188,7 +192,7 @@
       if (reps.length > qty(r)) add('erreur', 'materiel', q(r.nom) + ' : ' + reps.length + ' repères pour une quantité de ' + qty(r) + '.');
       if (r.etat === 'confirmer') add('alerte', 'materiel', 'Matériel à confirmer : ' + q(r.nom) + '.');
       const ttc = r.remarque.match(/(\d[\d\s  .,]*)\s*€\s*TTC/i), u = unitPrice(p, r);
-      if (ttc && u != null) {
+      if (options.prix && ttc && u != null) {
         const ht = num(ttc[1]) / 1.2;
         if (Math.abs(u - ht) > ht * 0.05) add('info', 'materiel', q(r.nom) + ' : ' + euro(u) + ' dans la liste, mais la remarque cite ' + euro(num(ttc[1])) + ' TTC, soit ' + euro(ht) + ' HT (TVA 20 %).');
       }
@@ -341,8 +345,8 @@
     s += t('Réponse au besoin', ['Exigence', 'Solution', 'État'], p.besoins.map(b => [b.exigence, b.solution, ETAT[b.etat] || 'OK']));
     if (p.fonctionnement.trim()) s += '\n## Fonctionnement\n\n' + p.fonctionnement.trim() + '\n';
     s += t('Choix et justification', ['Sujet', 'Retenu', 'Écarté', 'Pourquoi'], p.choix.map(c => [c.sujet, c.retenu, c.ecarte, c.pourquoi]));
-    s += t('Liste du matériel', ['Lot', 'Matériel', 'Qté', 'Prix HT (ligne)', 'Fourni par', 'Remarque'], p.materiel.map(r => { const l = linePrice(p, r); return [r.lot, r.nom, qty(r), l == null ? '' : euro(l), FOURNI[r.fourni] || 'Nous', r.remarque]; }));
-    if (p.materiel.some(r => num(r.prix) != null)) s += '\n**Total HT : ' + euro(total(p)) + '**\n';
+    s += t('Liste du matériel', ['Lot', 'Matériel', 'Qté', ...(options.prix ? ['Prix HT (ligne)'] : []), 'Fourni par', 'Remarque'], p.materiel.map(r => { const l = linePrice(p, r); return [r.lot, r.nom, qty(r), ...(options.prix ? [l == null ? '' : euro(l)] : []), FOURNI[r.fourni] || 'Nous', r.remarque]; }));
+    if (options.prix && p.materiel.some(r => num(r.prix) != null)) s += '\n**Total HT : ' + euro(total(p)) + '**\n';
     s += t('Ports du switch', ['Switch', 'Port', 'Équipement', 'PoE', 'Usage', 'Emplacement'], p.ports.map(r => [r.sw || (p.switchs[0] || {}).nom, r.port, r.materiel, r.poe, r.usage, r.lieu]));
     s += t('Liaisons directes', ['De', 'Port', 'Câble', 'Vers', 'Port'], p.liaisons.map(l => [l.de, l.portDe, l.cable, l.vers, l.portVers]));
     s += t('Points à confirmer', ['Point', 'Avec', 'Échéance'], p.reserves.filter(r => r.etat !== 'clos').map(r => [r.texte, r.avec, r.echeance]));
@@ -350,7 +354,7 @@
     return s;
   }
 
-  const api = { SCHEMA, ETAT, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, parseTable, markdown };
+  const api = { options, SCHEMA, ETAT, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, parseTable, markdown };
   if (typeof window !== 'undefined') window.DIAGSAV_PROJETS_ENGINE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();
