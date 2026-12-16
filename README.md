@@ -19,6 +19,7 @@ Site web statique qui remplace les procédures papier par un arbre de décision 
 ├── app.js                 Navigation, recherche, diagnostic, catalogue produit
 ├── reco-engine.js         Moteur avant-vente : formules, salles, liaisons, contrôles (site et vérificateur)
 ├── projets-engine.js      Projets : contrôle de cohérence, tableaux collés, Markdown (site et tests)
+├── fichiers.js            Projets : pièces jointes (IndexedDB) et lecture des tableaux .xlsx et .csv
 ├── projets.js             Onglet Projets (chargé à la demande)
 ├── reco-export.js         Export du dossier avant-vente en PDF et en .xlsx (chargé à la demande)
 ├── editor.js              Éditeur des procédures (chargé seulement à l'ouverture de l'onglet)
@@ -333,6 +334,7 @@ Onglet **Projets** (`#/projets`) : le cœur du site. Un projet se remplit en qua
 - **Exports** : PDF client (sans risques ni produits écartés), PDF complet, `.xlsx`, Markdown pour Notion.
 - **Prix et suivi** (points à confirmer, risques, choix) : masqués pour le moment (`projets-engine.js › options`). Les valeurs déjà saisies sont conservées dans le projet.
 - **Choix du matériel** : fenêtre de recherche par familles, en cartes (marque, modèle, type, synonymes, une faute de frappe tolérée). Un appareil hors catalogue s'ajoute avec un nom et un descriptif. Un clic sur un appareil du projet ouvre son descriptif, sa source et ses branchements.
+- **Pièces jointes** (`fichiers.js`) : fichiers gardés sur l'appareil, 25 Mo chacun au maximum, inclus dans la sauvegarde du projet. Un tableau `.xlsx` ou `.csv` joint dans Besoin ajoute ses exigences, dans Matériel ses appareils, si les titres de colonnes sont reconnus.
 - **Câblage proposé** : recalculé à chaque changement de matériel (`autoCable` dans `projets-engine.js`). Les switchs, les ports réseau et les liaisons connues sont marqués « proposé » ; une ligne modifiée n'est plus recalculée, une ligne supprimée ne revient pas (sauf « Les proposer à nouveau »). Sources : `outils.json` (PoE, budgets), `connectique.json` (ports) et `projets.json` (`reseau` : autres appareils réseau ; `raccordements` : liaisons par famille). Si plusieurs appareils pourraient convenir, rien n'est proposé ; si la fiche ne donne pas la classe PoE, la ligne indique « PoE à préciser ».
 - **Trames** : questions de départ de `data/projets.json`, non utilisées tant que le suivi est masqué.
 

@@ -602,7 +602,7 @@
   const EXTRA_PAGES = ['projets', 'projet', 'visite', 'outils', 'formation', 'comparer', 'demos'];
   const loadPages = () => loadScript('pages.js', 'DIAGSAV_PAGES');
   /** Onglet Projets : moteur (contrôles) puis interface. */
-  const loadProjets = () => loadScript('projets-engine.js', 'DIAGSAV_PROJETS_ENGINE').then(() => loadScript('projets.js', 'DIAGSAV_PROJETS'));
+  const loadProjets = () => loadScript('projets-engine.js', 'DIAGSAV_PROJETS_ENGINE').then(() => loadScript('fichiers.js', 'DIAGSAV_FICHIERS')).then(() => loadScript('projets.js', 'DIAGSAV_PROJETS'));
 
   function onRoute() {
     onRouteInner();
@@ -3053,7 +3053,7 @@
   /* index.html et app.js doivent être de la même version. Juste après une publication,
      le cache de GitHub Pages peut servir un mélange des deux pendant quelques minutes :
      on recharge une fois, puis on prévient au lieu de planter. */
-  const APP_VERSION = '1.31.0';
+  const APP_VERSION = '1.32.0';
   const pageVersion = (document.querySelector('meta[name="diagsav-version"]') || {}).content;
   if (pageVersion !== APP_VERSION) {
     let retried = false;

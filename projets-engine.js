@@ -431,7 +431,7 @@
   /** Tableau collé → { rows, total } pour une rubrique. Les colonnes sont reconnues à leur titre. */
   function parseTable(kind, text) {
     const g = grid(text);
-    if (!g.length) return { rows: [], total: null };
+    if (!g.length) return { rows: [], total: null, head: 0 };
     const defs = HEAD[kind], heads = g[0].map(norm), cols = heads.map(() => null), used = new Set();
     for (const [f, re] of Object.entries(defs)) {
       const hits = heads.map((x, i) => i).filter(i => !cols[i] && re.test(heads[i]));
@@ -445,6 +445,7 @@
     for (const line of g.slice(hasHead ? 1 : 0)) {
       const r = Object.fromEntries(SCHEMA[kind].map(c => [c, '']));
       line.forEach((c, i) => { if (cols[i]) r[cols[i]] = c; });
+      if (kind === 'besoins') r.etat = /confirmer/.test(norm(r.etat)) ? 'confirmer' : /ecart/.test(norm(r.etat)) ? 'ecart' : '';
       if (kind === 'materiel' && /^total/.test(norm(line.find(c => c) || ''))) { const v = line.map(num).filter(n => n != null); if (v.length) sum = v[v.length - 1]; continue; }
       if (kind === 'materiel' && /confirmer|verifier|non reverifie/.test(norm(r.remarque))) r.etat = 'confirmer';
       if (kind === 'materiel' && [r.lot, r.nom].some(x => /^(licence|fixation|support|cablage)/.test(norm(x)))) r.cable = 'non';
@@ -455,7 +456,7 @@
       if (kind === 'ports' && FREE.test(norm(r.materiel))) continue;
       if (Object.values(r).some(Boolean)) rows.push(r);
     }
-    return { rows, total: sum };
+    return { rows, total: sum, head: hasHead ? used.size : 0 };
   }
 
   /* ---------------- Markdown (Notion) ---------------- */

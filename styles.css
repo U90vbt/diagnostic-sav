@@ -1470,6 +1470,18 @@ html:has(.pj-dialog[open]) { overflow: hidden; }
   .pj-sheet { height: auto; max-height: 92dvh; margin: auto 0 0; border-radius: 24px 24px 0 0; width: 100vw; }
 }
 @media (max-width: 640px) { .nav__links { gap: 10px; } .nav__link { font-size: .85rem; } }
+/* Pièces jointes d'un projet */
+.pj-files { margin: 16px 0 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 10px; }
+.pj-files__list { grid-template-columns: minmax(0, 1fr); list-style: none; margin: 0; padding: 0; width: 100%; max-width: 560px; display: grid; gap: 6px; }
+.pj-files__list[hidden] { display: none; }
+.pj-file { display: flex; align-items: center; gap: 4px; padding-right: 6px; border-radius: 14px; background: var(--surface); }
+.pj-file:hover { background: var(--surface-2); }
+.pj-file__open { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 8px 6px 8px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 14px; }
+.pj-file__icon, .pj-file__icon svg { display: block; flex: none; width: 20px; height: 20px; color: var(--blue-ink); }
+.pj-file__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pj-file__size { flex: none; color: var(--muted); font-size: .86rem; font-variant-numeric: tabular-nums; }
+.pj-files__add { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.pj-group + .pj-files { margin-top: 32px; }
 /* Projet, onglet Besoin : brief et exigences */
 .pj-name { display: flex; align-items: center; gap: 14px; max-width: 100%; }
 .pj-name .pj-title { min-width: 0; }
@@ -1520,7 +1532,7 @@ select.pj-pill option { background: var(--surface-2); color: var(--text); }
 @media (min-width: 960px) {
   .pj-besoin { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 36px; align-items: start; }
   .pj-brief { position: sticky; top: calc(var(--nav-h) + 20px); }
-  .pj-brief__text { min-height: 300px; max-height: calc(100vh - var(--nav-h) - 110px); }
+  .pj-brief__text { min-height: 240px; max-height: 56vh; }
 }
 @media (max-width: 600px) {
   .pj-ask { grid-template-columns: auto minmax(0, 1fr) auto; padding: 12px 6px 10px 12px; gap: 0 6px; }

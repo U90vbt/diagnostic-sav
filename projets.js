@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const A = window.DIAGSAV, E = window.DIAGSAV_PROJETS_ENGINE;
+  const A = window.DIAGSAV, E = window.DIAGSAV_PROJETS_ENGINE, F = window.DIAGSAV_FICHIERS;
   const { h, toast, navigate } = A;
   const KEY = 'diagsav.projets.v1';
   const fill = (el, ...kids) => el.replaceChildren(...kids.flat(Infinity).filter(k => k != null && k !== false));
@@ -76,10 +76,13 @@
     input.value = '';
     if (!f) return;
     try {
-      const p = E.clean(JSON.parse(await f.text()));
+      const raw = JSON.parse(await f.text()), p = E.clean(raw);
       const old = all().find(x => x.id === p.id);
       if (old && !window.confirm('« ' + old.nom + ' » existe déjà sur cet appareil. Le remplacer par la sauvegarde ?')) return;
-      if (save(p, false)) { toast('Projet ouvert'); navigate(href(p)); }
+      if (!save(p, false)) return;
+      let ok = true;
+      if (Array.isArray(raw.fichiers)) try { await F.unpack(p.id, raw.fichiers); } catch { ok = false; }
+      toast(ok ? 'Projet ouvert' : 'Projet ouvert, sans ses pièces jointes'); navigate(href(p));
     } catch (err) { toast('Fichier illisible : ' + err.message); }
   }
 
@@ -365,7 +368,41 @@
     list.append(...ctx.p.besoins.map(card)); count();
     return h('section', { class: 'pj-needs' }, h('div', { class: 'pj-panel__head' }, h('h2', { class: 'pj-panel__h' }, 'Exigences'), tally), list,
       h('div', { class: 'pj-add' }, next.box, h('button', { type: 'button', class: 'btn btn--small', onclick: add }, 'Ajouter')),
-      h('p', { class: 'pp-note pj-add__help', id: 'pj-ask-help' }, 'Entrée pour valider. Une liste ou un tableau Notion ou Excel se colle ici directement.'));
+      h('p', { class: 'pp-note pj-add__help', id: 'pj-ask-help' }, 'Entrée pour valider. Une liste copiée se colle ici aussi.'));
+  }
+
+  /* ---------- pièces jointes ---------- */
+  const CLIP = '<path d="m20 11.500-8.200 8.200a5 5 0 0 1-7.100-7.100l8.500-8.500a3.400 3.400 0 0 1 4.800 4.800l-8.400 8.400a1.700 1.700 0 0 1-2.400-2.400l7.700-7.700"/>', PAGE = '<path d="M6 3h8l4 4v14H6zM14 3v4h4"/>';
+  const weight = n => n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + ' Ko' : (n / 1048576).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' Mo';
+  /** Lignes d'un tableau joint, si ses titres de colonnes sont reconnus ; sans celles déjà présentes. */
+  function readSheets(p, key, sheets) {
+    const id = key === 'besoins' ? 'exigence' : 'nom', tag = r => plain(r[id]) + '|' + plain(r.lot || '');
+    const found = sheets.map(rows => rows.slice(0, 12).map((_, i) => E.parseTable(key, rows.slice(i).map(l => l.map(c => c.replace(/\s+/g, ' ')).join('\t')).join('\n'))).reduce((a, b) => b.head > a.head ? b : a, { head: 0, rows: [] }));
+    const best = Math.max(0, ...found.map(f => f.head)), seen = new Set(p[key].map(tag));
+    return best ? found.filter(f => f.head === best).flatMap(f => f.rows).filter(r => r[id].trim() && !seen.has(tag(r)) && seen.add(tag(r))) : [];
+  }
+  function attach(ctx, key) {
+    const box = h('ul', { class: 'pj-files__list' });
+    const draw = async () => {
+      let l = []; try { l = await F.list(ctx.p.id); } catch { /* stockage indisponible : signalé à l'ajout */ }
+      box.hidden = !l.length;
+      fill(box, l.map(x => h('li', { class: 'pj-file' }, h('button', { type: 'button', class: 'pj-file__open', onclick: () => F.open(x) }, glyph('pj-file__icon', PAGE), h('span', { class: 'pj-file__name' }, x.nom), h('span', { class: 'pj-file__size' }, weight(x.taille))),
+        h('button', { type: 'button', class: 'pj-close pj-ask__del', 'aria-label': 'Retirer ' + x.nom, onclick: async () => { if (window.confirm('Retirer « ' + x.nom + ' » du projet ?')) { await F.remove(x.id); draw(); } } }, '✕'))));
+    };
+    const take = async files => {
+      let n = 0, rows = [];
+      for (const f of files) {
+        try { await F.add(ctx.p.id, f); n++; } catch (err) { toast(f.name + ' : ' + ((err && err.message) || 'fichier refusé')); continue; }
+        try { const s = await F.sheets(f); if (s) { const add = readSheets(ctx.p, key, s); ctx.p[key].push(...add); rows.push(...add); } } catch { /* joint, mais pas lisible comme tableau */ }
+      }
+      if (!box.isConnected) return;
+      if (n) toast(plural(n, 'fichier joint', 'fichiers joints') + (rows.length ? ', ' + (key === 'besoins' ? plural(rows.length, 'exigence ajoutée', 'exigences ajoutées') : plural(rows.length, 'matériel ajouté', 'matériels ajoutés')) : ''));
+      if (!rows.length) draw(); else if (key === 'materiel') ctx.gear(); else { ctx.changed(); ctx.redraw(); }
+    };
+    const input = h('input', { type: 'file', multiple: true, class: 'visually-hidden', tabindex: '-1', 'aria-hidden': 'true', onchange: e => { const l = [...e.target.files]; e.target.value = ''; take(l); } });
+    draw();
+    return h('div', { class: 'pj-files' }, box, h('button', { type: 'button', class: 'btn btn--small pj-files__add', onclick: () => input.click() }, glyph('pj-file__icon', CLIP), 'Joindre un fichier'), input,
+      h('p', { class: 'pp-note' }, key === 'besoins' ? 'Un tableau Excel ou CSV ajoute aussi ses exigences.' : 'Un tableau Excel ou CSV ajoute aussi son matériel.'));
   }
 
   /** Nom, client et date : modifiables depuis le crayon du titre. */
@@ -457,7 +494,7 @@
     besoin: ctx => {
       const brief = grow('pj-brief__text', { id: 'pj-brief', rows: 4, placeholder: 'Collez ici la demande du client, mot pour mot.' }, ctx.p.brief, v => { ctx.p.brief = v; ctx.changed(); });
       return [h('div', { class: 'pj-besoin' },
-        h('section', { class: 'pj-brief' }, h('div', { class: 'pj-panel__head' }, h('h2', { class: 'pj-panel__h' }, h('label', { for: 'pj-brief' }, 'Brief du client'))), brief.box),
+        h('section', { class: 'pj-brief' }, h('div', { class: 'pj-panel__head' }, h('h2', { class: 'pj-panel__h' }, h('label', { for: 'pj-brief' }, 'Brief du client'))), brief.box, attach(ctx, 'besoins')),
         needs(ctx))];
     },
 
@@ -469,7 +506,7 @@
       const list = ctx.p.materiel;
       const reco = label => h('a', { class: 'btn', href: recoLink(ctx.p) }, label);
       const add = h('button', { type: 'button', class: 'btn btn--primary', onclick: () => picker(ctx) }, 'Choisir du matériel');
-      const bring = paste(ctx, 'materiel', { paste: 'Lot ou Catégorie, Matériel, Qté, Remarque' });
+      const bring = attach(ctx, 'materiel');
       if (!list.length) return [h('section', { class: 'pj-start' }, tile('network'),
         h('h2', { class: 'pj-start__title' }, 'Composez votre installation'),
         h('p', { class: 'pj-start__text' }, 'Choisissez dans le catalogue, ou partez de votre besoin. Le câblage se prépare tout seul.'),
@@ -527,9 +564,13 @@
         out('Pour Excel', 'Une feuille par rubrique.', 'Tableur .xlsx', () => exportXlsx(ctx.p)),
         out('Pour Notion', 'Copie tout le dossier : collez-le dans une page.', 'Copier', () => A.copyText(E.markdown(ctx.p, describe), 'Dossier copié')))),
       block('Sauvegarde', ctx.p.sauve ? 'Dernière sauvegarde le ' + fmtDate(ctx.p.sauve) + '.' : 'Ce projet n\'existe que dans ce navigateur.', h('div', { class: 'pp-actions' },
-        h('button', { type: 'button', class: 'btn btn--primary', onclick: () => { ctx.p.sauve = today(); save(ctx.p, false); A.downloadFile(slug(ctx.p.nom) + '.json', JSON.stringify(ctx.p, null, 2), 'application/json'); ctx.redraw(); } }, 'Télécharger la sauvegarde'),
-        h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => { const c = E.create(Object.assign({}, ctx.p, { id: null, nom: ctx.p.nom + ' (copie)', sauve: '' })); if (save(c)) { toast('Copie créée'); navigate(href(c)); } } }, 'Dupliquer en nouvelle version'),
-        h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => { if (window.confirm('Supprimer « ' + ctx.p.nom + ' » de cet appareil ? Sans sauvegarde, il sera perdu.')) { write(all().filter(x => x.id !== ctx.p.id)); toast('Projet supprimé'); navigate('#/projets'); } } }, 'Supprimer le projet')))]
+        h('button', { type: 'button', class: 'btn btn--primary', onclick: async () => {
+          let fichiers = null; try { fichiers = await F.pack(ctx.p.id); } catch { toast('Les pièces jointes n\'ont pas pu être ajoutées à la sauvegarde'); }
+          ctx.p.sauve = today(); save(ctx.p, false);
+          A.downloadFile(slug(ctx.p.nom) + '.json', JSON.stringify(fichiers && fichiers.length ? Object.assign({}, ctx.p, { fichiers }) : ctx.p, null, 2), 'application/json'); ctx.redraw();
+        } }, 'Télécharger la sauvegarde'),
+        h('button', { type: 'button', class: 'btn btn--ghost', onclick: async () => { const c = E.create(Object.assign({}, ctx.p, { id: null, nom: ctx.p.nom + ' (copie)', sauve: '' })); if (save(c)) { let ok = true; try { await F.copy(ctx.p.id, c.id); } catch { ok = false; } toast(ok ? 'Copie créée' : 'Copie créée, sans les pièces jointes'); navigate(href(c)); } } }, 'Dupliquer en nouvelle version'),
+        h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => { if (window.confirm('Supprimer « ' + ctx.p.nom + ' » de cet appareil ? Sans sauvegarde, il sera perdu.')) { write(all().filter(x => x.id !== ctx.p.id)); F.clear(ctx.p.id).catch(() => {}); toast('Projet supprimé'); navigate('#/projets'); } } }, 'Supprimer le projet')))]
   };
   const out = (title, text, label, run) => h('li', null, h('div', null, h('strong', null, title), h('p', { class: 'pp-note' }, text)), h('button', { type: 'button', class: 'btn btn--small', onclick: run }, label));
 

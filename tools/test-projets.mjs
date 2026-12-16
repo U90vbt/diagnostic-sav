@@ -97,6 +97,8 @@ ok('reco : liaison modifiée gardée sans doublon', (x => x.length === 1 && x[0]
 E.options.suivi = false;
 ok('suivi masqué', !has({ reserves: [{ texte: 'Débit' }], risques: [{ risque: 'Panne', proba: '3', impact: '3' }], choix: [{ sujet: 'X' }] }, /Débit|Panne|trancher/) && E.applyReco(E.create({ nom: 'N' }), dos(1), '', '').projet.choix.length === 0);
 let threw = false; try { E.clean({ a: 1 }); } catch { threw = true; } ok('fichier étranger refusé', threw);
+{ const r = E.parseTable('besoins', 'Exigence\tSolution\tÉtat\nVoir\tÉcran\tÀ confirmer\nEntendre\tMicro\tOK');
+  ok('états relus et titres reconnus', r.head === 3 && r.rows[0].etat === 'confirmer' && r.rows[1].etat === '' && E.parseTable('besoins', 'Voir\tÉcran').head === 0); }
 ok('import nettoyé', E.clean({ nom: 'X', id: '<b>', besoins: 'x', materiel: [null, { nom: { a: 1 }, qte: 2 }] }).materiel[0].qte === '2');
 ok('Markdown', /\| A\\\|B \|/.test(E.markdown(E.create({ nom: 'N', besoins: [{ exigence: 'A|B', solution: 's' }] }))));
 console.log(`${n - ko}/${n} tests réussis`);
