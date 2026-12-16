@@ -158,6 +158,13 @@
   /** Liste de fiches repliables : une ligne lisible, le formulaire à l'ouverture. */
   function rows(ctx, key, cfg) {
     const box = h('div', { class: 'pj-rows' });
+    const remove = (r, i) => {
+      const o = key === 'materiel' ? E.orphans(ctx.p, r) : { ports: [], liaisons: [] }, n = o.ports.length + o.liaisons.length;
+      if (!window.confirm('Supprimer « ' + (cfg.title(r) || 'cette ligne') + ' »' + (n ? ' et ' + (n > 1 ? 'ses ' + n + ' branchements' : 'son branchement') : '') + ' ?')) return;
+      ctx.p[key].splice(i, 1);
+      if (n) { ctx.p.ports = ctx.p.ports.filter(x => !o.ports.includes(x)); ctx.p.liaisons = ctx.p.liaisons.filter(x => !o.liaisons.includes(x)); }
+      ctx.changed(); draw();
+    };
     const draw = (openIndex = -1) => {
       const list = ctx.p[key];
       fill(box, list.length ? list.map((r, i) => {
@@ -166,11 +173,16 @@
         head();
         const body = h('div', { class: 'pj-row__body' });
         const build = () => { if (!body.firstChild) fill(body,
-          form(r, cfg.fields, () => { head(); ctx.changed(); }),
+          form(r, cfg.fields, () => { if (r.origine) r.origine = ''; head(); ctx.changed(); }),   // modifiée : la ligne est à vous
           h('div', { class: 'pp-actions' },
             h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: () => { list.splice(i + 1, 0, Object.assign({}, r)); ctx.changed(); draw(i + 1); } }, 'Dupliquer'),
-            h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: () => { if (window.confirm('Supprimer « ' + (cfg.title(r) || 'cette ligne') + ' » ?')) { list.splice(i, 1); ctx.changed(); draw(); } } }, 'Supprimer'))); };
-        const d = h('details', { class: 'pj-row', open: i === openIndex, ontoggle: e => { if (e.target === d && d.open) build(); } }, h('summary', null, h('span', { class: 'pj-row__main' }, title, sub), meta), body);
+            h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: () => remove(r, i) }, 'Supprimer'))); };
+        const d = h('details', { class: 'pj-row', open: i === openIndex, ontoggle: e => { if (e.target === d && d.open) build(); } }, h('summary', null, h('span', { class: 'pj-row__main' }, title, sub), meta, h('span', { class: 'pj-row__edit' }, 'Modifier')), body);
+        if (key === 'materiel') {   // un appareil remplacé garde ses branchements
+          let before = r.nom;
+          body.addEventListener('focusin', () => { before = r.nom; });
+          body.addEventListener('focusout', () => { if (E.rename(ctx.p, r, before, r.nom)) { ctx.changed(); toast('Câblage mis à jour'); } before = r.nom; });
+        }
         if (i === openIndex) build();
         return d;
       }) : h('p', { class: 'pp-note pj-empty' }, cfg.empty));
@@ -389,7 +401,7 @@
   function fromReco(d, hash, lien) {
     const base = lien ? all().find(x => x.id === lien.id) : E.create({ nom: 'Nouveau projet' });
     if (!base) { toast('Ce projet n\'est plus sur cet appareil'); return; }
-    if (base.materiel.some(r => r.origine === 'reco') && !window.confirm('Remplacer le matériel et les liaisons proposés la dernière fois ? Vos lignes saisies à la main sont gardées.')) return;
+    if (base.materiel.some(r => r.origine === 'reco') && !window.confirm('Remplacer le matériel et les liaisons proposés la dernière fois ? Ce que vous avez modifié ou saisi est gardé.')) return;
     const r = E.applyReco(base, d, hash, today());
     if (!save(r.projet)) return;
     toast(plural(r.ajoutes, 'matériel proposé', 'matériels proposés') + (r.gardes.length ? ', ' + plural(r.gardes.length, 'déjà présent', 'déjà présents') : ''));

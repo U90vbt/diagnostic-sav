@@ -50,7 +50,7 @@
     },
     {
       "exigence": "Conseiller les clients sur le choix d'un produit",
-      "preuve": "Parcours avant-vente par type d'événement, jauge, budget et contraintes, avec devis à copier.",
+      "preuve": "Parcours avant-vente par type d'événement, jauge, budget et contraintes, versé dans le projet.",
       "lien": "#/recommander"
     },
     {
@@ -167,7 +167,7 @@
         },
         {
           "hash": "#/recommander?type=conf&jauge=300&longueur=25&largeur=18&nb_hf=6&captation=oui&distance_regie=40&reseau=oui",
-          "texte": "Jauge, dimensions et contraintes donnent un dimensionnement calculé, trois niveaux comparés avec contrôles de cohérence (PoE, réseau, HF, longueurs), des produits remplaçables dans leur famille et un devis prêt à copier (sans prix)."
+          "texte": "Jauge, dimensions et contraintes donnent un dimensionnement calculé, trois niveaux comparés avec contrôles de cohérence (PoE, réseau, HF, longueurs), et des produits à choisir puis à ajouter au projet."
         },
         {
           "hash": "#/produits/biamp-tesiraforte",

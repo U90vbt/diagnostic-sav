@@ -127,7 +127,7 @@
     }
     return out;
   }
-  const GENERIC_PORT = /^(usb( ?[23]( \d)?)?( ?[abc])?|hdmi|rj45|xlr|dp|ethernet|secteur|)$/;
+  const GENERIC_PORT = /^(usb( ?[23]( \d)?)?( ?[abc])?|hdmi|rj45|xlr|dp|ethernet|secteur|vch|codec|gpio|lan|poe\+*|\d+( \d)?g|sfp\+?|)$/;   // types de port, sans numéro : plusieurs liaisons possibles
 
   /* ---------------- Recherche du menu déroulant ---------------- */
   const squash = t => norm(t).replace(/ /g, '');
@@ -225,13 +225,15 @@
       seen.set(n, r);
       const reps = reperes(r);
       if (reps.length > qty(r)) add('erreur', 'materiel', q(r.nom) + ' : ' + reps.length + ' repères pour une quantité de ' + qty(r) + '.');
-      if (r.etat === 'confirmer') add('alerte', 'materiel', 'Matériel à confirmer : ' + q(r.nom) + '.');
       const ttc = r.remarque.match(/(\d[\d\s  .,]*)\s*€\s*TTC/i), u = unitPrice(p, r);
       if (options.prix && ttc && u != null) {
         const ht = num(ttc[1]) / 1.2;
         if (Math.abs(u - ht) > ht * 0.05) add('info', 'materiel', q(r.nom) + ' : ' + euro(u) + ' dans la liste, mais la remarque cite ' + euro(num(ttc[1])) + ' TTC, soit ' + euro(ht) + ' HT (TVA 20 %).');
       }
     }
+
+    const doubt = p.materiel.filter(r => r.nom.trim() && r.etat === 'confirmer').map(r => r.nom);
+    if (doubt.length) add('alerte', 'materiel', 'À confirmer : ' + some(doubt) + '.');
 
     // Câblage
     const ends = [...p.ports.map(r => r.materiel), ...p.liaisons.flatMap(l => [l.de, l.vers])].filter(x => !FREE.test(norm(x)));
@@ -297,6 +299,29 @@
   }
 
   /* ---------------- Recommandation versée dans un projet ---------------- */
+  const linkKey = l => [l.de, l.portDe, l.vers, l.portVers].map(norm).join('|');
+  /** Noms sous lesquels une ligne apparaît au câblage : son nom et ses repères (« Modèle · salle 1 »). */
+  const aliases = r => [r.nom, ...reperes(r)].filter(x => norm(x));
+  /** Un appareil est remplacé : ses repères, ses ports et ses liaisons prennent le nouveau nom.
+      Rien ne bouge si une autre ligne porte encore l'ancien nom. Renvoie le nombre de branchements mis à jour. */
+  function rename(p, row, before, after) {
+    if (!norm(before) || !norm(after) || norm(before) === norm(after) || p.materiel.some(r => r !== row && norm(r.nom) === norm(before))) return 0;
+    const map = new Map([[norm(before), after]]);
+    const reps = reperes(row).map(x => { const y = x.startsWith(before) ? after + x.slice(before.length) : x; map.set(norm(x), y); return y; });
+    row.reperes = reps.join(', ');
+    let n = 0;
+    const move = (o, k) => { const y = map.get(norm(o[k])); if (y && y !== o[k]) { o[k] = y; if (o.origine) o.origine = ''; n++; } };
+    p.ports.forEach(r => move(r, 'materiel'));
+    p.liaisons.forEach(l => { move(l, 'de'); move(l, 'vers'); });
+    return n;
+  }
+  /** Ports et liaisons qui n'auraient plus d'appareil si cette ligne disparaissait. */
+  function orphans(p, row) {
+    const others = new Set(p.materiel.filter(r => r !== row).flatMap(aliases).map(norm));
+    const mine = new Set(aliases(row).map(norm).filter(x => !others.has(x)));
+    return { ports: p.ports.filter(r => mine.has(norm(r.materiel))), liaisons: p.liaisons.filter(l => mine.has(norm(l.de)) || mine.has(norm(l.vers))) };
+  }
+
   /** Remplace ce que la recommandation précédente avait apporté ; garde les lignes saisies à la main,
       et les prix, repères ou remarques ajoutés aux lignes proposées. */
   function applyReco(p, d, hash, date) {
@@ -304,17 +329,18 @@
     const has = new Set(mine.map(r => norm(r.nom)));
     const added = [], kept = [];
     for (const n of d.nomenclature) {
-      const nom = [n.marque, n.modele].filter(Boolean).join(' '), k = norm(nom), q = num(n.qte) || 1;
+      const nom = [n.marque, n.modele].filter(Boolean).join(' '), k = norm(nom), q = num(n.qte) || 1, rep = n.repere && norm(n.repere) !== k ? n.repere : '';
       if (has.has(k)) { if (!kept.includes(nom)) kept.push(nom); continue; }
       const twin = added.find(r => norm(r.nom) === k);
-      if (twin) { twin.qte = String(qty(twin) + q); continue; }
+      if (twin) { twin.qte = String(qty(twin) + q); if (rep && !reperes(twin).includes(rep)) twin.reperes = [...reperes(twin), rep].join(', '); continue; }
       const prev = old.find(r => norm(r.nom) === k);
-      added.push(prev ? Object.assign({}, prev, { qte: String(q) })
-        : { lot: n.bloc, nom, qte: String(q), etat: n.statut ? 'confirmer' : '', remarque: [n.pourquoi, n.inclus, n.source].filter(Boolean).join(' · '), origine: 'reco' });
+      added.push(prev ? Object.assign({}, prev, { qte: String(q), reperes: rep })
+        : { lot: n.bloc.replace(/ · salle \d+$/i, ''), nom, reperes: rep, qte: String(q), etat: n.statut ? 'confirmer' : '', cable: n.type === 'Hors catalogue' || d.nomenclature.some(x => x.inclus === 'Inclus dans ' + nom) ? 'non' : '', remarque: [n.pourquoi, n.inclus, n.source].filter(Boolean).join(' · '), origine: 'reco' });
     }
     const choix = { sujet: 'Base matérielle proposée', retenu: 'Niveau ' + d.niveau, pourquoi: d.besoin.map(([q, a]) => q + ' ' + a).join(' ; '), date, origine: 'reco' };
     const points = d.points.filter(x => x[0] === 'Bloquant' || x[0] === 'À vérifier').map(x => ({ texte: x[1], avec: 'Interne' })).filter(x => !p.reserves.some(r => norm(r.texte) === norm(x.texte)));
-    const links = d.liaisons.map(l => ({ de: l.de, portDe: l.portDe, vers: l.vers, portVers: l.portVers, cable: l.type, note: [l.longueur == null ? '' : l.longueur + ' m', l.note].filter(Boolean).join(' · '), origine: 'reco' }));
+    const links = d.liaisons.map(l => ({ de: l.de, portDe: l.portDe, vers: l.vers, portVers: l.portVers, cable: l.type, note: [l.longueur == null ? '' : l.longueur + ' m', l.note].filter(Boolean).join(' · '), origine: 'reco' }))
+      .filter(l => !p.liaisons.some(x => x.origine !== 'reco' && linkKey(x) === linkKey(l)));
     const next = create(Object.assign({}, p, { reco: hash, materiel: [...mine, ...added], liaisons: [...p.liaisons.filter(l => l.origine !== 'reco'), ...links], choix: options.suivi ? [...p.choix.filter(c => c.origine !== 'reco'), choix] : p.choix, reserves: options.suivi ? [...p.reserves, ...points] : p.reserves }));
     return { projet: next, ajoutes: added.length, gardes: kept };
   }
@@ -390,7 +416,7 @@
     return s;
   }
 
-  const api = { options, visible, rank, SCHEMA, ETAT, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, parseTable, markdown };
+  const api = { options, visible, rank, SCHEMA, ETAT, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, rename, orphans, parseTable, markdown };
   if (typeof window !== 'undefined') window.DIAGSAV_PROJETS_ENGINE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

@@ -2178,6 +2178,8 @@
       .map(([id, p]) => [id, p, typeKey(p.type) === typeKey(pr.type)])
       .sort((a, b) => (b[2] - a[2]) || productLabel(a[1]).localeCompare(productLabel(b[1]), 'fr'));
   }
+  const recoSkip = new Set();   // appareils décochés (le temps de la session)
+  const recoSkipKey = (answers, n, m, it) => [recoProjet, JSON.stringify(answers), n.id, m.titre, it.key || it.libelle || it.product].join('|');
   const recoSwaps = {};   // niveau|bloc:règle:ligne → produit choisi (le temps de la session)
 
   /* ---------------------------------------------------------------------
@@ -2360,7 +2362,6 @@
 
     box.replaceChildren(...[
       h('div', { class: 'phead' },
-        h('p', { class: 'eyebrow' }, lien ? lien.nom : 'Projets'),
         h('h1', { class: 'phead__title' }, 'Trouver le matériel')),
       state.recoIssues.length ? h('p', { class: 'reco-warn' }, '⚠ ' + state.recoIssues.length + ' anomalie(s) dans data/reco.json (détail dans la console).') : null,
       h('div', { class: current ? 'reco' : 'reco reco--result' },
@@ -2428,8 +2429,8 @@
     const params = data.parametres || {};
     const rerender = () => onRoute();
 
-    const calcBlock = calc.length ? h('section', { class: 'reco-calc' },
-      h('h3', { class: 'block-title' }, 'Dimensionnement'),
+    const calcBlock = calc.length ? h('details', { class: 'reco-calc reco-calc--fold' },
+      h('summary', null, 'Voir les calculs'),
       h('dl', { class: 'reco-calc__list' }, calc.map(c => h('div', { class: 'reco-calc__row' },
         h('dt', null, c.label, c.status === 'draft' ? h('span', { class: 'badge badge--draft', title: 'Repère à valider' }, 'À valider') : null),
         h('dd', null, h('strong', null, E.fmtNum(c.value, c.decimales) + (c.unite ? ' ' + c.unite : '')),
@@ -2442,6 +2443,26 @@
           p.source ? h('span', { class: 'reco-calc__src' }, p.source) : null))))) : null;
 
     const brand = E.brandOf(data, answers);
+    /* Choix des appareils à garder : case par ligne, décompte et ajout au projet */
+    const kept = ({ n, r }) => r.modules.reduce((t, m) => t + m.items.filter(it => !it.inclus && !recoSkip.has(recoSkipKey(answers, n, m, it))).length, 0);
+    const counters = [];
+    const refresh = () => counters.forEach(f => f());
+    const addButton = cfg => {
+      const b = h('button', { type: 'button', class: 'btn btn--primary', onclick: () => projets.fromReco(recoDossier(data, answers, cfg), recoHash(answers, { n: cfg.n.id }), lien) });
+      const upd = () => { const c = kept(cfg); b.textContent = (lien ? 'Ajouter au projet' : 'Créer un projet') + ' (' + c + ')'; b.disabled = !projets || !c; };
+      counters.push(upd); upd();
+      return b;
+    };
+    const withCheck = (n, m, it) => {
+      const li = itemRow(n, it);
+      if (it.inclus) return li;
+      const key = recoSkipKey(answers, n, m, it), name = recoItemName(it);
+      const box = h('input', { type: 'checkbox', checked: !recoSkip.has(key), 'aria-label': 'Garder ' + name, onchange: () => { if (box.checked) recoSkip.delete(key); else recoSkip.add(key); li.classList.toggle('is-off', !box.checked); refresh(); } });
+      li.classList.toggle('is-off', recoSkip.has(key));
+      const q = li.querySelector('.reco-item__qty');
+      q.replaceChildren(h('label', { class: 'reco-item__pick' }, box, h('span', null, q.textContent)));
+      return li;
+    };
     const itemRow = (n, it) => {
       if (it.inclus && it.original) {
         const pr = state.products.get(it.product), incl = state.products.get(it.inclus);
@@ -2505,10 +2526,10 @@
         (alerts.length || oks.length) ? alertList([...alerts, ...oks]) : null,
         r.modules.map(m => h('div', { class: 'reco-module' },
           h('h4', { class: 'reco-module__title' }, m.titre),
-          m.items.length ? h('ul', { class: 'reco-items' }, m.items.map(it => itemRow(n, it))) : null,
+          m.items.length ? h('ul', { class: 'reco-items' }, m.items.map(it => withCheck(n, m, it))) : null,
           m.notes.map(t => h('p', { class: 'reco-module__note' }, t)))),
         h('div', { class: 'reco-level__foot' },
-          h('button', { type: 'button', class: 'btn btn--primary', onclick: () => copyText(buildQuote(data, answers, n, r), '✓ Devis « ' + n.label + ' » copié') }, 'Copier le devis ' + n.label)));
+          addButton({ n, r })));
     };
 
     const tabs = h('div', { class: 'reco-tabs', role: 'tablist', 'aria-label': 'Niveau affiché' }, niveaux.map(n =>
@@ -2519,20 +2540,17 @@
     const swapped = Object.keys(recoSwaps).length;
 
     return h('article', { class: 'panel reco-result' },
-      h('header', { class: 'panel__head' }, h('span', { class: 'panel__tag' }, 'Configuration'), h('span', null, niveaux.length + ' niveaux comparés')),
       h('div', { class: 'panel__body' },
         h('h2', { class: 'result__title', tabindex: '-1', 'data-focus': true }, 'Configuration proposée'),
-        h('span', { class: 'badge badge--draft' }, 'Brouillon à valider'),
-        (data.meta && data.meta.disclaimer) ? h('p', { class: 'result__summary' }, data.meta.disclaimer) : null,
-        calcBlock,
+        h('p', { class: 'result__summary' }, 'Décochez ce qui ne vous sert pas, puis ajoutez le reste au projet.'),
         common.length ? h('section', { class: 'reco-common' }, h('h3', { class: 'block-title' }, 'Points à vérifier, tous niveaux'), alertList(common)) : null,
-        tabs, grid, syn,
+        tabs, grid, syn, calcBlock,
         h('div', { class: 'result__footer' },
           swapped ? h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => { for (const k of Object.keys(recoSwaps)) delete recoSwaps[k]; rerender(); } }, 'Annuler les remplacements (' + swapped + ')') : null,
-          h('button', { type: 'button', class: 'btn btn--primary', disabled: !projets, onclick: () => projets.fromReco(recoDossier(data, answers, sel), recoHash(answers, { n: sel.n.id }), lien) }, lien ? 'Ajouter au projet' : 'Créer un projet avec ce matériel'),
-          h('button', { type: 'button', class: 'btn', onclick: () => recoExport('pdf', data, answers, sel) }, 'Dossier PDF · ' + sel.n.label),
-          h('button', { type: 'button', class: 'btn', onclick: () => recoExport('xlsx', data, answers, sel) }, 'Dossier tableur (.xlsx)'),
-          lien ? h('a', { class: 'btn btn--ghost', href: '#/projets/' + lien.id + '/materiel' }, 'Revenir au projet') : h('a', { class: 'btn btn--ghost', href: '#/recommander' }, 'Recommencer'))));
+          lien ? h('a', { class: 'btn btn--ghost', href: '#/projets/' + lien.id + '/materiel' }, 'Revenir au projet') : h('a', { class: 'btn btn--ghost', href: '#/recommander' }, 'Recommencer')),
+        h('div', { class: 'reco-bar' },
+          h('div', { class: 'reco-bar__levels', role: 'group', 'aria-label': 'Niveau à ajouter' }, niveaux.map(x => h('a', { class: 'chip-link', href: recoHash(answers, { n: x.id }), 'aria-current': x.id === nivSel ? 'true' : null }, x.label))),
+          addButton(sel))));
   }
 
   /** Synoptique + tableau des liaisons du niveau choisi. */
@@ -2570,16 +2588,20 @@
     const E = RE();
     const besoin = E.visibleQuestions(data, answers).filter(q => q.id in answers).map(q => [q.label || q.texte, recoAnswerLabel(q, answers[q.id])]);
     const nomenclature = [];
+    const garde = new Set(), ote = new Set();
     for (const m of r.modules) for (const it of m.items) {
+      if (recoSkip.has(recoSkipKey(answers, n, m, it))) { ote.add(recoItemName(it)); continue; }
+      garde.add(recoItemName(it));
       const pr = it.product && state.products.get(it.product);
       const incl = it.inclus && state.products.get(it.inclus);
-      nomenclature.push({ bloc: m.titre, qte: it.inclus ? 0 : it.qty, marque: pr ? pr.brand : '', modele: pr ? pr.model : (it.libelle || ''), ref: pr && pr.ref ? pr.ref : '',
+      nomenclature.push({ repere: recoItemName(it), bloc: m.titre, qte: it.inclus ? 0 : it.qty, marque: pr ? pr.brand : '', modele: pr ? pr.model : (it.libelle || ''), ref: pr && pr.ref ? pr.ref : '',
         type: pr ? pr.type : (it.inclus ? '' : 'Hors catalogue'), source: pr ? productSourceLabel(pr) : (it.source || ''),
         statut: (pr && pr.status === 'draft') || it.status === 'draft' ? 'À valider' : '', inclus: it.inclus ? 'Inclus dans ' + (incl ? productLabel(incl) : it.inclus) : '', pourquoi: it.why || '' });
       }
     const fixed = (r.zones || []).filter(z => !z.salle).map(z => z.id);
     const baie = r.modules.flatMap(m => m.items).filter(it => fixed.includes(it.zone)).map(it => [recoItemName(it), it.qty, it.inclus ? 'inclus' : '']);
-    const liaisons = (r.liaisons || []).map(l => ({ de: recoItemName(l.de), portDe: l.portDe, vers: recoItemName(l.vers), portVers: l.portVers, type: l.typeLabel,
+    const absent = it => ote.has(recoItemName(it)) && !garde.has(recoItemName(it));
+    const liaisons = (r.liaisons || []).filter(l => !absent(l.de) && !absent(l.vers)).map(l => ({ de: recoItemName(l.de), portDe: l.portDe, vers: recoItemName(l.vers), portVers: l.portVers, type: l.typeLabel,
       longueur: l.longueur === undefined ? null : Math.round(l.longueur), max: l.max === undefined ? null : l.max, controle: l.max === undefined ? '' : (l.over ? 'Trop long' : 'OK'), note: l.note || '' }));
     const SEV = { erreur: 'Bloquant', alerte: 'À vérifier', info: 'Info', ok: 'OK' };
     const points = r.alerts.map(a => [SEV[a.niveau] || a.niveau, a.message, a.source || '']);
@@ -2589,25 +2611,6 @@
       avertissement: (data.meta && data.meta.disclaimer) || '', besoin, calculs: r.calculs.map(c => [c.label, E.fmtNum(c.value, c.decimales) + (c.unite ? ' ' + c.unite : ''), c.status === 'draft' ? 'À valider' : '', c.source || '']),
       nomenclature, baie, liaisons, points, synoptique: syn ? syn.model : null };
   }
-  async function recoExport(kind, data, answers, sel) {
-    let X, PDF;
-    try {
-      X = await loadScript('reco-export.js', 'DIAGSAV_RECO_EXPORT');
-      if (kind === 'pdf') PDF = await loadScript('pdf.js', 'DIAGSAV_PDF');
-    } catch (err) { toast('Export indisponible : ' + err.message); return; }
-    const d = recoDossier(data, answers, sel);
-    const base = 'dossier-avant-vente-' + sel.n.id;
-    if (kind === 'pdf') { const blob = X.pdf(d, PDF); downloadBlob(base + '.pdf', blob); }
-    else { const blob = X.xlsx(d); downloadBlob(base + '.xlsx', blob); }
-  }
-  function downloadBlob(name, blob) {
-    const url = URL.createObjectURL(blob);
-    const a = h('a', { href: url, download: name });
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast('Fichier « ' + name + ' » téléchargé');
-  }
-
   /** Contenu de la baie : équipements des zones communes (hors salles). */
   function recoRack(r) {
     const fixed = (r.zones || []).filter(z => !z.salle);
@@ -2628,54 +2631,6 @@
     const rows = [['De', 'Port', 'Vers', 'Port', 'Liaison', 'Longueur (m)', 'Maximum (m)', 'Remarque']];
     for (const l of r.liaisons) rows.push([recoItemName(l.de), l.portDe, recoItemName(l.vers), l.portVers, l.typeLabel, l.longueur === undefined ? '' : Math.round(l.longueur), l.max === undefined ? '' : l.max, l.note]);
     return '\ufeff' + rows.map(x => x.map(q).join(';')).join('\r\n');
-  }
-
-  /** Texte de devis pré-rempli pour un niveau, sans prix (le catalogue n'en contient pas). */
-  function buildQuote(data, answers, niveau, r) {
-    const E = RE();
-    const L = [];
-    L.push('=== DEVIS — RECOMMANDATION AVANT-VENTE ===');
-    L.push('Date : ' + new Date().toLocaleDateString('fr-FR') + '   Niveau : ' + niveau.label);
-    L.push('Client : ____________________   Événement : ____________________   Date(s) : __________');
-    L.push('');
-    L.push('Besoin exprimé :');
-    for (const q of E.visibleQuestions(data, answers)) if (q.id in answers) L.push('  - ' + (q.label || q.texte) + ' : ' + recoAnswerLabel(q, answers[q.id]));
-    if (r.calculs.length) {
-      L.push(''); L.push('Dimensionnement (repères à valider) :');
-      r.calculs.forEach(c => L.push('  - ' + c.label + ' : ' + E.fmtNum(c.value, c.decimales) + (c.unite ? ' ' + c.unite : '')));
-    }
-    for (const m of r.modules) {
-      L.push(''); L.push(m.titre + ' :');
-      m.items.forEach(it => {
-        if (it.inclus) { const incl = state.products.get(it.inclus); L.push('      dont ' + recoItemName(it) + ' (inclus dans ' + (incl ? productLabel(incl) : it.inclus) + ')'); return; }
-        if (!it.original) {
-          L.push('  ' + it.qty + ' × ' + it.libelle + ' (hors catalogue' + (it.status === 'draft' ? ', à valider' : '') + ')');
-          if (it.why) L.push('      ' + it.why);
-          L.push('      Prix unitaire : à compléter');
-          return;
-        }
-        const pr = state.products.get(it.product);
-        const name = pr ? productLabel(pr) : '(produit inconnu : ' + it.product + ')';
-        const ref = pr && pr.ref ? ' — réf. ' + pr.ref : '';
-        const src = pr && productSourceLabel(pr) ? ' (' + productSourceLabel(pr) + ')' : '';
-        L.push('  ' + it.qty + ' × ' + name + ref + src);
-        if (it.product === it.original && it.why) L.push('      ' + it.why);
-        L.push('      Prix unitaire : à compléter');
-      });
-      m.notes.forEach(t => L.push('  Remarque : ' + t));
-    }
-    if (r.liaisons && r.liaisons.length) {
-      L.push(''); L.push('Liaisons (' + r.liaisons.length + ', longueurs estimées) :');
-      r.liaisons.forEach(l => L.push('  - ' + recoItemName(l.de) + (l.portDe ? ' [' + l.portDe + ']' : '') + ' → ' + recoItemName(l.vers) + (l.portVers ? ' [' + l.portVers + ']' : '') + ' : ' + l.typeLabel + (l.longueur !== undefined ? ', ' + E.fmtNum(l.longueur, 0) + ' m' : '') + (l.over ? ' (TROP LONG)' : '')));
-    }
-    const alerts = r.alerts.filter(a => a.niveau !== 'ok');
-    if (alerts.length) { L.push(''); L.push('Points à vérifier :'); alerts.forEach(a => L.push('  - ' + a.message)); }
-    L.push('');
-    L.push('Prestations (installation, exploitation, transport) : à compléter');
-    L.push('Total HT : à compléter');
-    L.push('');
-    L.push((data.meta && data.meta.disclaimer) || 'Recommandation indicative, à valider.');
-    return L.join('\n');
   }
 
   /* ---------------------------------------------------------------------
@@ -3098,7 +3053,7 @@
   /* index.html et app.js doivent être de la même version. Juste après une publication,
      le cache de GitHub Pages peut servir un mélange des deux pendant quelques minutes :
      on recharge une fois, puis on prévient au lieu de planter. */
-  const APP_VERSION = '1.28.0';
+  const APP_VERSION = '1.29.0';
   const pageVersion = (document.querySelector('meta[name="diagsav-version"]') || {}).content;
   if (pageVersion !== APP_VERSION) {
     let retried = false;

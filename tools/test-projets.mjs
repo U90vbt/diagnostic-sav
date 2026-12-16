@@ -68,6 +68,17 @@ for (const [q, v, syn] of [['nc20', 'Q-SYS NC-20x60'], ['NC-20X60', 'Q-SYS NC-20
 ok('recherche sans résultat', E.rank(cat, 'zzzz').length === 0 && E.rank(cat, '').length === 5);
 E.options.prix = false;
 ok('prix masqués : ni contrôle ni export', !has({ materiel: mat, totalAnnonce: '450' }, /prix|Total|€/) && !/€|Prix/.test(E.markdown(E.create({ nom: 'N', materiel: mat }))));
+const pr = E.create({ materiel: [{ nom: 'A 1' }, { nom: 'C' }], ports: [{ port: 'P1', materiel: 'A 1' }], liaisons: [{ de: 'A 1', vers: 'C' }] });
+ok('suppression : branchements repérés', E.orphans(pr, pr.materiel[0]).ports.length === 1 && E.orphans(pr, pr.materiel[0]).liaisons.length === 1);
+pr.materiel[0].nom = 'B 2';
+ok('appareil remplacé : câblage suivi', E.rename(pr, pr.materiel[0], 'A 1', 'B 2') === 2 && pr.ports[0].materiel === 'B 2' && pr.liaisons[0].de === 'B 2' && E.rename(pr, pr.materiel[0], 'B 2', '') === 0);
+const ms = E.applyReco(E.create({ nom: 'N' }), { niveau: 'X', besoin: [], points: [], nomenclature: [1, 2].map(i => ({ bloc: 'V', marque: 'M', modele: 'A', qte: 1, repere: 'M A · salle ' + i })).concat({ bloc: 'V', marque: 'M', modele: 'S', qte: 1, repere: 'M S' }), liaisons: [1, 2].map(i => ({ de: 'M A · salle ' + i, vers: 'M S', portVers: 'P' + i, type: 'RJ45' })) }, '', '').projet;
+ok('plusieurs salles : une ligne, un repère par salle, câblage reconnu', ms.materiel.length === 2 && ms.materiel[0].qte === '2' && ms.materiel[0].reperes === 'M A · salle 1, M A · salle 2' && !E.check(ms).some(x => /câblage|repères|relié/.test(x.texte)), ms.materiel);
+ms.materiel[0].nom = 'Z 9';
+ok('plusieurs salles : appareil remplacé', E.rename(ms, ms.materiel[0], 'M A', 'Z 9') === 2 && ms.liaisons[1].de === 'Z 9 · salle 2' && ms.materiel[0].reperes.startsWith('Z 9 · salle 1') && E.orphans(ms, ms.materiel[0]).liaisons.length === 2, ms);
+ok('type de port répété : pas d\'alerte', !has({ materiel: mat, liaisons: ['PoE+', '1G', 'VCH'].flatMap(portVers => [{ de: 'Caméra Alpha X1', vers: 'Processeur Gamma', portVers }, { de: 'Décodeur droit', vers: 'Processeur Gamma', portVers }]) }, /deux liaisons/));
+const lm = E.create({ nom: 'N', liaisons: [{ de: 'M A', vers: 'M B', cable: 'Optique' }] });
+ok('reco : liaison modifiée gardée sans doublon', (x => x.length === 1 && x[0].cable === 'Optique')(E.applyReco(lm, dos(1), '', '').projet.liaisons));
 E.options.suivi = false;
 ok('suivi masqué', !has({ reserves: [{ texte: 'Débit' }], risques: [{ risque: 'Panne', proba: '3', impact: '3' }], choix: [{ sujet: 'X' }] }, /Débit|Panne|trancher/) && E.applyReco(E.create({ nom: 'N' }), dos(1), '', '').projet.choix.length === 0);
 let threw = false; try { E.clean({ a: 1 }); } catch { threw = true; } ok('fichier étranger refusé', threw);
