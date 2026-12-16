@@ -35,6 +35,7 @@ ok('PoE sans marge', has(sw('130', 'PoE+'), /moins de 20 %/, 'alerte'));
 ok('PoE correct', !has(sw('240', 'PoE+'), /PoE/));
 ok('trop de ports', has(sw('999', 'Non', 'P1 à P9'), /9 ports utilisés pour 8/, 'erreur'));
 ok('exigence sans réponse', has({ besoins: [{ exigence: 'Voir la salle' }] }, /sans réponse/, 'erreur'));
+ok('exigence validée d\'un clic', !has({ besoins: [{ exigence: 'Voir la salle', etat: 'valide' }] }, /sans réponse/) && /\| Voir \| — \| Validé/.test(E.markdown(E.create({ nom: 'N', besoins: [{ exigence: 'Voir', etat: 'valide' }] }))) && E.parseTable('besoins', 'Exigence\tSolution\tÉtat\nVoir\t—\tValidé').rows[0].etat === 'valide' && E.parseTable('besoins', 'Exigence\tSolution\nVoir\t—').rows[0].solution === '');
 ok('écarté encore présent', has({ materiel: mat, choix: [{ sujet: 'Processeur', retenu: 'Delta', ecarte: 'Gamma' }] }, /Gamma » est écarté.*matériel/, 'erreur'));
 ok('réserve en retard', has({ reserves: [{ texte: 'Débit', avec: 'Client', echeance: '2026-01-10' }] }, /en retard/, 'erreur'));
 ok('réserve close', !has({ reserves: [{ texte: 'Débit', echeance: '2026-01-10', etat: 'clos' }] }, /Débit|ouvert/));

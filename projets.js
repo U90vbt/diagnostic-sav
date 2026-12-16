@@ -376,18 +376,25 @@
   function needs(ctx) {
     const list = h('ul', { class: 'pj-asks' }), tally = h('div', { class: 'pj-tally' });
     const count = () => {
-      const n = ctx.p.besoins.length, k = ctx.p.besoins.filter(b => b.solution.trim()).length;
+      const n = ctx.p.besoins.length, k = ctx.p.besoins.filter(E.answered).length;
       fill(tally, n ? [h('span', null, k + ' sur ' + n + (k > 1 ? ' traitées' : ' traitée')), h('span', { class: 'pp-meter', 'aria-hidden': 'true' }, h('span', { class: 'pp-meter__bar', style: 'width:' + Math.round(k / n * 100) + '%' }))] : null);
       list.hidden = !n;
     };
     const card = b => {
-      const li = h('li', { class: 'pj-ask' }), mark = h('span', { class: 'pj-ask__mark' }), state = h('span', { class: 'pj-ask__state' });
+      const li = h('li', { class: 'pj-ask' }), mark = h('button', { type: 'button', class: 'pj-ask__mark', onclick: () => {   // valide, ou revient en arrière
+        const done = li.dataset.s === 'ok', text = !!b.solution.trim();
+        b.etat = done ? (text ? 'confirmer' : '') : (text ? '' : 'valide');
+        show(); count(); ctx.changed();
+      } }), state = h('span', { class: 'pj-ask__state' });
       const show = () => {
-        const s = b.solution.trim() ? b.etat || '' : 'vide', had = state.firstChild && state.firstChild.tagName === 'SELECT';
-        li.dataset.s = s || 'ok'; fill(mark, glyph('pj-ask__dot', MARK[s] || ''));
-        if (s === 'vide') fill(state, h('span', { class: 'pj-pill' }, 'Sans réponse'));
-        else if (!had) fill(state, h('select', { class: 'pj-pill', 'aria-label': 'État de la réponse', onchange: e => { b.etat = e.target.value; show(); ctx.changed(); } },
-          [['', 'Répondu'], ['confirmer', 'À confirmer'], ['ecart', 'Écart assumé']].map(([v, l]) => h('option', { value: v, selected: v === s }, l))));
+        if (b.solution.trim() && b.etat === 'valide') b.etat = '';   // la réponse écrite prend le relais
+        const text = !!b.solution.trim(), s = text ? b.etat || '' : b.etat === 'valide' ? '' : 'vide', had = state.querySelector('select');
+        li.dataset.s = s || 'ok'; fill(mark, glyph('pj-ask__dot', s === 'vide' ? MARK[''] : MARK[s]));
+        mark.setAttribute('aria-pressed', String(!s)); mark.setAttribute('aria-label', 'Exigence validée'); mark.title = s ? 'Valider' : 'Annuler la validation';
+        if (!text) fill(state, h('span', { class: 'pj-pill' }, s ? 'Sans réponse' : 'Validé'));
+        else if (had) had.value = s;
+        else fill(state, h('select', { class: 'pj-pill', 'aria-label': 'État de la réponse', onchange: e => { b.etat = e.target.value; show(); ctx.changed(); } },
+          [['', 'Validé'], ['confirmer', 'À confirmer'], ['ecart', 'Écart assumé']].map(([v, l]) => h('option', { value: v, selected: v === s }, l))));
       };
       const reply = grow('pj-ask__a', { 'aria-label': 'Solution proposée', placeholder: 'Votre réponse' }, b.solution, v => { b.solution = v; show(); count(); ctx.changed(); });
       const ask = grow('pj-ask__q', { 'aria-label': 'Exigence', placeholder: 'Exigence', onkeydown: enter(() => reply.ta.focus()) }, b.exigence, v => { b.exigence = v; ctx.changed(); });
@@ -413,7 +420,7 @@
     list.append(...ctx.p.besoins.map(card)); count();
     return h('section', { class: 'pj-needs' }, h('div', { class: 'pj-panel__head' }, h('h2', { class: 'pj-panel__h' }, 'Exigences'), tally), list,
       h('div', { class: 'pj-add' }, next.box, h('button', { type: 'button', class: 'btn btn--small', onclick: add }, 'Ajouter')),
-      h('p', { class: 'pp-note pj-add__help', id: 'pj-ask-help' }, 'Entrée pour valider. Une liste copiée se colle ici aussi.'));
+      h('p', { class: 'pp-note pj-add__help', id: 'pj-ask-help' }, 'Entrée pour ajouter. Une liste copiée se colle ici aussi.'));
   }
 
   /* ---------- pièces jointes ---------- */
@@ -648,7 +655,7 @@
     doc.text(p.nom, { size: 20, bold: true, after: 2 });
     doc.text([p.client, (client ? 'Présentation' : 'Dossier technique') + ' du ' + date, p.echeance ? 'fin du projet le ' + fmtDate(p.echeance) : ''].filter(Boolean).join(' · '), { size: 11, color: '#555555', after: 6 });
     if (p.brief.trim()) { doc.heading('Le besoin'); paras(p.brief); }
-    t('Réponse au besoin', [['Exigence', .34], ['Solution', .5], ['État', .16]], p.besoins.map(b => [b.exigence, b.solution || '—', b.solution ? E.ETAT[b.etat] || 'OK' : 'Sans réponse']));
+    t('Réponse au besoin', [['Exigence', .34], ['Solution', .5], ['État', .16]], p.besoins.map(b => [b.exigence, b.solution || '—', E.stateOf(b)]));
     if (p.fonctionnement.trim()) { doc.heading('Le fonctionnement'); paras(p.fonctionnement); }
     t('Les choix et leur justification', client ? [['Sujet', .24], ['Retenu', .28], ['Pourquoi', .48]] : [['Sujet', .18], ['Retenu', .22], ['Écarté', .2], ['Pourquoi', .4]], p.choix.map(c => client ? [c.sujet, c.retenu, c.pourquoi] : [c.sujet, c.retenu, c.ecarte, c.pourquoi]));
     if (client || !E.options.details) t(client ? 'Le matériel' : 'Liste du matériel', [['Matériel', .38], ['Descriptif', .54], ['Qté', .08]], p.materiel.map(r => [r.nom, describe(r), E.qty(r)]));
@@ -671,7 +678,7 @@
     let X;
     try { X = await A.loadScript('reco-export.js', 'DIAGSAV_RECO_EXPORT'); } catch (err) { toast('Export indisponible : ' + err.message); return; }
     const sheets = [
-      { name: 'Besoin', widths: [44, 70, 16], rows: [['Exigence', 'Solution', 'État'], ...p.besoins.map(b => [b.exigence, b.solution, E.ETAT[b.etat] || 'OK'])] },
+      { name: 'Besoin', widths: [44, 70, 16], rows: [['Exigence', 'Solution', 'État'], ...p.besoins.map(b => [b.exigence, b.solution, E.stateOf(b)])] },
       { name: 'Choix', widths: [30, 34, 34, 60, 12], rows: [['Sujet', 'Retenu', 'Écarté', 'Pourquoi', 'Date'], ...p.choix.map(c => [c.sujet, c.retenu, c.ecarte, c.pourquoi, fmtDate(c.date)])] },
       E.options.details ? { name: 'Matériel', widths: [16, 46, 30, 7, 18, 60, 14], rows: [['Lot', 'Matériel', 'Repères', 'Qté', 'Fourni par', 'Remarque', ...(E.options.prix ? ['Prix HT (ligne)'] : [])], ...p.materiel.map(r => [r.lot, r.nom, r.reperes, E.qty(r), E.FOURNI[r.fourni] || 'Nous', r.remarque, ...(E.options.prix ? [E.linePrice(p, r)] : [])]), ...(E.options.prix ? [['', 'Total HT', '', '', '', '', E.total(p)]] : [])] }
         : { name: 'Matériel', widths: [44, 60, 8], rows: [['Matériel', 'Descriptif', 'Qté'], ...p.materiel.map(r => [r.nom, describe(r), E.qty(r)])] },

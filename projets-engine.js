@@ -177,6 +177,9 @@
     });
   }
 
+  /** Une exigence est traitée si elle a une réponse écrite, ou si on l'a validée d'un clic. */
+  const answered = b => !!b.solution.trim() || b.etat === 'valide';
+
   /* ---------------- Contrôle de cohérence ---------------- */
   /** → [{ niveau: 'erreur' | 'alerte' | 'info', onglet, texte }] */
   function check(p, today = new Date().toISOString().slice(0, 10), regles = [], compat = null) {
@@ -197,7 +200,7 @@
     if (!p.besoins.length) add('alerte', 'besoin', 'Aucune exigence saisie : le dossier ne peut pas être comparé au brief.');
     for (const b of p.besoins) {
       if (!b.exigence.trim()) continue;
-      if (!b.solution.trim()) add('erreur', 'besoin', 'Exigence sans réponse : ' + q(b.exigence) + '.');
+      if (!answered(b)) add('erreur', 'besoin', 'Exigence sans réponse : ' + q(b.exigence) + '.');
       else if (b.etat === 'confirmer') add('alerte', 'besoin', 'Réponse à confirmer : ' + q(b.exigence) + '.');
       else if (b.etat === 'ecart') add('info', 'besoin', 'Écart assumé, à annoncer au client : ' + q(b.exigence) + '.');
     }
@@ -578,7 +581,8 @@
     for (const line of g.slice(hasHead ? 1 : 0)) {
       const r = Object.fromEntries(SCHEMA[kind].map(c => [c, '']));
       line.forEach((c, i) => { if (cols[i]) r[cols[i]] = c; });
-      if (kind === 'besoins') r.etat = /confirmer/.test(norm(r.etat)) ? 'confirmer' : /ecart/.test(norm(r.etat)) ? 'ecart' : '';
+      if (kind === 'besoins' && !norm(r.solution)) r.solution = '';   // « — » n'est pas une réponse
+      if (kind === 'besoins') r.etat = /confirmer/.test(norm(r.etat)) ? 'confirmer' : /ecart/.test(norm(r.etat)) ? 'ecart' : /^valide/.test(norm(r.etat)) && !norm(r.solution) ? 'valide' : '';
       if (kind === 'materiel' && /^total/.test(norm(line.find(c => c) || ''))) { const v = line.map(num).filter(n => n != null); if (v.length) sum = v[v.length - 1]; continue; }
       if (kind === 'materiel' && /confirmer|verifier|non reverifie/.test(norm(r.remarque))) r.etat = 'confirmer';
       if (kind === 'materiel' && [r.lot, r.nom].some(x => /^(licence|fixation|support|cablage)/.test(norm(x)))) r.cable = 'non';
@@ -593,7 +597,8 @@
   }
 
   /* ---------------- Markdown (Notion) ---------------- */
-  const ETAT = { '': 'OK', confirmer: 'À confirmer', ecart: 'Écart assumé' };
+  const ETAT = { '': 'OK', confirmer: 'À confirmer', ecart: 'Écart assumé', valide: 'Validé' };
+  const stateOf = b => answered(b) ? ETAT[b.etat] || 'OK' : 'Sans réponse';
   const FOURNI = { '': 'Nous', nous: 'Nous', client: 'Client (existant)', prestataire: 'Prestataire' };
   const cell = v => str(v).replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ') || '—';
   function markdown(p, describe = r => r.remarque) {
@@ -601,7 +606,7 @@
     const t = (title, heads, rows) => rows.length ? '\n## ' + title + '\n\n| ' + heads.join(' | ') + ' |\n|' + heads.map(() => ' --- |').join('') + '\n' + rows.map(r => '| ' + r.map(cell).join(' | ') + ' |').join('\n') + '\n' : '';
     let s = '# ' + p.nom + '\n';
     if (p.brief.trim()) s += '\n## Besoin\n\n' + p.brief.trim() + '\n';
-    s += t('Réponse au besoin', ['Exigence', 'Solution', 'État'], p.besoins.map(b => [b.exigence, b.solution, ETAT[b.etat] || 'OK']));
+    s += t('Réponse au besoin', ['Exigence', 'Solution', 'État'], p.besoins.map(b => [b.exigence, b.solution, stateOf(b)]));
     if (p.fonctionnement.trim()) s += '\n## Fonctionnement\n\n' + p.fonctionnement.trim() + '\n';
     s += t('Choix et justification', ['Sujet', 'Retenu', 'Écarté', 'Pourquoi'], p.choix.map(c => [c.sujet, c.retenu, c.ecarte, c.pourquoi]));
     s += t('Liste du matériel', ['Lot', 'Matériel', 'Qté', ...(options.prix ? ['Prix HT (ligne)'] : []), ...(options.details ? ['Fourni par'] : []), 'Descriptif'], p.materiel.map(r => { const l = linePrice(p, r); return [r.lot, r.nom, qty(r), ...(options.prix ? [l == null ? '' : euro(l)] : []), ...(options.details ? [FOURNI[r.fourni] || 'Nous'] : []), describe(r)]; }));
@@ -613,7 +618,7 @@
     return s;
   }
 
-  const api = { options, visible, rank, SCHEMA, ETAT, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, autoCable, compat, applyFix, adapt, dismiss, rename, orphans, parseTable, markdown };
+  const api = { options, visible, rank, SCHEMA, ETAT, answered, stateOf, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, autoCable, compat, applyFix, adapt, dismiss, rename, orphans, parseTable, markdown };
   if (typeof window !== 'undefined') window.DIAGSAV_PROJETS_ENGINE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

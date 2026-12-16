@@ -1510,6 +1510,11 @@ html:has(.pj-dialog[open]) { overflow: hidden; }
 .pj-ask[data-s="confirmer"] .pj-ask__dot { background: color-mix(in srgb, var(--sev-moderate) 16%, transparent); color: var(--sev-moderate); }
 .pj-ask[data-s="ecart"] .pj-ask__dot { background: var(--surface-3); color: var(--text-2); }
 .pj-ask[data-s="vide"] .pj-ask__dot { background: none; border: 1.5px dashed var(--muted); }
+.pj-ask[data-s="vide"] .pj-ask__dot svg { opacity: 0; transition: opacity .15s; }
+.pj-ask__mark { display: grid; place-items: center; width: 44px; height: 44px; margin: -4px -9px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.pj-ask__mark .pj-ask__dot { margin: 0; transition: background .15s, border-color .15s; }
+@media (hover: hover) { .pj-ask__mark:hover .pj-ask__dot { border-color: var(--sev-low); color: var(--sev-low); background: var(--green-soft); } .pj-ask[data-s="vide"] .pj-ask__mark:hover .pj-ask__dot svg { opacity: 1; } }
+.pj-ask__mark:focus-visible { outline: 2px solid var(--blue); outline-offset: -4px; }
 .pj-ask__text { display: grid; gap: 2px; min-width: 0; }
 .pj-ask__q { font-weight: 500; }
 .pj-ask__a { color: var(--text-2); }
