@@ -311,6 +311,72 @@
   }
   const closer = d => h('button', { type: 'button', class: 'pj-close', 'aria-label': 'Fermer', onclick: () => d.close() }, '✕');
 
+  /* ---------- besoin : le brief à gauche, une carte par exigence ---------- */
+  const PENCIL = '<path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/>', MARK = {
+    '': '<path d="m6 12.500 4 4 8-9"/>', confirmer: '<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8"/>', ecart: '<path d="M6 12h12"/>', vide: '' };
+  const glyph = (cls, d) => { const t = h('span', { class: cls, 'aria-hidden': 'true' }); t.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; return t; };
+  /** Zone de texte sans cadre, qui grandit avec son contenu (le double caché donne la hauteur). */
+  function grow(cls, attrs, value, onText) {
+    const ta = h('textarea', Object.assign({ rows: 1 }, attrs)), box = h('div', { class: 'pj-grow ' + cls }, ta);
+    const sync = () => { box.dataset.v = ta.value; };
+    ta.value = value || ''; sync();
+    ta.addEventListener('input', () => { sync(); if (onText) onText(ta.value); });
+    return { box, ta, set(v) { ta.value = v; sync(); } };
+  }
+  const enter = run => e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); run(); } };
+
+  function needs(ctx) {
+    const list = h('ul', { class: 'pj-asks' }), tally = h('div', { class: 'pj-tally' });
+    const count = () => {
+      const n = ctx.p.besoins.length, k = ctx.p.besoins.filter(b => b.solution.trim()).length;
+      fill(tally, n ? [h('span', null, k + ' sur ' + n + (k > 1 ? ' traitées' : ' traitée')), h('span', { class: 'pp-meter', 'aria-hidden': 'true' }, h('span', { class: 'pp-meter__bar', style: 'width:' + Math.round(k / n * 100) + '%' }))] : null);
+      list.hidden = !n;
+    };
+    const card = b => {
+      const li = h('li', { class: 'pj-ask' }), mark = h('span', { class: 'pj-ask__mark' }), state = h('span', { class: 'pj-ask__state' });
+      const show = () => {
+        const s = b.solution.trim() ? b.etat || '' : 'vide', had = state.firstChild && state.firstChild.tagName === 'SELECT';
+        li.dataset.s = s || 'ok'; fill(mark, glyph('pj-ask__dot', MARK[s] || ''));
+        if (s === 'vide') fill(state, h('span', { class: 'pj-pill' }, 'Sans réponse'));
+        else if (!had) fill(state, h('select', { class: 'pj-pill', 'aria-label': 'État de la réponse', onchange: e => { b.etat = e.target.value; show(); ctx.changed(); } },
+          [['', 'Répondu'], ['confirmer', 'À confirmer'], ['ecart', 'Écart assumé']].map(([v, l]) => h('option', { value: v, selected: v === s }, l))));
+      };
+      const reply = grow('pj-ask__a', { 'aria-label': 'Solution proposée', placeholder: 'Votre réponse' }, b.solution, v => { b.solution = v; show(); count(); ctx.changed(); });
+      const ask = grow('pj-ask__q', { 'aria-label': 'Exigence', placeholder: 'Exigence', onkeydown: enter(() => reply.ta.focus()) }, b.exigence, v => { b.exigence = v; ctx.changed(); });
+      const del = h('button', { type: 'button', class: 'pj-close pj-ask__del', 'aria-label': 'Supprimer l\'exigence', onclick: () => {
+        if ((b.exigence + b.solution).trim() && !window.confirm('Supprimer « ' + short(b.exigence || 'cette ligne', 60) + ' » ?')) return;
+        ctx.p.besoins.splice(ctx.p.besoins.indexOf(b), 1); li.remove(); count(); ctx.changed(); next.ta.focus();
+      } }, '✕');
+      show();
+      li.append(mark, h('div', { class: 'pj-ask__text' }, ask.box, reply.box), state, del);
+      return li;
+    };
+    const push = lot => { ctx.p.besoins.push(...lot); list.append(...lot.map(card)); count(); ctx.changed(); };
+    const blank = o => Object.assign(Object.fromEntries(E.SCHEMA.besoins.map(c => [c, ''])), o);
+    const add = () => { const t = next.ta.value.trim(); if (t) { push([blank({ exigence: t })]); next.set(''); } next.ta.focus(); };
+    const next = grow('pj-add__text', { id: 'pj-ask-new', 'aria-label': 'Nouvelle exigence', 'aria-describedby': 'pj-ask-help', placeholder: 'Ajouter une exigence', onkeydown: enter(() => add()), onpaste: e => {
+      const c = e.clipboardData, table = c ? htmlTable(c.getData('text/html')) : '', text = table || (c ? c.getData('text/plain') : '');
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2 && !table) return;
+      e.preventDefault();
+      const lot = table || /\t|^\s*\|.*\|\s*$/m.test(text) ? E.parseTable('besoins', text).rows : lines.map(l => blank({ exigence: l.replace(/^([-•*–]|\d+[.)])\s+/, '') }));
+      if (lot.length) { push(lot.map(blank)); toast(plural(lot.length, 'exigence ajoutée', 'exigences ajoutées')); } else toast('Aucune ligne reconnue');
+    } });
+    list.append(...ctx.p.besoins.map(card)); count();
+    return h('section', { class: 'pj-needs' }, h('div', { class: 'pj-panel__head' }, h('h2', { class: 'pj-panel__h' }, 'Exigences'), tally), list,
+      h('div', { class: 'pj-add' }, next.box, h('button', { type: 'button', class: 'btn btn--small', onclick: add }, 'Ajouter')),
+      h('p', { class: 'pp-note pj-add__help', id: 'pj-ask-help' }, 'Entrée pour valider. Une liste ou un tableau Notion ou Excel se colle ici directement.'));
+  }
+
+  /** Nom, client et date : modifiables depuis le crayon du titre. */
+  function infos(ctx) {
+    const d = dialog('pj-sheet', 'Infos du projet'), on = () => { ctx.changed(); ctx.title(); };
+    fill(d, h('div', { class: 'pj-sheet__in' }, h('header', { class: 'pj-sheet__head' }, h('h2', { class: 'pj-sheet__title' }, 'Infos du projet'), closer(d)),
+      [{ key: 'nom', label: 'Nom du projet' }, { key: 'client', label: 'Client ou lieu' }, { key: 'echeance', label: 'Fin du projet', type: 'date' }].map(f => field(ctx.p, f, on))),
+      h('footer', { class: 'pj-sheet__foot' }, h('button', { type: 'button', class: 'btn btn--primary', onclick: () => d.close() }, 'Terminé')));
+    d.showModal();
+  }
+
   /** Descriptif d'un appareil du projet. */
   function sheet(ctx, row) {
     const x = find(row), d = dialog('pj-sheet', row.nom || 'Appareil');
@@ -388,11 +454,12 @@
   const short = (t, n = 110) => A.truncate(t, n);
 
   const VIEWS = {
-    besoin: ctx => [
-      block('Le projet', '', form(ctx.p, [{ key: 'brief', label: 'Brief du client, mot pour mot', long: true, rows: 6 }, { more: true, key: 'nom', label: 'Nom du projet' }, { more: true, key: 'client', label: 'Client ou lieu' }, { more: true, key: 'echeance', label: 'Fin du projet', type: 'date' }], () => { ctx.changed(); ctx.title(); })),
-      block('Exigences et réponses', '',
-        rows(ctx, 'besoins', { add: 'Ajouter une exigence', empty: 'Aucune exigence pour l\'instant.', paste: 'Exigence, Solution', title: r => r.exigence, sub: r => short(r.solution || 'Sans réponse'), meta: r => r.etat ? E.ETAT[r.etat] : '',
-          fields: [{ key: 'exigence', label: 'Exigence', wide: true }, { key: 'solution', label: 'Solution proposée', long: true }, { more: true, key: 'etat', label: 'État', options: [['', 'OK'], ['confirmer', 'À confirmer'], ['ecart', 'Écart assumé']] }] }))],
+    besoin: ctx => {
+      const brief = grow('pj-brief__text', { id: 'pj-brief', rows: 4, placeholder: 'Collez ici la demande du client, mot pour mot.' }, ctx.p.brief, v => { ctx.p.brief = v; ctx.changed(); });
+      return [h('div', { class: 'pj-besoin' },
+        h('section', { class: 'pj-brief' }, h('div', { class: 'pj-panel__head' }, h('h2', { class: 'pj-panel__h' }, h('label', { for: 'pj-brief' }, 'Brief du client'))), brief.box),
+        needs(ctx))];
+    },
 
     choix: ctx => [block('Choix', '',
       rows(ctx, 'choix', { add: 'Ajouter un choix', empty: 'Aucun choix noté.', paste: 'Sujet, Retenu, Écarté, Pourquoi', title: r => r.sujet, sub: r => r.retenu ? 'Retenu : ' + r.retenu + (r.ecarte ? ' · écarté : ' + r.ecarte : '') : 'À trancher', meta: r => fmtDate(r.date),
@@ -528,12 +595,12 @@
     tab = ALIAS[tab] || tab;
     if (!VIEWS[tab] || (tab === 'suivi' && !E.options.suivi)) tab = 'besoin';
     const title = h('h1', { class: 'pj-title', tabindex: '-1' });
-    const badge = h('a', { href: href(p, 'controle') });
+    const badge = h('a', { href: href(p, 'controle') }), who = h('span', { class: 'pj-who' });
     const body = h('div');
     const crumbs = () => A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Projets', href: '#/projets' }, { label: p.nom || 'Sans nom' }]);
     const ctx = {
       p, onChange: null,
-      title() { title.textContent = p.nom || 'Sans nom'; crumbs(); },
+      title() { title.textContent = p.nom || 'Sans nom'; who.textContent = [p.client, p.echeance && 'fin le ' + fmtDate(p.echeance)].filter(Boolean).join(', '); crumbs(); },
       refresh() {
         const s = status(counts(p));
         badge.className = 'pj-state pj-state--' + s.cls; badge.textContent = s.text;
@@ -550,8 +617,9 @@
       redraw() { ctx.onChange = null; fill(body, VIEWS[tab](ctx)); }
     };
     if (tab === 'cablage') { E.autoCable(p, info, regCable); save(p, false); }
+    const edit = h('button', { type: 'button', class: 'pj-close pj-name__edit', 'aria-label': 'Modifier le nom, le client et la date', onclick: () => infos(ctx) }, glyph('', PENCIL));
     ctx.title(); ctx.refresh();
-    fill(root, h('header', { class: 'pj-head' }, title, badge),
+    fill(root, h('header', { class: 'pj-head' }, h('div', { class: 'pj-name' }, title, edit), h('p', { class: 'pj-meta' }, badge, who)),
       h('nav', { class: 'filters filters--text pp-tabs pj-tabs', 'aria-label': 'Rubriques du projet' }, TABS.map(([t, l]) => h('a', { class: 'ftext', href: href(p, t), 'aria-current': t === tab ? 'true' : null }, l))),
       body);
     ctx.redraw();

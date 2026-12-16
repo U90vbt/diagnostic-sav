@@ -323,7 +323,7 @@ Pied de page › **Thème : Sombre · Clair · Système**. Sombre reste le thèm
 
 ## Projets (du brief au dossier)
 
-Onglet **Projets** (`#/projets`) : le cœur du site. Un projet se remplit en quatre rubriques : Besoin, Matériel, Câblage et Dossier. Le contrôle s'ouvre depuis l'état affiché sous le nom du projet. Les champs secondaires sont repliés sous « Plus de détails ».
+Onglet **Projets** (`#/projets`) : le cœur du site. Un projet se remplit en quatre rubriques : Besoin, Matériel, Câblage et Dossier. Le contrôle s'ouvre depuis l'état affiché sous le nom du projet. Dans Besoin, le brief est à gauche et chaque exigence est une carte modifiable sur place ; le crayon à côté du nom ouvre le nom, le client et la date.
 
 - **Stockage** : uniquement dans le navigateur (localStorage `diagsav.projets.v1`). Aucun nom de client ni prix n'entre dans le dépôt. Sauvegarde et reprise par fichier `.json` (rubrique Dossier) : ne pas déposer ces fichiers dans le dépôt.
 - **Tableaux collés** : les tableaux de Notion, d'Excel ou en Markdown sont reconnus à leurs titres de colonnes.
