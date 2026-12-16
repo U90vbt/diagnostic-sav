@@ -331,6 +331,11 @@ if (PJ) {
   if (!Array.isArray(PJ.trames) || !PJ.trames.length) err(F, 'trames', 'au moins une trame attendue');
   else {
     uniqueIds(F, 'trames', PJ.trames);
+    (PJ.incompatibilites || []).forEach((r, i) => {
+      const p = `incompatibilites[${i}]`;
+      if (!Array.isArray(r.materiels) || r.materiels.length < 2 || !r.materiels.every(isStr)) err(F, p, '« materiels » : au moins deux noms attendus');
+      need(F, p, r, 'texte'); need(F, p, r, 'source'); need(F, p, r, 'url', v => /^https:\/\//.test(v), 'adresse https');
+    });
     PJ.trames.forEach((t, i) => {
       need(F, `trames[${i}]`, t, 'label');
       if (!Array.isArray(t.questions)) err(F, `trames[${i}]`, '« questions » : liste attendue');

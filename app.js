@@ -345,7 +345,6 @@
     const meta = data.meta || {};
     $('#data-version').textContent = 'v' + (meta.version || '?');
     if (meta.disclaimer) $('#footer-disclaimer').textContent = meta.disclaimer;
-    if (meta.title) document.title = 'Assistant AV — ' + meta.title;
 
     const warnings = validate(data);
     const warnEl = $('#data-warnings');
@@ -630,7 +629,7 @@
     if (!state.data) return;
     const route = parseHash();
 
-    setActiveTab({ hub: 'home', home: 'diag', diag: 'diag', reco: 'reco', news: 'news' }[route.view] || (route.page === 'projets' ? 'projets' : null));
+    setActiveTab({ hub: 'home', home: 'diag', diag: 'diag', reco: 'projets', news: 'news', products: 'produits' }[route.view] || (route.page === 'projets' ? 'projets' : null));
     if (route.view === 'hub') {
       trackNav();
       renderHub();
@@ -976,7 +975,7 @@
     renderCrumbs([{ label: 'Accueil' }]);
     renderQuickLinks();
     state.lastRenderedHash = null;
-    loadProjets().then(P => { const list = P.recent(3); $('#hub-projects').hidden = !list.length; $('#hub-projects-list').replaceChildren(...list); }).catch(err => console.error('[DIAG·SAV] projets :', err));
+    loadProjets().then(P => P.recent(3)).then(list => { $('#hub-projects').hidden = !list.length; $('#hub-projects-list').replaceChildren(...list); }).catch(err => console.error('[DIAG·SAV] projets :', err));
     if (state.focusSearch) { state.focusSearch = false; $('#gsearch-input').focus(); $('#gsearch-input').select(); }
     const q = $('#gsearch-input').value;
     if (q.trim()) runGlobalSearch(q);
@@ -2156,8 +2155,9 @@
     }
     return out;
   }
+  let recoProjet = '';   // projet auquel la recommandation est destinée (paramètre « projet » de l'adresse)
   function recoHash(answers, extra = {}) {
-    const all = Object.assign({}, answers, extra);
+    const all = Object.assign(recoProjet ? { projet: recoProjet } : {}, answers, extra);
     const qs = Object.entries(all).filter(([, v]) => v !== undefined && v !== null && v !== '')
       .map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
     return '#/recommander' + (qs ? '?' + qs : '');
@@ -2305,7 +2305,7 @@
     try {
       if (!RE()) await loadScript('reco-engine.js', 'DIAGSAV_RECO');
       data = await loadJson('data/reco.json');
-    } catch (err) { renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Recommander' }]); return loadError(box, 'Le fichier des recommandations (data/reco.json)', err); }
+    } catch (err) { renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Trouver le matériel' }]); return loadError(box, 'Le fichier des recommandations (data/reco.json)', err); }
     if (state.preview && state.previewReco) data = state.previewReco;
     try { outils = await loadJson('data/outils.json'); } catch (err) { console.warn('[DIAG·SAV] outils.json indisponible : contrôles PoE et longueurs ignorés', err); }
     let connectique = null;
@@ -2320,11 +2320,15 @@
     }
     const E = RE();
     if (!(data.questions || []).length) {
-      renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Recommander' }]);
+      renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Trouver le matériel' }]);
       box.replaceChildren(h('div', { class: 'empty' }, 'Aucune recommandation n\'est encore configurée (data/reco.json).'));
       return;
     }
     const params = route.params || {};
+    let projets = null;
+    try { projets = await loadProjets(); } catch (err) { console.error('[DIAG·SAV] projets :', err); }
+    const lien = projets && params.projet ? projets.get(params.projet) : null;
+    recoProjet = lien ? lien.id : '';
     // réponses : seulement celles des questions visibles, dans l'ordre
     const raw = E.cleanAnswers(data, params);
     const answers = {};
@@ -2343,7 +2347,7 @@
     const canonical = recoHash(answers, editing ? { q: editing.id } : (current ? {} : { n: params.n && nivSel === params.n ? nivSel : undefined }));
     if (location.hash !== canonical) history.replaceState(null, '', canonical);
 
-    renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Recommander', href: '#/recommander' },
+    renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Projets', href: '#/projets' }, ...(lien ? [{ label: lien.nom, href: '#/projets/' + lien.id + '/materiel' }] : []), { label: 'Trouver le matériel', href: recoHash({}) },
       ...(current ? [{ label: current.label || 'Question' }] : [{ label: 'Configuration' }])]);
 
     const recap = answered.length ? h('ol', { class: 'reco-recap' }, answered.map(q => h('li', null,
@@ -2352,19 +2356,19 @@
 
     let stage;
     if (current) stage = recoQuestion(data, current, answers, visible, !!editing);
-    else stage = recoResult(data, answers, { outils, cat, connectique, niveaux, nivSel });
+    else stage = recoResult(data, answers, { outils, cat, connectique, niveaux, nivSel, projets, lien });
 
     box.replaceChildren(...[
       h('div', { class: 'phead' },
-        h('p', { class: 'eyebrow' }, 'Avant-vente'),
-        h('h1', { class: 'phead__title' }, (data.meta && data.meta.title) || 'Recommander')),
+        h('p', { class: 'eyebrow' }, lien ? lien.nom : 'Projets'),
+        h('h1', { class: 'phead__title' }, 'Trouver le matériel')),
       state.recoIssues.length ? h('p', { class: 'reco-warn' }, '⚠ ' + state.recoIssues.length + ' anomalie(s) dans data/reco.json (détail dans la console).') : null,
       h('div', { class: current ? 'reco' : 'reco reco--result' },
         h('div', { class: 'reco__main' }, stage,
           h('div', { class: 'diag__controls' },
             answered.length && !editing ? h('a', { class: 'btn btn--ghost', href: recoHash(Object.fromEntries(Object.entries(answers).slice(0, -1))) }, '← Étape précédente') : null,
             editing ? h('a', { class: 'btn btn--ghost', href: recoHash(answers) }, '← Annuler la modification') : null,
-            answered.length ? h('a', { class: 'btn btn--ghost', href: '#/recommander' }, '↺ Recommencer') : null)),
+            answered.length ? h('a', { class: 'btn btn--ghost', href: recoHash({}) }, '↺ Recommencer') : null)),
         recap ? h('aside', { class: 'reco__aside' }, h('h2', { class: 'reco-aside__title' }, 'Vos réponses'), recap) : null)
     ].filter(Boolean));
     const heading = box.querySelector('[data-focus]');
@@ -2416,7 +2420,7 @@
 
   const ALERT_UI = { erreur: ['high', '!', 'Bloquant'], alerte: ['moderate', '!', 'À vérifier'], info: ['low', 'i', 'Info'], ok: ['ok', '✓', 'OK'] };
 
-  function recoResult(data, answers, { outils, cat, connectique, niveaux, nivSel }) {
+  function recoResult(data, answers, { outils, cat, connectique, niveaux, nivSel, projets, lien }) {
     const E = RE();
     const ctx = { products: state.products, catalogue: cat, outils, connectique, swaps: recoSwaps };
     const configs = niveaux.map(n => ({ n, r: E.compute(data, answers, n.id, ctx) }));
@@ -2525,10 +2529,10 @@
         tabs, grid, syn,
         h('div', { class: 'result__footer' },
           swapped ? h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => { for (const k of Object.keys(recoSwaps)) delete recoSwaps[k]; rerender(); } }, 'Annuler les remplacements (' + swapped + ')') : null,
-          h('button', { type: 'button', class: 'btn btn--primary', onclick: () => loadProjets().then(P => P.fromReco(recoDossier(data, answers, sel))).catch(err => toast('Création impossible : ' + err.message)) }, 'Créer un projet'),
+          h('button', { type: 'button', class: 'btn btn--primary', disabled: !projets, onclick: () => projets.fromReco(recoDossier(data, answers, sel), recoHash(answers, { n: sel.n.id }), lien) }, lien ? 'Ajouter au projet' : 'Créer un projet avec ce matériel'),
           h('button', { type: 'button', class: 'btn', onclick: () => recoExport('pdf', data, answers, sel) }, 'Dossier PDF · ' + sel.n.label),
           h('button', { type: 'button', class: 'btn', onclick: () => recoExport('xlsx', data, answers, sel) }, 'Dossier tableur (.xlsx)'),
-          h('a', { class: 'btn btn--ghost', href: '#/recommander' }, 'Nouvelle recommandation'))));
+          lien ? h('a', { class: 'btn btn--ghost', href: '#/projets/' + lien.id + '/materiel' }, 'Revenir au projet') : h('a', { class: 'btn btn--ghost', href: '#/recommander' }, 'Recommencer'))));
   }
 
   /** Synoptique + tableau des liaisons du niveau choisi. */
@@ -3094,7 +3098,7 @@
   /* index.html et app.js doivent être de la même version. Juste après une publication,
      le cache de GitHub Pages peut servir un mélange des deux pendant quelques minutes :
      on recharge une fois, puis on prévient au lieu de planter. */
-  const APP_VERSION = '1.25.0';
+  const APP_VERSION = '1.26.0';
   const pageVersion = (document.querySelector('meta[name="diagsav-version"]') || {}).content;
   if (pageVersion !== APP_VERSION) {
     let retried = false;

@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "1.0.0",
-    "updated": "2026-12-07",
+    "updated": "2026-12-16",
     "source": "focus-ete-2025",
     "note": "Caractéristiques reformulées depuis le catalogue (aucun texte commercial, aucun prix). L'identité des produits (marque, modèle, page, famille) est dans decisions.json."
   },
@@ -3182,6 +3182,123 @@
       "facts": [
         "Kit de montage par suspension Gripple avec cache",
         "Pour MXA920 rond (noir, alu ou blanc selon la référence)"
+      ]
+    },
+    "q-sys-core-8-flex": {
+      "facts": [
+        "64 x 64 canaux audio réseau ; 8 canaux Flex analogiques configurables en entrée ou en sortie",
+        "Dante logiciel : 8 x 8 canaux inclus, jusqu'à 32 x 32 sous licence",
+        "USB audio 8 x 8 et pont AV vers le PC ; 8 traitements d'annulation d'écho",
+        "8 entrées et 8 sorties GPIO, 2 ports RS-232",
+        "32 périphériques Q-SYS au maximum : caméras, NV et écrans tactiles comptent",
+        "Demi-rack 1U, alimentation secteur intégrée"
+      ]
+    },
+    "q-sys-nv-32-h": {
+      "facts": [
+        "3 entrées et 2 sorties HDMI, HDCP 1.4 et 2.2",
+        "Jusqu'en 4K60 4:4:4 avec le codec Q-SYS Shift",
+        "PoE++ type 4, classe 8, ou alimentation 48 V",
+        "Audio 3,5 mm : 2 canaux en entrée, 2 en sortie ; routage USB HID",
+        "Peut aussi fonctionner en mode Core, comme processeur"
+      ]
+    },
+    "q-sys-nv-21-hu": {
+      "facts": [
+        "1 entrée HDMI, 1 entrée USB-C, 1 sortie HDMI",
+        "Encodeur ou décodeur, au choix dans le logiciel",
+        "PoE++ type 3, classe 5 : 45 W côté switch, 40 W à l'appareil",
+        "Alimenté en PoE, il ne recharge pas les appareils branchés en USB-C : il faut une alimentation externe",
+        "Pont AV vers un PC par USB-C ; port réseau 1 et 2,5 Gbit/s"
+      ]
+    },
+    "q-sys-nc-20x60": {
+      "facts": [
+        "Zoom optique 20x, champ horizontal de 60°",
+        "Capteur 4K, flux réseau réglable jusqu'en 1080p",
+        "Alimentation PoE ; la page consultée n'indique pas la classe de ce modèle, à relever sur la fiche technique",
+        "Cadrage automatique des visages ; support mural fourni"
+      ]
+    },
+    "q-sys-spa-qf-60x4": {
+      "facts": [
+        "4 canaux de 60 W, ou 120 W par paire en mode ponté",
+        "Lignes 70 V et 100 V possibles : 120 W",
+        "2 canaux Flex : entrée micro ou ligne avec alimentation 48 V, ou sortie ligne",
+        "Refroidi sans ventilateur, alimentation secteur",
+        "Nécessite un processeur Q-SYS Core"
+      ]
+    },
+    "q-sys-tsc-70-g3": {
+      "facts": [
+        "Écran capacitif 7 pouces, 1280 x 800 pixels, 10 points de contact",
+        "PoE classe 3",
+        "Capteurs de luminosité et de proximité",
+        "Montage mural ; support de table en accessoire"
+      ]
+    },
+    "q-sys-tsc-101-g3": {
+      "facts": [
+        "Écran capacitif 10 pouces, 1920 x 1200 pixels, 10 points de contact",
+        "PoE+ classe 4",
+        "Capteurs de luminosité et de proximité",
+        "Montage mural ; support de table en accessoire"
+      ]
+    },
+    "audinate-avio-a-2out-eb": {
+      "facts": [
+        "2 sorties ligne sur bornier Euroblock 6 points, pas de 3,5 mm",
+        "PoE 802.3af classe 1, moins de 2 W : un switch ou un injecteur PoE est obligatoire",
+        "Support de fixation fourni"
+      ]
+    },
+    "enttec-ode-mk3": {
+      "facts": [
+        "2 univers DMX bidirectionnels, soit 1024 canaux, sur XLR 5 broches femelles",
+        "Protocoles Art-Net, sACN et ESP ; RDM pris en charge",
+        "PoE 802.3af, ou alimentation 12 à 24 V continu",
+        "Réseau 10/100 Mbit/s"
+      ]
+    },
+    "figure53-qlab-5": {
+      "facts": [
+        "Licences Audio, Video et Lighting séparées ou groupées ; achat unique ou location à la journée",
+        "La plupart des licences s'installent sur 2 Mac à la fois",
+        "Sans licence Lighting, la lumière est limitée à 16 adresses DMX",
+        "Entrée NDI dans une Camera cue et sortie NDI d'un Stage",
+        "Fonctionne sans Internet une fois la licence installée"
+      ]
+    },
+    "logitech-tap-cat5e": {
+      "facts": [
+        "Compatible Microsoft Teams Rooms sous Windows",
+        "Liaison USB vers le PC de la salle par le kit Cat5e, sans passer par le réseau",
+        "Alimentation par le kit Cat5e, adaptateur fourni"
+      ]
+    },
+    "logitech-tap-ip": {
+      "facts": [
+        "Compatible Teams Rooms sous Android et Zoom Rooms",
+        "Non compatible avec Teams Rooms sous Windows : Logitech renvoie vers la Tap avec kit Cat5e",
+        "Écran 10,1 pouces, un seul câble réseau",
+        "PoE 802.3af classe 3"
+      ]
+    },
+    "logitech-tap-scheduler": {
+      "facts": [
+        "Écran tactile 10,1 pouces, 1280 x 800 pixels",
+        "PoE 802.3af classe 3",
+        "Utilisable comme panneau Microsoft Teams ou Zoom Rooms",
+        "Supports fournis pour verre, cloison et montant"
+      ]
+    },
+    "logitech-rally-camera": {
+      "facts": [
+        "4K, jusqu'à 60 images par seconde",
+        "Zoom 15x : 5x optique et 3x numérique",
+        "Champ de 82,1° horizontal, 90° en diagonale",
+        "Sortie USB-C uniquement, câble USB 3.0 de 2,2 m",
+        "Alimentation secteur séparée"
       ]
     }
   }

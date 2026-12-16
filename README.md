@@ -328,15 +328,18 @@ Onglet **Projets** (`#/projets`) : le cœur du site. Un projet se remplit en sep
 - **Stockage** : uniquement dans le navigateur (localStorage `diagsav.projets.v1`). Aucun nom de client ni prix n'entre dans le dépôt. Sauvegarde et reprise par fichier `.json` (rubrique Dossier) : ne pas déposer ces fichiers dans le dépôt.
 - **Tableaux collés** : les tableaux de Notion, d'Excel ou en Markdown sont reconnus à leurs titres de colonnes.
 - **Contrôle** (`projets-engine.js`, fonction `check`) : exigences sans réponse, produits écartés encore présents, total annoncé, prix absents, matériel câblé mais non listé, matériel non relié, ports en double, nombre de ports, budget PoE, points en retard, risques forts sans plan B.
+- **Incompatibilités** : `data/projets.json › incompatibilites` liste les couples de matériels à signaler, chacun avec sa source constructeur.
 - **PoE** : une norme saisie compte pour son maximum (PoE 15,4 W, PoE+ 30 W, PoE++ 60 W, type 4 90 W) ; saisir des watts pour une valeur exacte.
 - **Exports** : PDF client (sans prix, risques ni produits écartés), PDF complet, `.xlsx`, Markdown pour Notion.
 - **Trames** : `data/projets.json` contient les questions à poser au démarrage, jamais des exigences ajoutées au brief.
 
 `node tools/test-projets.mjs` teste le contrôle et la lecture des tableaux.
 
-## Recommander (avant-vente)
+## Trouver le matériel (ancien onglet Recommander)
 
-L'onglet **Recommander** (`#/recommander`) pose des questions **chiffrées** (type d'événement, jauge, dimensions de la salle, nombre de micros HF, distance régie, réseau…) puis compose la configuration :
+Depuis la version 1.26, ce parcours est une étape d'un projet : rubrique **Matériel › Trouver le matériel**. Le résultat est versé dans le projet (matériel, liaisons, points à vérifier, choix du niveau). Relancé, il remplace ses propres lignes, et garde celles saisies à la main ainsi que les prix. L'adresse porte le projet : `#/recommander?projet=<id>&type=…`. Sans projet, il en crée un.
+
+Le parcours (`#/recommander`) pose des questions **chiffrées** (type d'événement, jauge, dimensions de la salle, nombre de micros HF, distance régie, réseau…) puis compose la configuration :
 
 1. **Dimensionnement calculé** : surface, hauteur et diagonale d'image, nombre d'enceintes, de micros de plafond, de distributeurs d'antennes. Chaque calcul affiche sa source ; les repères non issus d'une notice sont marqués **À valider**.
 2. **Composition par blocs** : micros, traitement, sonorisation, affichage, visio, captation, réseau… Dans chaque bloc, une règle (condition + niveaux) choisit les produits et leurs quantités (nombre ou formule).

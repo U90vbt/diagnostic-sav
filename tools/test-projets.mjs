@@ -51,6 +51,17 @@ t = E.parseTable('ports', 'Matériel\tPort ID\tDébit\tPoE\tRelié à\tPort ID\n
 ok('ports, colonne « Relié à »', t.rows[0].port === 'P1' && t.rows[0].materiel === 'Mac', t);
 t = E.parseTable('ports', 'Port\tÉquipement\nP1\tÉcran 98"');
 ok('guillemet de taille conservé', t.rows[0].materiel === 'Écran 98"', t);
+const regle = [{ materiels: ['Tap IP', 'Teams Rooms Windows'], texte: 'Incompatible.', source: 'S' }];
+const compat = noms => E.check(E.create({ materiel: noms.map(nom => ({ nom })) }), '2026-01-15', regle).some(x => /Incompatible/.test(x.texte));
+ok('incompatibilité trouvée', compat(['Logitech Tap IP 10"', 'PC Teams Rooms Windows']));
+ok('pas de faux positif', !compat(['Logitech Tap (kit Cat5e)', 'PC Teams Rooms Windows']) && !compat(['Logitech Tap IP']));
+const dos = (q, extra = []) => ({ niveau: 'Confort', besoin: [['Type ?', 'Réunion']], points: [['À vérifier', 'Métrer', '']], liaisons: [{ de: 'M A', vers: 'M B', type: 'HDMI', longueur: 5 }], nomenclature: [{ bloc: 'Visio', marque: 'M', modele: 'A', qte: q }, { bloc: 'Son', marque: 'M', modele: 'B', qte: 1 }, ...extra] });
+let a1 = E.applyReco(E.create({ nom: 'N', brief: 'mot pour mot', materiel: [{ nom: 'M B', qte: '3', prix: '50' }, { nom: 'Perso' }] }), dos(1), '#/recommander?type=reunion', '2026-01-15');
+ok('reco : lignes manuelles gardées, pas de doublon', a1.ajoutes === 1 && a1.gardes.join() === 'M B' && a1.projet.materiel.length === 3 && a1.projet.materiel[0].qte === '3' && a1.projet.brief === 'mot pour mot', a1);
+a1.projet.materiel[2].prix = '99'; a1.projet.reserves[0].etat = 'clos';
+let a2 = E.applyReco(a1.projet, dos(2), '#/recommander?type=conf', '2026-01-16').projet;
+ok('reco relancée : quantité à jour, prix gardé, rien en double', a2.materiel.length === 3 && a2.materiel[2].qte === '2' && a2.materiel[2].prix === '99' && a2.liaisons.length === 1 && a2.choix.length === 1 && a2.reserves.length === 1 && a2.reco.endsWith('conf'), a2);
+ok('adresse de reprise filtrée', E.create({ reco: 'javascript:alert(1)' }).reco === '');
 let threw = false; try { E.clean({ a: 1 }); } catch { threw = true; } ok('fichier étranger refusé', threw);
 ok('import nettoyé', E.clean({ nom: 'X', id: '<b>', besoins: 'x', materiel: [null, { nom: { a: 1 }, qte: 2 }] }).materiel[0].qte === '2');
 ok('Markdown', /\| A\\\|B \|/.test(E.markdown(E.create({ nom: 'N', besoins: [{ exigence: 'A|B', solution: 's' }] }))));

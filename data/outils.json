@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "1.0.0",
-    "updated": "2026-11-23",
+    "updated": "2026-12-16",
     "note": "Valeurs de référence des calculateurs. Les puissances PoE sont celles réservées par le switch selon la norme (pire cas), pas la consommation réelle."
   },
   "poe": {
@@ -154,6 +154,38 @@
       },
       {
         "product": "yealink-ct200",
+        "norme": "poe"
+      },
+      {
+        "product": "q-sys-nv-32-h",
+        "norme": "poe++4"
+      },
+      {
+        "product": "q-sys-nv-21-hu",
+        "norme": "poe++3"
+      },
+      {
+        "product": "q-sys-tsc-70-g3",
+        "norme": "poe"
+      },
+      {
+        "product": "q-sys-tsc-101-g3",
+        "norme": "poe+"
+      },
+      {
+        "product": "audinate-avio-a-2out-eb",
+        "norme": "poe"
+      },
+      {
+        "product": "enttec-ode-mk3",
+        "norme": "poe"
+      },
+      {
+        "product": "logitech-tap-ip",
+        "norme": "poe"
+      },
+      {
+        "product": "logitech-tap-scheduler",
         "norme": "poe"
       }
     ],

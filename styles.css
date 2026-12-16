@@ -1332,3 +1332,6 @@ body.has-tour .toast { bottom: 200px; }
   .pj-row__body { padding-left: 0; }
   .pj-checks li { flex-direction: column; align-items: flex-start; }
 }
+.pj-find { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; margin: 24px 0 0; padding: 18px clamp(16px, 3vw, 24px); border-radius: var(--r-lg); background: var(--surface); }
+.pj-find > div { flex: 1 1 280px; min-width: 0; }
+.pj-find strong { font-weight: 500; }

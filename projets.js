@@ -13,6 +13,7 @@
   const fill = (el, ...kids) => el.replaceChildren(...kids.flat(Infinity).filter(k => k != null && k !== false));
   const today = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
   const fmtDate = iso => /^\d{4}-\d{2}-\d{2}/.test(iso || '') ? iso.slice(0, 10).split('-').reverse().join('/') : '';
+  let regles = [];   // incompatibilités connues (data/projets.json)
   const plural = (n, one, many) => n + ' ' + (n > 1 ? many : one);
 
   /* ---------- stockage ---------- */
@@ -33,7 +34,7 @@
 
   /* ---------- contrôle ---------- */
   function counts(p) {
-    const list = E.check(p, today());
+    const list = E.check(p, today(), regles);
     return { list, e: list.filter(x => x.niveau === 'erreur').length, a: list.filter(x => x.niveau === 'alerte').length };
   }
   function status(c) {
@@ -176,15 +177,19 @@
     choix: ctx => [block('Choix et versions écartées', 'Ce qui est retenu, ce qui ne l\'est pas, et pourquoi. Un produit écarté qui traîne encore dans le dossier est signalé au contrôle.',
       rows(ctx, 'choix', { add: 'Ajouter un choix', empty: 'Aucun choix noté.', paste: 'Sujet, Retenu, Écarté, Pourquoi', title: r => r.sujet, sub: r => r.retenu ? 'Retenu : ' + r.retenu + (r.ecarte ? ' · écarté : ' + r.ecarte : '') : 'À trancher', meta: r => fmtDate(r.date),
         fields: [{ key: 'sujet', label: 'Sujet', wide: true }, { key: 'retenu', label: 'Retenu' }, { key: 'ecarte', label: 'Écarté', help: 'Séparez les produits par des virgules.' }, { key: 'pourquoi', label: 'Pourquoi', long: true }, { key: 'date', label: 'Date de la décision', type: 'date' }] })),
-      h('p', { class: 'pp-actions' }, h('a', { class: 'btn btn--ghost', href: '#/comparer' }, 'Comparer deux produits'), h('a', { class: 'btn btn--ghost', href: '#/recommander' }, 'Partir d\'une recommandation'))],
+      h('p', { class: 'pp-actions' }, h('a', { class: 'btn btn--ghost', href: '#/comparer' }, 'Comparer deux produits'))],
 
     materiel: ctx => {
       const sum = h('p', { class: 'pj-total', 'aria-live': 'polite' });
       ctx.onChange = () => { sum.textContent = 'Total HT : ' + E.euro(E.total(ctx.p)); };
       ctx.onChange();
-      return [block('Liste du matériel', 'Notez aussi ce que fournissent le client et les prestataires : le contrôle s\'en sert pour vérifier le câblage.',
+      const seen = ctx.p.reco || ctx.p.materiel.some(r => r.origine === 'reco');
+      return [h('section', { class: 'pj-find' }, h('div', null, h('strong', null, seen ? 'Matériel proposé selon vos réponses' : 'Pas encore de matériel en tête ?'),
+        h('p', { class: 'pp-note' }, seen ? 'Changez une réponse ou un niveau : vos lignes et vos prix sont gardés.' : 'Quelques questions sur la salle ou l\'événement, et la liste se remplit avec ses liaisons.')),
+        h('a', { class: 'btn' + (ctx.p.materiel.length ? '' : ' btn--primary'), href: recoLink(ctx.p) }, seen ? 'Revoir la proposition' : 'Trouver le matériel')),
+      block('Liste du matériel', 'Notez aussi ce que fournissent le client et les prestataires : le contrôle s\'en sert pour vérifier le câblage.',
         rows(ctx, 'materiel', { add: 'Ajouter un matériel', empty: 'Aucun matériel pour l\'instant.', paste: 'Lot ou Catégorie, Matériel, Qté, Prix, Remarque. La ligne Total est lue aussi.', title: r => r.nom,
-          sub: r => [r.lot, r.fourni && r.fourni !== 'nous' ? 'fourni par : ' + E.FOURNI[r.fourni] : '', r.etat ? 'à confirmer' : ''].filter(Boolean).join(' · '),
+          sub: r => [r.lot, r.fourni && r.fourni !== 'nous' ? 'fourni par : ' + E.FOURNI[r.fourni] : '', r.etat ? 'à confirmer' : '', r.origine === 'reco' ? 'proposé' : ''].filter(Boolean).join(' · '),
           meta: r => { const l = E.linePrice(ctx.p, r); return E.qty(r) + ' ×' + (l == null ? '' : '  ' + E.euro(l)); },
           fields: [{ key: 'nom', label: 'Matériel', list: 'pj-products', wide: true }, { key: 'lot', label: 'Lot' }, { key: 'qte', label: 'Quantité', num: true }, { key: 'prix', label: 'Prix HT', num: true },
             { key: 'reperes', label: 'Repères sur le plan', help: 'Un nom par exemplaire, séparés par des virgules.' },
@@ -322,25 +327,36 @@
       h('nav', { class: 'filters filters--text pp-tabs pj-tabs', 'aria-label': 'Rubriques du projet' }, TABS.map(([t, l]) => h('a', { class: 'ftext', href: href(p, t), 'aria-current': t === tab ? 'true' : null }, l))),
       body, lists);
     ctx.redraw();
+    window.scrollTo(0, 0);
   }
 
-  /** Crée un projet à partir d'une recommandation (dossier construit par app.js). */
-  function fromReco(d) {
-    const p = E.create({
-      nom: d.titre + ' ' + d.niveau, brief: d.besoin.map(([q, a]) => q + ' ' + a).join('\n'),
-      materiel: d.nomenclature.map(n => ({ lot: n.bloc, nom: [n.marque, n.modele].filter(Boolean).join(' '), qte: n.qte || 1, etat: n.statut ? 'confirmer' : '', remarque: [n.pourquoi, n.inclus, n.source].filter(Boolean).join(' · ') })),
-      liaisons: d.liaisons.map(l => ({ de: l.de, portDe: l.portDe, vers: l.vers, portVers: l.portVers, cable: l.type, note: [l.longueur == null ? '' : l.longueur + ' m', l.note].filter(Boolean).join(' · ') })),
-      reserves: d.points.filter(x => x[0] === 'Bloquant' || x[0] === 'À vérifier').map(x => ({ texte: x[1], avec: 'Interne' }))
-    });
-    if (save(p)) { toast('Projet créé'); navigate(href(p, 'besoin')); }
+  /** Lien vers les questions, rattachées au projet ; reprend les réponses déjà données. */
+  function recoLink(p) {
+    const qs = (p.reco.split('?')[1] || '').split('&').filter(x => x && !x.startsWith('projet='));
+    return '#/recommander?' + ['projet=' + p.id, ...qs].join('&');
+  }
+  /** Verse une recommandation (dossier construit par app.js) dans le projet, ou dans un nouveau. */
+  function fromReco(d, hash, lien) {
+    const base = lien ? all().find(x => x.id === lien.id) : E.create({ nom: 'Nouveau projet' });
+    if (!base) { toast('Ce projet n\'est plus sur cet appareil'); return; }
+    if (base.materiel.some(r => r.origine === 'reco') && !window.confirm('Remplacer le matériel et les liaisons proposés la dernière fois ? Vos lignes saisies à la main et vos prix sont gardés.')) return;
+    const r = E.applyReco(base, d, hash, today());
+    if (!save(r.projet)) return;
+    toast(plural(r.ajoutes, 'matériel proposé', 'matériels proposés') + (r.gardes.length ? ', ' + plural(r.gardes.length, 'déjà présent', 'déjà présents') : ''));
+    navigate(href(r.projet, lien ? 'materiel' : 'besoin'));
   }
 
+  async function loadRules() {
+    try { regles = (await A.loadJson('data/projets.json')).incompatibilites || []; } catch (err) { console.error('[Assistant AV]', err); }
+  }
   async function render(route, root) {
+    await loadRules();
     const [id, tab] = route.sub || [];
     if (id) pageProject(root, id, tab); else await pageList(root);
   }
   /** Derniers projets, pour l'accueil. */
-  const recent = n => all().sort((a, b) => b.maj.localeCompare(a.maj)).slice(0, n).map(card);
+  const recent = async n => { await loadRules(); return all().sort((a, b) => b.maj.localeCompare(a.maj)).slice(0, n).map(card); };
+  const get = id => all().find(x => x.id === id) || null;
 
-  window.DIAGSAV_PROJETS = { render, recent, fromReco };
+  window.DIAGSAV_PROJETS = { render, recent, get, fromReco };
 })();

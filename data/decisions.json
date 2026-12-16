@@ -2,7 +2,7 @@
   "meta": {
     "title": "Diagnostic SAV niveau 1",
     "version": "1.7.0",
-    "updated": "2026-11-22",
+    "updated": "2026-12-16",
     "maintainer": "Équipe SAV",
     "disclaimer": "Diagnostic de premier niveau. Toute intervention à l'intérieur d'un équipement sous tension est réservée au personnel habilité.",
     "schemaVersion": 4
@@ -4423,6 +4423,41 @@
       "publisher": "Yealink",
       "web": true,
       "note": "Pages web sans numéro de page : chaque produit renvoie à sa fiche (champ url). Contenu marqué à valider."
+    },
+    "qsys-web": {
+      "title": "Fiches produits Q-SYS",
+      "edition": "Site constructeur, consulté le 16/12/2026",
+      "publisher": "Q-SYS",
+      "web": true,
+      "note": "Pages web sans numéro de page : chaque produit renvoie à sa fiche (champ url). Contenu marqué à valider."
+    },
+    "audinate-web": {
+      "title": "Fiches produits Audinate",
+      "edition": "Site constructeur, consulté le 16/12/2026",
+      "publisher": "Audinate",
+      "web": true,
+      "note": "Pages web sans numéro de page : chaque produit renvoie à sa fiche (champ url). Contenu marqué à valider."
+    },
+    "enttec-web": {
+      "title": "Fiches produits ENTTEC",
+      "edition": "Site constructeur, consulté le 16/12/2026",
+      "publisher": "ENTTEC",
+      "web": true,
+      "note": "Pages web sans numéro de page : chaque produit renvoie à sa fiche (champ url). Contenu marqué à valider."
+    },
+    "logitech-web": {
+      "title": "Fiches produits Logitech",
+      "edition": "Site constructeur, consulté le 16/12/2026",
+      "publisher": "Logitech",
+      "web": true,
+      "note": "Pages web sans numéro de page : chaque produit renvoie à sa fiche (champ url). Contenu marqué à valider."
+    },
+    "figure53-web": {
+      "title": "Documentation QLab 5",
+      "edition": "Site constructeur, consulté le 16/12/2026",
+      "publisher": "Figure 53",
+      "web": true,
+      "note": "Pages web sans numéro de page : chaque produit renvoie à sa fiche (champ url). Contenu marqué à valider."
     }
   },
   "families": {
@@ -4673,6 +4708,41 @@
       "symptoms": [
         "peripherique-non-detecte",
         "pas-alimentation"
+      ]
+    },
+    "pilotage-salle": {
+      "label": "Consoles et écrans de contrôle",
+      "group": "Visio et collaboration",
+      "symptoms": [
+        "tactile",
+        "pas-reseau",
+        "pas-alimentation"
+      ]
+    },
+    "interface-audio-reseau": {
+      "label": "Interfaces audio réseau",
+      "group": "Audio",
+      "symptoms": [
+        "pas-de-son",
+        "pas-reseau",
+        "latence-reseau"
+      ]
+    },
+    "interface-lumiere": {
+      "label": "Interfaces lumière (DMX, Art-Net)",
+      "group": "Vidéo et captation",
+      "symptoms": [
+        "pas-reseau",
+        "pas-alimentation"
+      ]
+    },
+    "logiciel-regie": {
+      "label": "Logiciels de régie",
+      "group": "Vidéo et captation",
+      "symptoms": [
+        "regie-video",
+        "pas-de-son",
+        "ecran-noir"
       ]
     }
   },
@@ -7129,6 +7199,132 @@
       "family": "micro-conference",
       "source": "guide-audio-2025",
       "page": 179,
+      "status": "draft"
+    },
+    "q-sys-core-8-flex": {
+      "brand": "Q-SYS",
+      "model": "Core 8 Flex",
+      "type": "Processeur audio, vidéo et contrôle",
+      "family": "dsp",
+      "source": "qsys-web",
+      "url": "https://help.qsys.com/q-sys_9.4/content/Hardware/Processing/Core_8_Flex.htm",
+      "status": "draft"
+    },
+    "q-sys-nv-32-h": {
+      "brand": "Q-SYS",
+      "model": "NV-32-H",
+      "type": "Encodeur et décodeur vidéo réseau",
+      "family": "av-ip",
+      "source": "qsys-web",
+      "url": "https://www.qsys.com/products/q-sys/video/nv-series/",
+      "status": "draft"
+    },
+    "q-sys-nv-21-hu": {
+      "brand": "Q-SYS",
+      "model": "NV-21-HU",
+      "type": "Encodeur ou décodeur vidéo réseau",
+      "family": "av-ip",
+      "source": "qsys-web",
+      "url": "https://www.qsys.com/products/q-sys/video/nv-series/nv-21-hu/",
+      "status": "draft"
+    },
+    "q-sys-nc-20x60": {
+      "brand": "Q-SYS",
+      "model": "NC-20x60",
+      "type": "Caméra PTZ réseau",
+      "family": "camera-ptz",
+      "source": "qsys-web",
+      "url": "https://www.qsys.com/products/q-sys/video/nc-series/nc-series-ptz-conference-cameras/",
+      "status": "draft"
+    },
+    "q-sys-spa-qf-60x4": {
+      "brand": "Q-SYS",
+      "model": "SPA-Qf 60x4",
+      "type": "Amplificateur réseau 4 canaux",
+      "family": "ampli",
+      "source": "qsys-web",
+      "url": "https://www.qsys.com/products/power-amplifiers/installed/network/spa-q-series/spa-q-60x4/",
+      "status": "draft"
+    },
+    "q-sys-tsc-70-g3": {
+      "brand": "Q-SYS",
+      "model": "TSC-70-G3",
+      "type": "Écran tactile de contrôle 7 pouces",
+      "family": "pilotage-salle",
+      "source": "qsys-web",
+      "url": "https://in.qsys.com/products-solutions/q-sys/control-io-controllers/q-sys-touch-screen-controllers/",
+      "status": "draft"
+    },
+    "q-sys-tsc-101-g3": {
+      "brand": "Q-SYS",
+      "model": "TSC-101-G3",
+      "type": "Écran tactile de contrôle 10 pouces",
+      "family": "pilotage-salle",
+      "source": "qsys-web",
+      "url": "https://in.qsys.com/products-solutions/q-sys/control-io-controllers/q-sys-touch-screen-controllers/",
+      "status": "draft"
+    },
+    "audinate-avio-a-2out-eb": {
+      "brand": "Audinate",
+      "model": "Dante AVIO AVIO-A-2OUT-EB",
+      "type": "Adaptateur Dante vers 2 sorties analogiques",
+      "family": "interface-audio-reseau",
+      "source": "audinate-web",
+      "url": "https://www.getdante.com/docs/dante-avio-install-datasheet/",
+      "status": "draft"
+    },
+    "enttec-ode-mk3": {
+      "brand": "ENTTEC",
+      "model": "ODE Mk3",
+      "type": "Passerelle Ethernet vers DMX, 2 univers",
+      "family": "interface-lumiere",
+      "source": "enttec-web",
+      "url": "https://cdn.shopify.com/s/files/1/0270/1135/0598/files/70407_ODE_MK3_-_Datasheet.pdf",
+      "status": "draft"
+    },
+    "figure53-qlab-5": {
+      "brand": "Figure 53",
+      "model": "QLab 5",
+      "type": "Logiciel de régie son, vidéo et lumière pour Mac",
+      "family": "logiciel-regie",
+      "source": "figure53-web",
+      "url": "https://qlab.app/docs/v5/general/licenses/",
+      "status": "draft"
+    },
+    "logitech-tap-cat5e": {
+      "brand": "Logitech",
+      "model": "Tap (kit Cat5e)",
+      "type": "Console tactile de salle en USB",
+      "family": "pilotage-salle",
+      "source": "logitech-web",
+      "url": "https://www.logitech.com/en-us/products/video-conferencing/room-solutions/tap.939-001950.html",
+      "status": "draft"
+    },
+    "logitech-tap-ip": {
+      "brand": "Logitech",
+      "model": "Tap IP",
+      "type": "Console tactile de salle en réseau",
+      "family": "pilotage-salle",
+      "source": "logitech-web",
+      "url": "https://www.logitech.com/en-us/products/video-conferencing/room-solutions/tap-ip.952-000085.html",
+      "status": "draft"
+    },
+    "logitech-tap-scheduler": {
+      "brand": "Logitech",
+      "model": "Tap Scheduler",
+      "type": "Panneau de réservation de salle",
+      "family": "gestion-salle",
+      "source": "logitech-web",
+      "url": "https://hub.sync.logitech.com/tapscheduler/post/specifications---tap-scheduler-obZPS60iIOLeVtQ",
+      "status": "draft"
+    },
+    "logitech-rally-camera": {
+      "brand": "Logitech",
+      "model": "Rally Camera",
+      "type": "Caméra PTZ 4K USB",
+      "family": "camera-usb",
+      "source": "logitech-web",
+      "url": "https://hub.sync.logitech.com/rallycamera/post/rally-camera---specifications-5bwEnwtcOKXbq9r",
       "status": "draft"
     }
   }

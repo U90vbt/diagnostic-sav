@@ -12,20 +12,21 @@
   /* ---------------- Modèle ---------------- */
   const SCHEMA = {
     besoins:   ['exigence', 'solution', 'etat'],
-    choix:     ['sujet', 'retenu', 'ecarte', 'pourquoi', 'date'],
-    materiel:  ['lot', 'nom', 'reperes', 'qte', 'prix', 'fourni', 'cable', 'etat', 'remarque'],
+    choix:     ['sujet', 'retenu', 'ecarte', 'pourquoi', 'date', 'origine'],
+    materiel:  ['lot', 'nom', 'reperes', 'qte', 'prix', 'fourni', 'cable', 'etat', 'remarque', 'origine'],
     switchs:   ['nom', 'ports', 'budget'],
     ports:     ['sw', 'port', 'materiel', 'poe', 'usage', 'lieu'],
-    liaisons:  ['de', 'portDe', 'cable', 'vers', 'portVers', 'lot', 'note'],
+    liaisons:  ['de', 'portDe', 'cable', 'vers', 'portVers', 'lot', 'note', 'origine'],
     reserves:  ['texte', 'avec', 'echeance', 'etat'],
     risques:   ['risque', 'proba', 'impact', 'prevention', 'planb']
   };
-  const FIELDS = ['nom', 'client', 'echeance', 'brief', 'fonctionnement', 'prixMode', 'totalAnnonce'];
+  const FIELDS = ['nom', 'client', 'echeance', 'brief', 'fonctionnement', 'prixMode', 'totalAnnonce', 'reco'];
   const str = v => v == null ? '' : typeof v === 'object' ? '' : String(v);
 
   function create(values = {}) {
     const p = { v: 1, id: values.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6), maj: values.maj || '', sauve: values.sauve || '' };
     for (const f of FIELDS) p[f] = str(values[f]);
+    if (!/^#\/recommander\?[\w=&%.+-]*$/.test(p.reco)) p.reco = '';
     if (p.prixMode !== 'unite') p.prixMode = 'ligne';
     for (const [k, cols] of Object.entries(SCHEMA)) {
       p[k] = (Array.isArray(values[k]) ? values[k] : []).filter(r => r && typeof r === 'object')
@@ -139,11 +140,14 @@
 
   /* ---------------- Contrôle de cohérence ---------------- */
   /** → [{ niveau: 'erreur' | 'alerte' | 'info', onglet, texte }] */
-  function check(p, today = new Date().toISOString().slice(0, 10)) {
+  function check(p, today = new Date().toISOString().slice(0, 10), regles = []) {
     const out = [];
     const add = (niveau, onglet, texte) => { if (!out.some(x => x.texte === texte)) out.push({ niveau, onglet, texte }); };
     const q = t => '« ' + t + ' »';
     const some = (list, max = 4) => list.slice(0, max).join(', ') + (list.length > max ? ' et ' + (list.length - max) + ' autre(s)' : '');
+
+    // Incompatibilités connues (data/projets.json, avec leur source)
+    for (const r of regles) if (r.materiels.every(m => p.materiel.some(x => within(toks(m), toks(x.nom))))) add('erreur', 'materiel', r.texte + (r.source ? ' Source : ' + r.source + '.' : ''));
 
     // Besoin
     if (!p.besoins.length) add('alerte', 'besoin', 'Aucune exigence saisie : le dossier ne peut pas être comparé au brief.');
@@ -253,6 +257,29 @@
     return out.sort((a, b) => order[a.niveau] - order[b.niveau]);
   }
 
+  /* ---------------- Recommandation versée dans un projet ---------------- */
+  /** Remplace ce que la recommandation précédente avait apporté ; garde les lignes saisies à la main,
+      et les prix, repères ou remarques ajoutés aux lignes proposées. */
+  function applyReco(p, d, hash, date) {
+    const old = p.materiel.filter(r => r.origine === 'reco'), mine = p.materiel.filter(r => r.origine !== 'reco');
+    const has = new Set(mine.map(r => norm(r.nom)));
+    const added = [], kept = [];
+    for (const n of d.nomenclature) {
+      const nom = [n.marque, n.modele].filter(Boolean).join(' '), k = norm(nom), q = num(n.qte) || 1;
+      if (has.has(k)) { if (!kept.includes(nom)) kept.push(nom); continue; }
+      const twin = added.find(r => norm(r.nom) === k);
+      if (twin) { twin.qte = String(qty(twin) + q); continue; }
+      const prev = old.find(r => norm(r.nom) === k);
+      added.push(prev ? Object.assign({}, prev, { qte: String(q) })
+        : { lot: n.bloc, nom, qte: String(q), etat: n.statut ? 'confirmer' : '', remarque: [n.pourquoi, n.inclus, n.source].filter(Boolean).join(' · '), origine: 'reco' });
+    }
+    const choix = { sujet: 'Base matérielle proposée', retenu: 'Niveau ' + d.niveau, pourquoi: d.besoin.map(([q, a]) => q + ' ' + a).join(' ; '), date, origine: 'reco' };
+    const points = d.points.filter(x => x[0] === 'Bloquant' || x[0] === 'À vérifier').map(x => ({ texte: x[1], avec: 'Interne' })).filter(x => !p.reserves.some(r => norm(r.texte) === norm(x.texte)));
+    const links = d.liaisons.map(l => ({ de: l.de, portDe: l.portDe, vers: l.vers, portVers: l.portVers, cable: l.type, note: [l.longueur == null ? '' : l.longueur + ' m', l.note].filter(Boolean).join(' · '), origine: 'reco' }));
+    const next = create(Object.assign({}, p, { reco: hash, materiel: [...mine, ...added], liaisons: [...p.liaisons.filter(l => l.origine !== 'reco'), ...links], choix: [...p.choix.filter(c => c.origine !== 'reco'), choix], reserves: [...p.reserves, ...points] }));
+    return { projet: next, ajoutes: added.length, gardes: kept };
+  }
+
   /* ---------------- Tableau collé ---------------- */
   const HEAD = {
     besoins:  { exigence: /exigence|besoin|demande/, solution: /solution|reponse/, etat: /^(etat|statut)/ },
@@ -323,7 +350,7 @@
     return s;
   }
 
-  const api = { SCHEMA, ETAT, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, parseTable, markdown };
+  const api = { SCHEMA, ETAT, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, parseTable, markdown };
   if (typeof window !== 'undefined') window.DIAGSAV_PROJETS_ENGINE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

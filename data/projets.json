@@ -16,13 +16,34 @@
       "label": "Salle de réunion ou de conseil",
       "texte": "Visio, son, affichage, partage et réservation.",
       "questions": [
-        { "texte": "Quelles configurations la salle doit-elle accepter (table, amphi, salles réunies), et pour combien de personnes ?", "avec": "Client" },
-        { "texte": "Quelle plateforme de visio est utilisée, et faut-il aussi en accepter d'autres ?", "avec": "Client" },
-        { "texte": "Quel matériel existant faut-il réutiliser ?", "avec": "Client" },
-        { "texte": "Le partage d'écran doit-il être filaire, sans fil, ou les deux ?", "avec": "Client" },
-        { "texte": "Le réseau AV peut-il être isolé, et qui fournit l'accès Internet des équipements de visio ?", "avec": "DSI" },
-        { "texte": "Une marque de switch est-elle imposée ?", "avec": "DSI" },
-        { "texte": "Où se trouvent la baie, les prises électriques et les passages de câbles ?", "avec": "Client" }
+        {
+          "texte": "Quelles configurations la salle doit-elle accepter (table, amphi, salles réunies), et pour combien de personnes ?",
+          "avec": "Client"
+        },
+        {
+          "texte": "Quelle plateforme de visio est utilisée, et faut-il aussi en accepter d'autres ?",
+          "avec": "Client"
+        },
+        {
+          "texte": "Quel matériel existant faut-il réutiliser ?",
+          "avec": "Client"
+        },
+        {
+          "texte": "Le partage d'écran doit-il être filaire, sans fil, ou les deux ?",
+          "avec": "Client"
+        },
+        {
+          "texte": "Le réseau AV peut-il être isolé, et qui fournit l'accès Internet des équipements de visio ?",
+          "avec": "DSI"
+        },
+        {
+          "texte": "Une marque de switch est-elle imposée ?",
+          "avec": "DSI"
+        },
+        {
+          "texte": "Où se trouvent la baie, les prises électriques et les passages de câbles ?",
+          "avec": "Client"
+        }
       ]
     },
     {
@@ -30,16 +51,54 @@
       "label": "Spectacle ou expérience immersive",
       "texte": "Séquences vidéo, son et lumière, avec ou sans intervenant à distance.",
       "questions": [
-        { "texte": "Qui lance les séquences, et avec quel niveau technique ?", "avec": "Client" },
-        { "texte": "Quand un intervenant apparaît, la vidéo et la musique s'arrêtent-elles, baissent-elles ou continuent-elles ?", "avec": "Client" },
-        { "texte": "Que se passe-t-il à la fin de son intervention : reprise de la séquence ou attente de la suivante ?", "avec": "Client" },
-        { "texte": "L'intervenant doit-il entendre la salle, ou seulement la voir ?", "avec": "Client" },
-        { "texte": "Qui fournit et met à jour les contenus (vidéos, musiques) ?", "avec": "Client" },
-        { "texte": "Qui programme la lumière, et quel protocole sa console accepte-t-elle ?", "avec": "Prestataire" },
-        { "texte": "Combien de zones de diffusion, et doivent-elles recevoir des sons différents ?", "avec": "Prestataire" },
-        { "texte": "Quel débit Internet montant est mesuré sur place ?", "avec": "Client" },
-        { "texte": "Que doit-il rester en service si la régie ou Internet tombe ?", "avec": "Client" }
+        {
+          "texte": "Qui lance les séquences, et avec quel niveau technique ?",
+          "avec": "Client"
+        },
+        {
+          "texte": "Quand un intervenant apparaît, la vidéo et la musique s'arrêtent-elles, baissent-elles ou continuent-elles ?",
+          "avec": "Client"
+        },
+        {
+          "texte": "Que se passe-t-il à la fin de son intervention : reprise de la séquence ou attente de la suivante ?",
+          "avec": "Client"
+        },
+        {
+          "texte": "L'intervenant doit-il entendre la salle, ou seulement la voir ?",
+          "avec": "Client"
+        },
+        {
+          "texte": "Qui fournit et met à jour les contenus (vidéos, musiques) ?",
+          "avec": "Client"
+        },
+        {
+          "texte": "Qui programme la lumière, et quel protocole sa console accepte-t-elle ?",
+          "avec": "Prestataire"
+        },
+        {
+          "texte": "Combien de zones de diffusion, et doivent-elles recevoir des sons différents ?",
+          "avec": "Prestataire"
+        },
+        {
+          "texte": "Quel débit Internet montant est mesuré sur place ?",
+          "avec": "Client"
+        },
+        {
+          "texte": "Que doit-il rester en service si la régie ou Internet tombe ?",
+          "avec": "Client"
+        }
       ]
+    }
+  ],
+  "incompatibilites": [
+    {
+      "materiels": [
+        "Tap IP",
+        "Teams Rooms Windows"
+      ],
+      "texte": "La Logitech Tap IP ne pilote pas Teams Rooms sous Windows. Logitech prévoit la Tap avec kit Cat5e, reliée en USB au PC.",
+      "source": "Logitech, page Tap IP",
+      "url": "https://www.logitech.com/en-us/products/video-conferencing/room-solutions/tap-ip.952-000085.html"
     }
   ]
 }
