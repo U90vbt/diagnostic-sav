@@ -16,7 +16,7 @@ Site web statique qui remplace les procédures papier par un arbre de décision 
 .
 ├── index.html             Structure de la page
 ├── styles.css             Thème sombre épuré
-├── app.js                 Navigation, recherche, diagnostic, assistant produit
+├── app.js                 Navigation, recherche, diagnostic, catalogue produit
 ├── reco-engine.js         Moteur avant-vente : formules, salles, liaisons, contrôles (site et vérificateur)
 ├── projets-engine.js      Projets : contrôle de cohérence, tableaux collés, Markdown (site et tests)
 ├── projets.js             Onglet Projets (chargé à la demande)
@@ -33,7 +33,7 @@ Site web statique qui remplace les procédures papier par un arbre de décision 
     ├── reco.json          Règles de recommandation avant-vente (onglet Recommander)
     ├── connectique.json   Ports, PoE et budgets PoE des produits (avant-vente), sourcés
     ├── news.json          Veille technologique (onglet Veille)
-    └── catalogue.json     Caractéristiques produits et synonymes (Assistant produit)
+    └── catalogue.json     Caractéristiques produits et synonymes (Catalogue produit)
 ```
 
 ---
@@ -107,14 +107,14 @@ L'onglet **Éditeur** (ou le lien « Éditer les procédures » en pied de page,
 | **Symptômes** | Créer un symptôme (sa question de départ est créée automatiquement), modifier titre, catégorie, résumé, mots-clés ; **arbre de décision** du symptôme, étapes à corriger en rouge ; **Tester ce symptôme** |
 | **Étape (question)** | Texte, aide, réponses : chacune mène à une étape choisie **dans une liste** ou au diagnostic d'un autre symptôme ; **+ Créer une question / un résultat** pour construire la suite ; **Tester à partir d'ici** |
 | **Étape (résultat)** | Titre, gravité, résumé, actions dans l'ordre, mise en garde, escalade, diagnostics liés, **étapes selon le matériel** (marque, produits, statut « À valider ») |
-| **Produits** | Fiche produit et ses caractéristiques (Assistant produit) sur le même écran ; familles et symptôme principal (★) |
+| **Produits** | Fiche produit et ses caractéristiques (Catalogue produit) sur le même écran ; familles et symptôme principal (★) |
 | **Avant-vente** | Règles de recommandation (`reco.json`) : questions (choix ou nombre, condition d'affichage), repères sourcés, calculs, blocs de produits à règles (condition, niveaux, quantité en formule), contrôles de cohérence ; les formules sont vérifiées pendant la saisie ; **Tester le parcours** |
 | **Veille** | Actualités (`news.json`) : catégorie, date, impact SAV, résumé, action, matériel concerné, source et lien |
 | **Vérification** | Tous les points à corriger, en français courant, avec un bouton **Corriger** qui ouvre le bon formulaire |
 | **Exporter** | Résumé des modifications, numéro de version, téléchargement de `decisions.json`, `catalogue.json`, `reco.json` et `news.json` |
 
 - **Brouillon automatique** : chaque modification est enregistrée sur l'appareil (stockage local du navigateur). On peut fermer la page et reprendre plus tard, sur le même appareil et le même navigateur. Si le fichier publié a changé entre-temps (un collègue a publié), un avertissement s'affiche.
-- **Tester mes modifications** : le site passe en **mode test** (bandeau orange) et fonctionne avec vos modifications, Assistant produit compris, sans rien publier. « Revenir à l'éditeur » rétablit les données publiées.
+- **Tester mes modifications** : le site passe en **mode test** (bandeau orange) et fonctionne avec vos modifications, Catalogue produit compris, sans rien publier. « Revenir à l'éditeur » rétablit les données publiées.
 - **Importer un fichier JSON** : pour reprendre un fichier envoyé par un collègue.
 - Un fichier exporté **sans modification est identique** au fichier publié : seules vos modifications apparaissent dans l'historique GitHub.
 
@@ -433,9 +433,9 @@ La fiche d'un produit affiche **« Dernière version connue »** quand `data/fir
 
 Le fichier est tenu à jour par la même tâche planifiée que la veille (pull request à valider, rien n'est publié sans accord). Les identifiants doivent exister dans `decisions.json` ; le vérificateur contrôle les dates et le lien https.
 
-## Assistant produit
+## Catalogue produit
 
-L'onglet **Assistant produit** (`#/produits`) répond aux questions sur le matériel du catalogue Focus été 2025, **sans IA ni connexion** : c'est un moteur de recherche local sur les caractéristiques.
+La page **Catalogue produit** (`#/produits`) répond aux questions sur le matériel du catalogue Focus été 2025, **sans IA ni connexion** : c'est un moteur de recherche local sur les caractéristiques.
 
 - On tape une question en langage courant : « switch PoE 48 ports », « vidéoprojecteur 8000 lumens », « caméra PTZ SDI », « MCTRL4K ».
 - Chaque réponse cite le **produit**, les **caractéristiques qui correspondent** (surlignées) et la **page du catalogue**.

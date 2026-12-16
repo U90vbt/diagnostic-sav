@@ -472,7 +472,7 @@
       return items.length ? h('ul', { class: 'pp-list' }, items.map(n => h('li', null, h('a', { href: '#/veille' }, n.title)))) : '—';
     };
     fill(root, 
-      header('Assistant produit', 'Comparer des produits', 'Choisissez deux ou trois produits du catalogue : caractéristiques sourcées, diagnostics et actualités liés.'),
+      header('Catalogue produit', 'Comparer des produits', 'Choisissez deux ou trois produits du catalogue : caractéristiques sourcées, diagnostics et actualités liés.'),
       h('div', { class: 'pp-cmp-pick' }, slots),
       cols.length ? h('div', { class: 'pp-table-wrap' }, h('table', { class: 'pp-table pp-cmp' },
         h('thead', null, h('tr', null, h('td', null), cols.map(c => h('th', { scope: 'col' }, h('a', { href: '#/produits/' + encodeURIComponent(c.id) }, A.productLabel(c.p)),

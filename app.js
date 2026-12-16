@@ -1560,7 +1560,7 @@
   }
 
   /* ---------------------------------------------------------------------
-     Assistant produit
+     Catalogue produit
      --------------------------------------------------------------------- */
   const CATALOGUE_URL = new URL('data/catalogue.json', SCRIPT_URL).href;
   let cataloguePromise = null;
@@ -1833,7 +1833,7 @@
 
   async function renderProducts(route) {
     showView('products');
-    const crumbs = [{ label: 'Accueil', href: '#/' }, { label: 'Assistant produit', href: '#/produits' }];
+    const crumbs = [{ label: 'Accueil', href: '#/' }, { label: 'Catalogue produit', href: '#/produits' }];
     renderCrumbs(crumbs);
     const statusEl = $('#products-status');
     statusEl.textContent = 'Chargement du catalogue…';
@@ -1900,7 +1900,7 @@
       box.replaceChildren(h('div', { class: 'empty' }, 'Ce produit n\'existe pas dans le catalogue. ', back));
       return;
     }
-    renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Assistant produit', href: '#/produits' }, { label: productLabel(pr) }]);
+    renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Catalogue produit', href: '#/produits' }, { label: productLabel(pr) }]);
     $('#products-status').textContent = '';
     const fam = state.families.get(pr.family);
     const entry = state.catalogue.products[pid];
@@ -3053,7 +3053,7 @@
   /* index.html et app.js doivent être de la même version. Juste après une publication,
      le cache de GitHub Pages peut servir un mélange des deux pendant quelques minutes :
      on recharge une fois, puis on prévient au lieu de planter. */
-  const APP_VERSION = '1.30.1';
+  const APP_VERSION = '1.30.2';
   const pageVersion = (document.querySelector('meta[name="diagsav-version"]') || {}).content;
   if (pageVersion !== APP_VERSION) {
     let retried = false;

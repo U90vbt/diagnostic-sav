@@ -1042,7 +1042,7 @@
               const field0 = input.tagName === 'INPUT' ? input : input.querySelector('input');
               if (field0) { field0.setAttribute('list', 'ed-groups-' + fid); }
               return h('div', null, input, h('datalist', { id: 'ed-groups-' + fid }, groups.map(g => h('option', { value: g }))));
-            })(), 'Regroupe les familles dans « Parcourir le catalogue » de l\'assistant produit.'),
+            })(), 'Regroupe les familles dans « Parcourir le catalogue » du catalogue produit.'),
             h('p', { class: 'ed-hint' }, used + ' produit' + (used > 1 ? 's' : '') + ' · identifiant ' + fid)),
           field('Symptômes concernés', holder, 'Le premier (★) est le symptôme principal : il sort en tête quand on cherche un produit de cette famille.'),
           used ? null : h('div', { class: 'ed-actions' }, deleteButton('fam:' + fid, 'Supprimer cette famille (aucun produit)', () => { delete fams[fid]; changed(true); })));
@@ -1098,10 +1098,10 @@
           v => { if (v) pr.status = v; else delete pr.status; changed(false); }),
           '« À valider » : fiche issue d\'une source qui n\'est pas une notice constructeur.'),
         field('Fiche constructeur (lien, facultatif)', textInput(pr.url, v => setOpt('url', v), { placeholder: 'https://…' }), 'Obligatoire quand la source est une page web (sans numéro de page) ; la fiche reste alors « À valider ».'),
-        field('Identifiant', textInput(pid, () => {}, { readonly: true }), 'Fixé à la création (il figure dans les liens de l\'Assistant produit).')),
+        field('Identifiant', textInput(pid, () => {}, { readonly: true }), 'Fixé à la création (il figure dans les liens du Catalogue produit).')),
       connCard(pid),
       h('section', { class: 'ed-card' },
-        h('h2', { class: 'ed-h3' }, 'Caractéristiques (Assistant produit)'),
+        h('h2', { class: 'ed-h3' }, 'Caractéristiques (Catalogue produit)'),
         h('p', { class: 'ed-hint' }, 'Courtes et factuelles, reformulées : « Luminosité 8000 lumens », « 48 ports PoE+ ». Pas de texte commercial ni de prix. Enregistrées dans catalogue.json.'),
         listEditor(entry.facts, () => { E.cat.products[pid] = entry; changed(false); }, { addLabel: 'Ajouter une caractéristique', placeholder: 'ex. Budget PoE 960 W' })),
       (entry.extra || []).map((ex, i) => {

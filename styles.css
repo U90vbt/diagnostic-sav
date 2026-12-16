@@ -162,7 +162,7 @@ kbd {
 .led.is-offline { background: var(--sev-moderate); box-shadow: 0 0 10px rgba(240, 181, 74, .7); }
 @keyframes led-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
 
-/* Assistant produit */
+/* Catalogue produit */
 .phead { text-align: center; padding: clamp(24px, 6vw, 56px) 0 18px; }
 .phead__title { font-size: clamp(2.2rem, 7vw, 3.6rem); letter-spacing: -.035em; margin-bottom: 12px; }
 .phead__lead { margin: 0 auto 28px; max-width: 52ch; color: var(--text-2); }
