@@ -199,6 +199,7 @@
       const card = ([href, title, text]) => h('li', null, h('a', { class: 'pp-card pp-card--link', href }, h('h3', { class: 'pp-card__title' }, title), h('p', { class: 'pp-card__text' }, text)));
       const set = (title, items) => h('section', { class: 'pp-section' }, h('h2', { class: 'pp-h2' }, title), h('ul', { class: 'pp-grid pp-grid--3' }, items.map(card)));
       fill(root, h('div', { class: 'phead pp-head' }, h('h1', { class: 'phead__title', tabindex: '-1', 'data-focus': true }, 'Outils')),
+        set('Dépanner', [['#/diagnostic', 'Diagnostic', 'Un symptôme, quelques questions, la marche à suivre.'], ['#/journal', 'Mon journal', 'Les diagnostics faits sur cet appareil.']]),
         set('Calculer', [['#/outils/poe', 'Budget PoE', 'Le switch alimente-t-il tout ?'], ['#/outils/video', 'Débit vidéo', 'Faut-il compresser, ou passer en 10 Gbit/s ?'], ['#/outils/longueurs', 'Longueurs de liaison', 'Ce câble est-il trop long ?']]),
         set('Préparer', [['#/comparer', 'Comparer', 'Deux ou trois produits côte à côte.'], ['#/formation', 'Formation', 'Tutoriels courts et quiz.'], ['#/demos', 'Démos et prêt', 'Préparer une démonstration, suivre le matériel prêté.']]));
       focusTitle(root);

@@ -629,7 +629,7 @@
     if (!state.data) return;
     const route = parseHash();
 
-    setActiveTab({ hub: 'home', home: 'diag', diag: 'diag', reco: 'projets', news: 'news', products: 'produits' }[route.view] || ({ projets: 'projets', outils: 'outils', comparer: 'outils', formation: 'outils', demos: 'outils' }[route.page] || null));
+    setActiveTab({ hub: 'home', home: 'outils', diag: 'outils', journal: 'outils', editor: 'outils', reco: 'projets', news: 'news', products: 'produits' }[route.view] || ({ projets: 'projets', outils: 'outils', comparer: 'outils', formation: 'outils', demos: 'outils' }[route.page] || null));
     if (route.view === 'hub') {
       trackNav();
       renderHub();
@@ -957,14 +957,14 @@
   function renderHome() {
     showView('home');
     state.focusProduct = null;
-    renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Diagnostic' }]);
+    renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Outils', href: '#/outils' }, { label: 'Diagnostic' }]);
     const input = $('#search-input');
     if (input.value !== state.query) input.value = state.query;
     renderGrid();
     renderRecents();
     renderQuickLinks();
     state.lastRenderedHash = null;
-    setActiveTab('diag');
+    setActiveTab('outils');
   }
 
   /* ---------------------------------------------------------------------
@@ -1058,7 +1058,7 @@
     renderGear(active);
 
     // Fil d'Ariane
-    const crumbs = [{ label: 'Accueil', href: '#/' }, { label: 'Diagnostic', href: '#/diagnostic' }];
+    const crumbs = [{ label: 'Accueil', href: '#/' }, { label: 'Outils', href: '#/outils' }, { label: 'Diagnostic', href: '#/diagnostic' }];
     path.forEach((id, i) => {
       const node = state.nodes[id];
       const prevStep = steps[i - 1];
@@ -1461,7 +1461,7 @@
 
   function renderJournalPage() {
     showView('journal');
-    renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Mon journal' }]);
+    renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Outils', href: '#/outils' }, { label: 'Diagnostic', href: '#/diagnostic' }, { label: 'Mon journal' }]);
     const box = $('#journal-root');
     const list = journal.all().reverse();
     const ok = list.filter(e => e.outcome === 'resolu').length;
@@ -2038,7 +2038,7 @@
   async function renderEditor(route) {
     if (state.preview) stopPreview(false);
     showView('editor');
-    renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Éditeur des procédures', href: '#/editeur' }]);
+    renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Outils', href: '#/outils' }, { label: 'Diagnostic', href: '#/diagnostic' }, { label: 'Éditeur des procédures', href: '#/editeur' }]);
     const root = $('#editor-root');
     try {
       const ed = await loadEditor();
@@ -3053,7 +3053,7 @@
   /* index.html et app.js doivent être de la même version. Juste après une publication,
      le cache de GitHub Pages peut servir un mélange des deux pendant quelques minutes :
      on recharge une fois, puis on prévient au lieu de planter. */
-  const APP_VERSION = '1.30.0';
+  const APP_VERSION = '1.30.1';
   const pageVersion = (document.querySelector('meta[name="diagsav-version"]') || {}).content;
   if (pageVersion !== APP_VERSION) {
     let retried = false;
