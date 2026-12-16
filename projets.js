@@ -54,31 +54,21 @@
 
   async function pageList(root) {
     A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Projets' }]);
-    let T = { trames: [{ id: 'vierge', label: 'Projet vierge', texte: '', questions: [] }] };
-    try { T = await A.loadJson('data/projets.json'); } catch (err) { console.error('[Assistant AV]', err); }
     const list = all();
-    const name = h('input', { class: 'pp-input', id: 'pj-new', autocomplete: 'off', required: true });
-    const trame = h('select', { class: 'pp-select', id: 'pj-trame' }, T.trames.map(t => h('option', { value: t.id }, t.label)));
+    const name = h('input', { class: 'pp-input', id: 'pj-new', autocomplete: 'off', required: true, placeholder: 'Nom du nouveau projet' });
     const file = h('input', { type: 'file', accept: '.json,application/json', class: 'visually-hidden', id: 'pj-file', onchange: e => importFile(e.target) });
     fill(root,
-      h('div', { class: 'phead pp-head' },
-        h('p', { class: 'eyebrow' }, 'Projets'),
-        h('h1', { class: 'phead__title', tabindex: '-1' }, 'Du brief au dossier'),
-        h('p', { class: 'phead__lead' }, 'Le besoin, le matériel et le câblage, contrôlés au même endroit.')),
-      list.length ? h('section', { class: 'pp-section' }, h('h2', { class: 'pp-h2' }, 'En cours'), h('ul', { class: 'pp-grid pp-grid--3' }, list.map(card))) : null,
-      h('section', { class: 'pp-section' }, h('h2', { class: 'pp-h2' }, 'Nouveau projet'),
-        h('form', { class: 'pp-form', onsubmit: e => {
-          e.preventDefault();
-          const t = T.trames.find(x => x.id === trame.value) || T.trames[0];
-          const p = E.create({ nom: name.value.trim(), reserves: t.questions.map(q => ({ texte: q.texte, avec: q.avec })) });
-          if (save(p)) navigate(href(p, 'besoin'));
-        } },
-          h('label', { class: 'pp-field', for: 'pj-new' }, 'Nom du projet'), name,
-          h('label', { class: 'pp-field', for: 'pj-trame' }, 'Questions à poser au départ'), trame,
-          h('div', { class: 'pp-actions' },
-            h('button', { type: 'submit', class: 'btn btn--primary' }, 'Créer le projet'),
-            h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => file.click() }, 'Ouvrir une sauvegarde'), file))),
-      h('p', { class: 'pp-note pj-foot' }, 'Enregistré dans ce navigateur uniquement. Pensez à la sauvegarde, dans Dossier.'));
+      h('h1', { class: 'pj-title pj-title--list', tabindex: '-1' }, 'Projets'),
+      h('form', { class: 'pj-new', onsubmit: e => {
+        e.preventDefault();
+        const p = E.create({ nom: name.value.trim() });
+        if (p.nom && save(p)) navigate(href(p, 'besoin'));
+      } },
+        h('label', { class: 'visually-hidden', for: 'pj-new' }, 'Nom du projet'), name,
+        h('button', { type: 'submit', class: 'btn btn--primary' }, 'Créer le projet')),
+      list.length ? h('ul', { class: 'pp-grid pp-grid--3 pj-list' }, list.map(card)) : null,
+      h('p', { class: 'pp-note pj-foot' }, 'Projets enregistrés dans ce navigateur uniquement. ',
+        h('button', { type: 'button', class: 'footer__link', onclick: () => file.click() }, 'Ouvrir une sauvegarde'), file));
   }
 
   async function importFile(input) {
@@ -93,6 +83,56 @@
     } catch (err) { toast('Fichier illisible : ' + err.message); }
   }
 
+  /* ---------- menu de recherche ---------- */
+  let sources = {};      // listes proposées : produits du catalogue, matériel du projet…
+  let synonyms = {};
+  function products() {
+    const { products: P, families: F } = A.data();
+    return [...P.values()].map(p => { const f = F.get(p.family) || {}; return { value: A.productLabel(p), sub: p.type, mots: [f.label, p.ref].join(' '), groupe: f.label || 'Autres', lot: f.group || '' }; })
+      .sort((a, b) => a.groupe.localeCompare(b.groupe, 'fr') || a.value.localeCompare(b.value, 'fr'));
+  }
+  /** Champ libre avec propositions filtrées à chaque frappe (souris, doigt ou clavier). */
+  function combo(id, f, value, onText, onPick) {
+    const listId = id + '-l';
+    const list = h('ul', { class: 'pj-combo__list', id: listId, role: 'listbox', 'aria-label': 'Propositions', hidden: true });
+    const input = h('input', { class: 'pp-input', id, type: 'text', role: 'combobox', autocomplete: 'off', spellcheck: 'false', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': listId, placeholder: f.placeholder || null, value });
+    let shown = [], active = -1;
+    const isOpen = () => !list.hidden;
+    const close = () => { list.hidden = true; active = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+    const mark = i => {
+      active = i;
+      list.querySelectorAll('[role=option]').forEach((el, k) => el.setAttribute('aria-selected', k === i ? 'true' : 'false'));
+      const el = i >= 0 ? document.getElementById(listId + '-' + i) : null;
+      if (el) { input.setAttribute('aria-activedescendant', el.id); el.scrollIntoView({ block: 'nearest' }); } else input.removeAttribute('aria-activedescendant');
+    };
+    const pick = i => { const it = shown[i]; if (!it) return; input.value = it.value; close(); onPick(it); };
+    const open = all => {
+      list.classList.remove('is-none');
+      const items = sources[f.list] || [], q = all ? '' : input.value.trim();
+      shown = E.rank(items, q, synonyms);
+      if (q) shown = shown.slice(0, 40);
+      if (!shown.length) { if (f.list === 'pj-products' && q) { fill(list, h('li', { class: 'pj-combo__none', role: 'presentation' }, 'Pas dans le catalogue : le nom saisi est gardé.')); list.classList.add('is-none'); list.hidden = false; active = -1; input.setAttribute('aria-expanded', 'true'); } else close(); return; }
+      let group = null;
+      fill(list, shown.map((it, i) => {
+        const head = !q && it.groupe && it.groupe !== group ? h('li', { class: 'pj-combo__group', role: 'presentation' }, group = it.groupe) : null;
+        return [head, h('li', { id: listId + '-' + i, role: 'option', class: 'pj-combo__opt', 'aria-selected': 'false', onclick: () => pick(i) }, h('span', null, it.value), it.sub ? h('span', { class: 'pj-combo__sub' }, it.sub) : null)];
+      }));
+      list.hidden = false; list.scrollTop = 0; input.setAttribute('aria-expanded', 'true');
+      mark(q ? 0 : -1);
+    };
+    input.addEventListener('input', () => { onText(input.value); open(); });
+    input.addEventListener('click', () => { if (!isOpen()) open(true); });
+    input.addEventListener('blur', close);
+    input.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!isOpen()) { open(true); return; } const n = shown.length; if (n) mark(e.key === 'ArrowDown' ? (active + 1) % n : (active <= 0 ? n : active) - 1); }
+      else if (e.key === 'Enter' && isOpen()) { e.preventDefault(); if (active >= 0) pick(active); else close(); }
+      else if (e.key === 'Escape' && isOpen()) { e.preventDefault(); e.stopPropagation(); close(); }
+    });
+    list.addEventListener('mousedown', e => e.preventDefault());   // garde le champ actif pendant le choix
+    const arrow = h('button', { type: 'button', class: 'pj-combo__arrow', tabindex: '-1', 'aria-label': 'Afficher la liste', onmousedown: e => e.preventDefault(), onclick: () => { if (isOpen()) close(); else { input.focus(); open(true); } } }, '▾');
+    return h('div', { class: 'pj-combo' }, input, arrow, list);
+  }
+
   /* ---------- champs ---------- */
   let uid = 0;
   function field(obj, f, onChange) {
@@ -101,7 +141,8 @@
     let input;
     if (f.options) input = h('select', { class: 'pp-select', id, onchange: set }, f.options.map(([v, l]) => h('option', { value: v, selected: v === (obj[f.key] || f.options[0][0]) }, l)));
     else if (f.long) { input = h('textarea', { class: 'pp-input pj-area', id, rows: f.rows || 3, oninput: set }); input.value = obj[f.key] || ''; }
-    else input = h('input', { class: 'pp-input', id, type: f.type || 'text', inputmode: f.num ? 'decimal' : null, list: f.list || null, autocomplete: 'off', value: obj[f.key] || '', oninput: set });
+    else if (f.list) input = combo(id, f, obj[f.key] || '', v => { obj[f.key] = v; onChange(); }, it => { obj[f.key] = it.value; if (it.lot && 'lot' in obj && !obj.lot) obj.lot = it.lot; onChange(); });
+    else input = h('input', { class: 'pp-input', id, type: f.type || 'text', inputmode: f.num ? 'decimal' : null, autocomplete: 'off', value: obj[f.key] || '', oninput: set });
     return h('div', { class: 'pj-field' + (f.long || f.wide ? ' pj-field--wide' : '') },
       h('label', { class: 'pp-field', for: id }, f.label), input, f.help ? h('p', { class: 'pp-note' }, f.help) : null);
   }
@@ -168,7 +209,7 @@
   const block = (title, lead, ...kids) => h('section', { class: 'pp-section pj-block' }, h('h2', { class: 'pp-h2' }, title), lead ? h('p', { class: 'pp-p' }, lead) : null, ...kids);
 
   /* ---------- onglets d'un projet ---------- */
-  const TABS = [['besoin', 'Besoin'], ['materiel', 'Matériel'], ['cablage', 'Câblage'], ['suivi', 'Suivi'], ['dossier', 'Dossier']];
+  const TABS = [['besoin', 'Besoin'], ['materiel', 'Matériel'], ['cablage', 'Câblage'], ...(E.options.suivi ? [['suivi', 'Suivi']] : []), ['dossier', 'Dossier']];
   const ALIAS = { choix: 'suivi', reserves: 'suivi' };   // anciennes rubriques, regroupées dans Suivi
   const short = (t, n = 110) => A.truncate(t, n);
 
@@ -199,7 +240,7 @@
         rows(ctx, 'materiel', { add: 'Ajouter un matériel', empty: 'Aucun matériel pour l\'instant.', paste: 'Lot ou Catégorie, Matériel, Qté, Remarque', title: r => r.nom,
           sub: r => [r.lot, r.fourni && r.fourni !== 'nous' ? 'fourni par : ' + E.FOURNI[r.fourni] : '', r.etat ? 'à confirmer' : '', r.origine === 'reco' ? 'proposé' : ''].filter(Boolean).join(' · '),
           meta: r => { const l = E.linePrice(ctx.p, r); return E.qty(r) + ' ×' + (l == null || !E.options.prix ? '' : '  ' + E.euro(l)); },
-          fields: [{ key: 'nom', label: 'Matériel', list: 'pj-products', wide: true }, { more: true, key: 'lot', label: 'Lot' }, { key: 'qte', label: 'Quantité', num: true }, ...(E.options.prix ? [{ key: 'prix', label: 'Prix HT', num: true }] : []),
+          fields: [{ key: 'nom', label: 'Matériel', placeholder: 'Marque, modèle ou type d\'appareil', list: 'pj-products', wide: true }, { more: true, key: 'lot', label: 'Lot' }, { key: 'qte', label: 'Quantité', num: true }, ...(E.options.prix ? [{ key: 'prix', label: 'Prix HT', num: true }] : []),
             { more: true, key: 'reperes', label: 'Repères sur le plan', help: 'Un nom par exemplaire, séparés par des virgules.' },
             { more: true, key: 'fourni', label: 'Fourni par', options: [['nous', 'Nous'], ['client', 'Client (existant)'], ['prestataire', 'Prestataire']] },
             { more: true, key: 'cable', label: 'À câbler', options: [['', 'Oui'], ['non', 'Non (licence, support…)']] },
@@ -241,8 +282,8 @@
     dossier: ctx => [
       block('Le fonctionnement, en phrases simples', '', field(ctx.p, { key: 'fonctionnement', label: 'Explication', long: true, rows: 9 }, ctx.changed)),
       block('Remettre le dossier', '', h('ul', { class: 'pj-out' },
-        out('Pour le client', 'Besoin, réponses, fonctionnement, matériel et questions à lui poser.', 'PDF client', () => exportPdf(ctx.p, true)),
-        out('Pour l\'installateur', 'Dossier complet, avec câblage, réserves et risques.', 'PDF complet', () => exportPdf(ctx.p, false)),
+        out('Pour le client', 'Besoin, réponses, fonctionnement et matériel.', 'PDF client', () => exportPdf(ctx.p, true)),
+        out('Pour l\'installateur', 'Dossier complet, avec le câblage.', 'PDF complet', () => exportPdf(ctx.p, false)),
         out('Pour Excel', 'Une feuille par rubrique.', 'Tableur .xlsx', () => exportXlsx(ctx.p)),
         out('Pour Notion', 'Copie tout le dossier : collez-le dans une page.', 'Copier', () => A.copyText(E.markdown(ctx.p), 'Dossier copié')))),
       block('Sauvegarde', ctx.p.sauve ? 'Dernière sauvegarde le ' + fmtDate(ctx.p.sauve) + '.' : 'Ce projet n\'existe que dans ce navigateur.', h('div', { class: 'pp-actions' },
@@ -260,6 +301,7 @@
     toast('Fichier « ' + name + ' » téléchargé');
   }
   async function exportPdf(p, client) {
+    p = E.visible(p);
     const { e } = counts(p);
     if (client && e && !window.confirm(plural(e, 'point reste', 'points restent') + ' à corriger dans ce dossier (liste sous le nom du projet). Créer quand même le PDF client ?')) return;
     let PDF;
@@ -289,6 +331,7 @@
     download(slug(p.nom) + (client ? '-client' : '-dossier') + '.pdf', doc.toBlob());
   }
   async function exportXlsx(p) {
+    p = E.visible(p);
     let X;
     try { X = await A.loadScript('reco-export.js', 'DIAGSAV_RECO_EXPORT'); } catch (err) { toast('Export indisponible : ' + err.message); return; }
     const sheets = [
@@ -300,7 +343,7 @@
       { name: 'Points à confirmer', widths: [80, 18, 14, 10], rows: [['Point', 'Avec', 'Pour le', 'État'], ...p.reserves.map(r => [r.texte, r.avec, fmtDate(r.echeance), r.etat === 'clos' ? 'Réglé' : 'Ouvert'])] },
       { name: 'Risques', widths: [44, 8, 8, 60, 60], rows: [['Risque', 'Proba.', 'Impact', 'Prévention', 'Plan B'], ...p.risques.map(r => [r.risque, E.num(r.proba), E.num(r.impact), r.prevention, r.planb])] }
     ];
-    download(slug(p.nom) + '.xlsx', X.workbook(sheets));
+    download(slug(p.nom) + '.xlsx', X.workbook(sheets.filter(x => E.options.suivi || !['Choix', 'Points à confirmer', 'Risques'].includes(x.name))));
   }
 
   /* ---------- un projet ---------- */
@@ -308,10 +351,9 @@
     const p = all().find(x => x.id === id);
     if (!p) { toast('Ce projet n\'est pas sur cet appareil'); navigate('#/projets', { replace: true }); return; }
     tab = ALIAS[tab] || tab;
-    if (!VIEWS[tab]) tab = 'besoin';
+    if (!VIEWS[tab] || (tab === 'suivi' && !E.options.suivi)) tab = 'besoin';
     const title = h('h1', { class: 'pj-title', tabindex: '-1' });
     const badge = h('a', { href: href(p, 'controle') });
-    const lists = h('div', { hidden: true });
     const body = h('div');
     const crumbs = () => A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Projets', href: '#/projets' }, { label: p.nom || 'Sans nom' }]);
     const ctx = {
@@ -320,12 +362,12 @@
       refresh() {
         const s = status(counts(p));
         badge.className = 'pj-state pj-state--' + s.cls; badge.textContent = s.text;
-        const opts = (idl, values) => h('datalist', { id: idl }, [...new Set(values.filter(Boolean))].map(v => h('option', { value: v })));
-        fill(lists,
-          opts('pj-names', p.materiel.flatMap(r => r.reperes ? r.reperes.split(/[,;]/).map(x => x.trim()) : [r.nom])),
-          opts('pj-switchs', p.switchs.map(s2 => s2.nom)), opts('pj-poe', ['Non', 'PoE', 'PoE+', 'PoE++', 'PoE++ type 4']),
-          opts('pj-avec', ['Client', 'DSI', 'Prestataire', 'Fabricant', 'Interne']),
-          opts('pj-products', [...A.data().products.values()].map(A.productLabel)));
+        const opts = values => [...new Set(values.filter(Boolean))].map(value => ({ value }));
+        sources = {
+          'pj-names': opts(p.materiel.flatMap(r => r.reperes ? r.reperes.split(/[,;]/).map(x => x.trim()) : [r.nom])),
+          'pj-switchs': opts(p.switchs.map(x => x.nom)), 'pj-poe': opts(['Non', 'PoE', 'PoE+', 'PoE++', 'PoE++ type 4']),
+          'pj-avec': opts(['Client', 'DSI', 'Prestataire', 'Fabricant', 'Interne']), 'pj-products': sources['pj-products'] || products()
+        };
       },
       changed() { save(p); ctx.refresh(); if (ctx.onChange) ctx.onChange(); },
       redraw() { ctx.onChange = null; fill(body, VIEWS[tab](ctx)); }
@@ -333,7 +375,7 @@
     ctx.title(); ctx.refresh();
     fill(root, h('header', { class: 'pj-head' }, title, badge),
       h('nav', { class: 'filters filters--text pp-tabs pj-tabs', 'aria-label': 'Rubriques du projet' }, TABS.map(([t, l]) => h('a', { class: 'ftext', href: href(p, t), 'aria-current': t === tab ? 'true' : null }, l))),
-      body, lists);
+      body);
     ctx.redraw();
     window.scrollTo(0, 0);
   }
@@ -359,6 +401,7 @@
   }
   async function render(route, root) {
     await loadRules();
+    try { synonyms = (await A.loadJson('data/catalogue.json')).synonyms || {}; } catch (err) { console.error('[Assistant AV]', err); }
     const [id, tab] = route.sub || [];
     if (id) pageProject(root, id, tab); else await pageList(root);
   }

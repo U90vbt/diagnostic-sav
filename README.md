@@ -323,7 +323,7 @@ Pied de page › **Thème : Sombre · Clair · Système**. Sombre reste le thèm
 
 ## Projets (du brief au dossier)
 
-Onglet **Projets** (`#/projets`) : le cœur du site. Un projet se remplit en cinq rubriques : Besoin, Matériel, Câblage, Suivi (points à confirmer, risques, choix) et Dossier. Le contrôle s'ouvre depuis l'état affiché sous le nom du projet. Les champs secondaires sont repliés sous « Plus de détails ».
+Onglet **Projets** (`#/projets`) : le cœur du site. Un projet se remplit en quatre rubriques : Besoin, Matériel, Câblage et Dossier. Le contrôle s'ouvre depuis l'état affiché sous le nom du projet. Les champs secondaires sont repliés sous « Plus de détails ».
 
 - **Stockage** : uniquement dans le navigateur (localStorage `diagsav.projets.v1`). Aucun nom de client ni prix n'entre dans le dépôt. Sauvegarde et reprise par fichier `.json` (rubrique Dossier) : ne pas déposer ces fichiers dans le dépôt.
 - **Tableaux collés** : les tableaux de Notion, d'Excel ou en Markdown sont reconnus à leurs titres de colonnes.
@@ -331,8 +331,9 @@ Onglet **Projets** (`#/projets`) : le cœur du site. Un projet se remplit en cin
 - **Incompatibilités** : `data/projets.json › incompatibilites` liste les couples de matériels à signaler, chacun avec sa source constructeur.
 - **PoE** : une norme saisie compte pour son maximum (PoE 15,4 W, PoE+ 30 W, PoE++ 60 W, type 4 90 W) ; saisir des watts pour une valeur exacte.
 - **Exports** : PDF client (sans risques ni produits écartés), PDF complet, `.xlsx`, Markdown pour Notion.
-- **Prix** : masqués pour le moment (`projets-engine.js › options.prix`). Les valeurs déjà saisies sont conservées dans le projet.
-- **Trames** : `data/projets.json` contient les questions à poser au démarrage, jamais des exigences ajoutées au brief.
+- **Prix et suivi** (points à confirmer, risques, choix) : masqués pour le moment (`projets-engine.js › options`). Les valeurs déjà saisies sont conservées dans le projet.
+- **Recherche du matériel** : menu déroulant filtré à chaque frappe (marque, modèle, type, synonymes, une faute de frappe tolérée) ; un nom hors catalogue reste accepté.
+- **Trames** : questions de départ de `data/projets.json`, non utilisées tant que le suivi est masqué.
 
 `node tools/test-projets.mjs` teste le contrôle et la lecture des tableaux.
 

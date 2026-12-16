@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 const module = { exports: {} };
 new Function('module', readFileSync(new URL('../projets-engine.js', import.meta.url), 'utf8'))(module);
 const E = module.exports;
-E.options.prix = true;   // les prix sont masqués sur le site, mais leur contrôle reste testé
+E.options.prix = E.options.suivi = true;   // masqués sur le site, mais leur contrôle reste testé
 let ko = 0, n = 0;
 const ok = (label, cond, got) => { n++; if (!cond) { ko++; console.log('ÉCHEC · ' + label, got === undefined ? '' : JSON.stringify(got)); } };
 const has = (p, re, niveau) => E.check(E.create(p), '2026-01-15').some(x => re.test(x.texte) && (!niveau || x.niveau === niveau));
@@ -63,8 +63,13 @@ a1.projet.materiel[2].prix = '99'; a1.projet.reserves[0].etat = 'clos';
 let a2 = E.applyReco(a1.projet, dos(2), '#/recommander?type=conf', '2026-01-16').projet;
 ok('reco relancée : quantité à jour, prix gardé, rien en double', a2.materiel.length === 3 && a2.materiel[2].qte === '2' && a2.materiel[2].prix === '99' && a2.liaisons.length === 1 && a2.choix.length === 1 && a2.reserves.length === 1 && a2.reco.endsWith('conf'), a2);
 ok('adresse de reprise filtrée', E.create({ reco: 'javascript:alert(1)' }).reco === '');
+const cat = [{ value: 'Q-SYS NC-20x60', sub: 'Caméra PTZ réseau' }, { value: 'Q-SYS Core 8 Flex', sub: 'Processeur audio' }, { value: 'Shure MXA920', sub: 'Micro plafond' }, { value: 'Epson EB', sub: 'Vidéoprojecteur laser' }, { value: 'Audinate AVIO-A-2OUT-EB', sub: 'Adaptateur Dante' }];
+for (const [q, v, syn] of [['nc20', 'Q-SYS NC-20x60'], ['NC-20X60', 'Q-SYS NC-20x60'], ['qsys core', 'Q-SYS Core 8 Flex'], ['camera', 'Q-SYS NC-20x60'], ['micro shure', 'Shure MXA920'], ['shrue', 'Shure MXA920'], ['mxa', 'Shure MXA920'], ['avio 2out', 'Audinate AVIO-A-2OUT-EB'], ['projo', 'Epson EB', { projo: 'videoprojecteur' }]]) { const r = E.rank(cat, q, syn); ok('recherche ' + q, r[0] && r[0].value === v, r.map(x => x.value)); }
+ok('recherche sans résultat', E.rank(cat, 'zzzz').length === 0 && E.rank(cat, '').length === 5);
 E.options.prix = false;
 ok('prix masqués : ni contrôle ni export', !has({ materiel: mat, totalAnnonce: '450' }, /prix|Total|€/) && !/€|Prix/.test(E.markdown(E.create({ nom: 'N', materiel: mat }))));
+E.options.suivi = false;
+ok('suivi masqué', !has({ reserves: [{ texte: 'Débit' }], risques: [{ risque: 'Panne', proba: '3', impact: '3' }], choix: [{ sujet: 'X' }] }, /Débit|Panne|trancher/) && E.applyReco(E.create({ nom: 'N' }), dos(1), '', '').projet.choix.length === 0);
 let threw = false; try { E.clean({ a: 1 }); } catch { threw = true; } ok('fichier étranger refusé', threw);
 ok('import nettoyé', E.clean({ nom: 'X', id: '<b>', besoins: 'x', materiel: [null, { nom: { a: 1 }, qte: 2 }] }).materiel[0].qte === '2');
 ok('Markdown', /\| A\\\|B \|/.test(E.markdown(E.create({ nom: 'N', besoins: [{ exigence: 'A|B', solution: 's' }] }))));

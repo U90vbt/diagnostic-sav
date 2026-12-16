@@ -40,9 +40,11 @@
     return create(Object.assign({}, raw, { id: /^[a-z0-9]{4,30}$/.test(raw.id) ? raw.id : undefined, maj: str(raw.maj), sauve: str(raw.sauve) }));
   }
 
-  /* Prix masqués pour le moment : les valeurs déjà saisies sont conservées, mais ni affichées,
-     ni contrôlées, ni exportées. Passer à true pour les réactiver. */
-  const options = { prix: false };
+  /* Prix et suivi (points à confirmer, risques, choix) masqués pour le moment : les valeurs déjà
+     saisies sont conservées, mais ni affichées, ni contrôlées, ni exportées. true pour les réactiver. */
+  const options = { prix: false, suivi: false };
+  /** Le projet sans ses rubriques masquées, pour le contrôle et les exports. */
+  const visible = p => options.suivi ? p : Object.assign({}, p, { choix: [], reserves: [], risques: [] });
 
   /* ---------------- Nombres ---------------- */
   /** « 1 057,50 € », « ≈ 50 € », « 14 300.44 » → nombre ; null si absent. */
@@ -127,6 +129,38 @@
   }
   const GENERIC_PORT = /^(usb( ?[23]( \d)?)?( ?[abc])?|hdmi|rj45|xlr|dp|ethernet|secteur|)$/;
 
+  /* ---------------- Recherche du menu déroulant ---------------- */
+  const squash = t => norm(t).replace(/ /g, '');
+  /** Une faute de frappe au plus (lettre en trop, manquante, changée ou inversée). */
+  function near1(a, b) {
+    if (Math.abs(a.length - b.length) > 1) return false;
+    let i = 0; while (i < a.length && a[i] === b[i]) i++;
+    const x = a.slice(i), y = b.slice(i);
+    return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1) || (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
+  }
+  /** items : [{ value, sub, mots }] → les plus proches d'abord. Chaque mot tapé doit être trouvé. */
+  function rank(items, query, synonyms = {}) {
+    const ts = norm(query).split(' ').filter(t => t && !SMALL.has(t));
+    if (!ts.length) return items.slice();
+    const whole = squash(query), out = [];
+    items.forEach((it, i) => {
+      const name = norm(it.value), words = name.split(' '), tight = squash(it.value), other = norm([it.sub, it.mots].join(' ')), ow = other.split(' ');
+      let score = tight === whole ? 100 : tight.startsWith(whole) ? 40 : tight.includes(whole) ? 25 : 0;
+      for (const t of ts) {
+        const s = synonyms[t] && norm(synonyms[t]);
+        if (words.includes(t)) score += 12;
+        else if (words.some(w => w.startsWith(t))) score += 9;
+        else if (tight.includes(t)) score += 6;
+        else if (ow.some(w => w.startsWith(t))) score += 4;
+        else if (s && (name.includes(s) || other.includes(s))) score += 3;
+        else if (t.length > 3 && [...words, ...ow].some(w => near1(t, w) || (w.length > t.length && near1(t, w.slice(0, t.length))))) score += 1;
+        else if (!tight.includes(whole)) return;
+      }
+      out.push({ it, score, i });
+    });
+    return out.sort((a, b) => b.score - a.score || a.i - b.i).map(x => x.it);
+  }
+
   /* ---------------- Budget par switch ---------------- */
   function switchStats(p) {
     const names = p.switchs.length ? p.switchs : (p.ports.length ? [{ nom: '', ports: '', budget: '' }] : []);
@@ -145,6 +179,7 @@
   /* ---------------- Contrôle de cohérence ---------------- */
   /** → [{ niveau: 'erreur' | 'alerte' | 'info', onglet, texte }] */
   function check(p, today = new Date().toISOString().slice(0, 10), regles = []) {
+    p = visible(p);
     const out = [];
     const add = (niveau, onglet, texte) => { if (!out.some(x => x.texte === texte)) out.push({ niveau, onglet, texte }); };
     const q = t => '« ' + t + ' »';
@@ -280,7 +315,7 @@
     const choix = { sujet: 'Base matérielle proposée', retenu: 'Niveau ' + d.niveau, pourquoi: d.besoin.map(([q, a]) => q + ' ' + a).join(' ; '), date, origine: 'reco' };
     const points = d.points.filter(x => x[0] === 'Bloquant' || x[0] === 'À vérifier').map(x => ({ texte: x[1], avec: 'Interne' })).filter(x => !p.reserves.some(r => norm(r.texte) === norm(x.texte)));
     const links = d.liaisons.map(l => ({ de: l.de, portDe: l.portDe, vers: l.vers, portVers: l.portVers, cable: l.type, note: [l.longueur == null ? '' : l.longueur + ' m', l.note].filter(Boolean).join(' · '), origine: 'reco' }));
-    const next = create(Object.assign({}, p, { reco: hash, materiel: [...mine, ...added], liaisons: [...p.liaisons.filter(l => l.origine !== 'reco'), ...links], choix: [...p.choix.filter(c => c.origine !== 'reco'), choix], reserves: [...p.reserves, ...points] }));
+    const next = create(Object.assign({}, p, { reco: hash, materiel: [...mine, ...added], liaisons: [...p.liaisons.filter(l => l.origine !== 'reco'), ...links], choix: options.suivi ? [...p.choix.filter(c => c.origine !== 'reco'), choix] : p.choix, reserves: options.suivi ? [...p.reserves, ...points] : p.reserves }));
     return { projet: next, ajoutes: added.length, gardes: kept };
   }
 
@@ -339,6 +374,7 @@
   const FOURNI = { '': 'Nous', nous: 'Nous', client: 'Client (existant)', prestataire: 'Prestataire' };
   const cell = v => str(v).replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ') || '—';
   function markdown(p) {
+    p = visible(p);
     const t = (title, heads, rows) => rows.length ? '\n## ' + title + '\n\n| ' + heads.join(' | ') + ' |\n|' + heads.map(() => ' --- |').join('') + '\n' + rows.map(r => '| ' + r.map(cell).join(' | ') + ' |').join('\n') + '\n' : '';
     let s = '# ' + p.nom + '\n';
     if (p.brief.trim()) s += '\n## Besoin\n\n' + p.brief.trim() + '\n';
@@ -354,7 +390,7 @@
     return s;
   }
 
-  const api = { options, SCHEMA, ETAT, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, parseTable, markdown };
+  const api = { options, visible, rank, SCHEMA, ETAT, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, parseTable, markdown };
   if (typeof window !== 'undefined') window.DIAGSAV_PROJETS_ENGINE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

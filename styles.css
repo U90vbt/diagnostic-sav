@@ -1345,3 +1345,23 @@ body.has-tour .toast { bottom: 200px; }
 .diag-tools .hub__more { margin-top: 12px; align-items: center; }
 .diag-safe { margin: 0 0 14px; color: var(--muted); font-size: .88rem; }
 @media (max-width: 600px) { .pj-tabs { gap: 4px 12px; justify-content: space-between; } .pj-tabs .ftext { font-size: .92rem; } }
+/* Menu de recherche */
+.pj-combo { position: relative; }
+.pj-combo .pp-input { padding-right: 52px; text-overflow: ellipsis; }
+.pj-combo__arrow { position: absolute; right: 0; top: 0; width: 48px; height: var(--tap); border: 0; background: none; color: var(--text-2); font-size: 1.1rem; cursor: pointer; }
+.pj-combo__list { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; min-width: min(100%, 240px); max-height: min(340px, 48vh); overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--surface-2); box-shadow: 0 14px 34px rgba(0, 0, 0, .35); }
+.pj-combo__opt { display: grid; gap: 1px; min-height: 48px; align-content: center; padding: 7px 12px; border-radius: var(--r-sm); cursor: pointer; overflow-wrap: anywhere; }
+.pj-combo__opt:hover, .pj-combo__opt[aria-selected="true"] { background: var(--surface-3); }
+.pj-combo__sub { color: var(--muted); font-size: .86rem; }
+.pj-combo__opt[aria-selected="true"] .pj-combo__sub, .pj-combo__opt:hover .pj-combo__sub { color: var(--text-2); }
+.pj-combo__group { padding: 12px 12px 4px; color: var(--muted); font-size: .82rem; }
+.pj-combo__none { padding: 12px; color: var(--text-2); }
+.pj-combo__list.is-none { pointer-events: none; }
+.pp-head .phead__lead { margin-left: 0; margin-right: 0; }
+/* Liste des projets */
+.pj-title--list { padding-top: clamp(20px, 4vw, 40px); }
+.pj-new { display: flex; gap: 12px; margin: 24px 0 0; max-width: 720px; }
+.pj-new .pp-input { flex: 1; min-width: 0; }
+.pj-new .btn { flex: none; min-height: var(--tap); }
+.pj-list { margin: 32px 0 0; }
+@media (max-width: 480px) { .pj-new { flex-direction: column; } }
