@@ -99,6 +99,34 @@ ok('suivi masqué', !has({ reserves: [{ texte: 'Débit' }], risques: [{ risque: 
 let threw = false; try { E.clean({ a: 1 }); } catch { threw = true; } ok('fichier étranger refusé', threw);
 { const r = E.parseTable('besoins', 'Exigence\tSolution\tÉtat\nVoir\tÉcran\tÀ confirmer\nEntendre\tMicro\tOK');
   ok('états relus et titres reconnus', r.head === 3 && r.rows[0].etat === 'confirmer' && r.rows[1].etat === '' && E.parseTable('besoins', 'Voir\tÉcran').head === 0); }
+{ // compatibilité des appareils, avec les vraies données du site
+  const J = f => JSON.parse(readFileSync(new URL('../data/' + f, import.meta.url), 'utf8')), PR = J('decisions.json').products, PJ = J('projets.json'), C = PJ.compatibilite;
+  const nom = id => PR[id].brand + ' ' + PR[id].model, marque = id => (PR[id] || {}).brand, by = new Map(Object.keys(PR).map(id => [nom(id), id]));
+  const poe = { 'shure-mxa920': 'PoE', 'shure-mxa901': 'PoE', 'yealink-cm50': 'PoE+', 'panasonic-aw-ue20': 'PoE++', 'biamp-tesiraforte-x': '' };
+  const info = r => { const id = by.get(r.nom), g = C.switchs[id]; return id ? { id, famille: PR[id].family, marque: PR[id].brand, reseau: id in poe ? poe[id] : null, sw: g ? { ports: g.rj45, poe: g.poe, budget: g.budget } : null } : null; };
+  const mk = (l, origine = '') => { const p = E.create({ nom: 'N', materiel: l.map(([id, q]) => ({ nom: nom(id), qte: String(q), origine })) }); return E.autoCable(p, info, PJ.raccordements); };
+  const fit = p => E.compat(p, info, C, nom, marque).list, txt = (l, sur) => fit(mk(l)).filter(x => !sur || x.sur === sur).map(x => x.texte + ' → ' + (x.fix ? x.fix.type + ' ' + (x.fix.nom || '') + ' ' + x.fix.qte : '')).join(' | ');
+  const S = 'netgear-gsm4212px', M = 'shure-mxa920', X = 'biamp-tesiraforte-x';
+  ok('tout va ensemble', txt([[S, 1], [M, 2], [X, 1], ['biamp-desono-ex', 3], ['powersoft-mezzo', 1]]) === '', txt([[S, 1], [M, 2], [X, 1], ['biamp-desono-ex', 3], ['powersoft-mezzo', 1]]));
+  ok('ports PoE dépassés', /11 appareils PoE pour 8 ports PoE.*remplacer Netgear/.test(txt([[S, 1], [M, 11]], 'switch')), txt([[S, 1], [M, 11]], 'switch'));
+  ok('puissance par port', /AW-UE20.*demande 60 W, un port en donne 30.*GSM4212UX/.test(txt([[S, 1], ['panasonic-aw-ue20', 1]], 'switch')), txt([[S, 1], ['panasonic-aw-ue20', 1]], 'switch'));
+  ok('budget PoE', /210 W de PoE pour un budget de 130 W/.test(txt([['yealink-rch80', 1], ['yealink-cm50', 7]], 'switch')), txt([['yealink-rch80', 1], ['yealink-cm50', 7]], 'switch'));
+  ok('aucun switch', /il en faut un de 2 ports.*ajouter Netgear/.test(txt([[M, 2]], 'switch')), txt([[M, 2]], 'switch'));
+  ok('Dante contre AVB', /réseau Dante, que Biamp Devio SCX ne reçoit pas.*remplacer Biamp/.test(txt([[M, 1], ['biamp-devio-scx', 1]], 'micros')), txt([[M, 1], ['biamp-devio-scx', 1]], 'micros'));
+  ok('voies de micro dépassées', /10 micros pour 8 voies/.test(txt([['shure-p300', 1], [M, 10]], 'micros')), txt([['shure-p300', 1], [M, 10]], 'micros'));
+  ok('modèle de DSP', /6 micros, prendre le modèle X 800/.test(txt([['biamp-parle-tcm-x', 6], [X, 1]], 'modele')));
+  ok('sans fil : entrées et antennes', /6 micros sans fil pour 2 entrées.*TesiraFORTE 1/.test(txt([['shure-slxd', 6], [X, 1]], 'sans-fil')) && /2 distributeurs.*ajouter Shure UA844/.test(txt([['shure-slxd', 6]], 'antennes')), txt([['shure-slxd', 6], [X, 1]]));
+  ok('enceintes sans ampli', /3 enceintes passives.*sans amplificateur.*ajouter Powersoft Mezzo/.test(txt([['biamp-desono-ex', 3]], 'amplis')));
+  ok('trop d\'enceintes', /remplacer Powersoft Unica 2/.test(txt([['biamp-desono-ex', 12], ['powersoft-mezzo', 1]], 'amplis')));
+  ok('Q-SYS sans Core', /processeur Q-SYS Core/.test(txt([['q-sys-spa-qf-60x4', 1]])));
+  const go = p => E.adapt(p, info, C, nom, marque, () => E.autoCable(p, info, PJ.raccordements));
+  let p = mk([[S, 1], [M, 2], ['shure-a900-r-gm', 2], [X, 1]], 'reco'); p.materiel[1].qte = '11'; p.materiel[1].origine = ''; E.autoCable(p, info, PJ.raccordements);
+  const d = go(p);
+  ok('adaptation des lignes proposées', d.length === 2 && C.switchs[by.get(p.materiel[0].nom)].poe === 24 && p.materiel[2].qte === '11' && p.switchs.length === 1 && p.switchs[0].nom === p.materiel[0].nom && !fit(p).some(x => x.niveau === 'erreur'), [d.map(x => x.texte), p.switchs]);
+  p = mk([[S, 1], [M, 11]]); ok('ligne choisie par la personne : prévenue, jamais changée', go(p).length === 0 && p.materiel[0].nom === nom(S) && fit(p).length === 1);
+  p = mk([[S, 1], [M, 2], [X, 1]]); ok('appareil sans PoE hors des ports PoE', p.ports.map(r => r.port).join() === 'P1 à P2,P9', p.ports.map(r => r.port));
+  ok('contrôle : une seule alerte switch', E.check(mk([[S, 1], [M, 11]]), '2026-01-15', [], E.compat(mk([[S, 1], [M, 11]]), info, C, nom, marque)).filter(x => /port|PoE/.test(x.texte) && x.niveau === 'erreur').length === 1);
+}
 ok('import nettoyé', E.clean({ nom: 'X', id: '<b>', besoins: 'x', materiel: [null, { nom: { a: 1 }, qte: 2 }] }).materiel[0].qte === '2');
 ok('Markdown', /\| A\\\|B \|/.test(E.markdown(E.create({ nom: 'N', besoins: [{ exigence: 'A|B', solution: 's' }] }))));
 console.log(`${n - ko}/${n} tests réussis`);

@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#171b20">
-  <meta name="diagsav-version" content="1.34.0">
+  <meta name="diagsav-version" content="1.35.0">
   <meta name="description" content="Du brief au dossier technique : besoin, matériel, câblage et contrôle de cohérence.">
   <title>Assistant AV — Dossiers de projet audiovisuel</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -48,19 +48,38 @@
         </svg>
         <span class="brand__name">Assistant AV</span>
       </a>
-      <nav class="nav__links" aria-label="Sections">
-        <a class="nav__link" href="#/" data-tab="home">Accueil</a>
-        <a class="nav__link" href="#/projets" data-tab="projets">Projets</a>
-        <a class="nav__link" href="#/produits" data-tab="produits">Produits</a>
-        <a class="nav__link" href="#/outils" data-tab="outils">Outils</a>
-        <a class="nav__link" href="#/veille" data-tab="news">Veille</a>
-      </nav>
-      <span class="netstate" title="État de la connexion">
-        <span class="led" id="net-led" aria-hidden="true"></span>
-        <span class="netstate__label" id="net-label">En ligne</span>
-      </span>
+      <span class="netstate" id="net-state" role="status" hidden>Hors ligne</span>
+      <div class="topsearch" id="topsearch">
+        <form class="topsearch__form" role="search" id="gsearch-form" autocomplete="off">
+          <label for="gsearch-input" class="visually-hidden">Rechercher dans tout le site</label>
+          <svg class="topsearch__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <input id="gsearch-input" class="topsearch__input" type="search" inputmode="search" enterkeyhint="search" placeholder="Rechercher" title="Symptôme, produit ou actualité (Ctrl K)">
+        </form>
+        <div id="gsearch-results" class="gresults topsearch__results" aria-live="polite" hidden></div>
+      </div>
+      <button type="button" class="navbtn navbtn--search" id="btn-search" aria-label="Rechercher" aria-expanded="false" aria-controls="topsearch">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <div class="menu">
+        <button type="button" class="navbtn" id="btn-menu" aria-expanded="false" aria-controls="menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Menu</span>
+        </button>
+        <nav class="menu__panel" id="menu" aria-label="Sections" hidden>
+          <a class="nav__link" href="#/" data-tab="home">Accueil</a>
+          <a class="nav__link" href="#/projets" data-tab="projets">Projets</a>
+          <a class="nav__link" href="#/produits" data-tab="produits">Produits</a>
+          <a class="nav__link" href="#/diagnostic" data-tab="diag">Diagnostic</a>
+          <a class="nav__link" href="#/outils" data-tab="outils">Outils</a>
+          <a class="nav__link" href="#/veille" data-tab="news">Veille</a>
+        </nav>
+      </div>
     </div>
   </header>
+
+  <div class="update-bar" id="update-bar" role="status" hidden>
+    <span>Une nouvelle version du site est prête.</span>
+    <button type="button" class="btn btn--small btn--primary" id="btn-update">Recharger</button>
+  </div>
 
   <div class="preview-banner" id="preview-banner" role="status" hidden>
     <span><strong>Mode test</strong> — vous naviguez dans vos modifications, rien n'est publié.</span>
@@ -98,15 +117,6 @@
         <h1 id="hub-title" class="hub__title">Assistant AV</h1>
         <p class="hub__lead">Du brief au dossier technique, sans incohérence.</p>
         <p class="hub__cta"><a class="btn btn--primary" href="#/projets">Ouvrir mes projets</a></p>
-        <form class="search" role="search" id="gsearch-form" autocomplete="off">
-          <label for="gsearch-input" class="visually-hidden">Rechercher dans tout le site</label>
-          <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <input id="gsearch-input" class="search__input" type="search" inputmode="search" enterkeyhint="search"
-                 placeholder="Un symptôme, un produit, une actualité…">
-          <kbd class="search__kbd" aria-hidden="true">Ctrl K</kbd>
-        </form>
-        <p class="search__hint quick hub-quick" id="hub-quick" aria-label="Symptômes fréquents"></p>
-        <div id="gsearch-results" class="gresults" aria-live="polite"></div>
       </div>
       <section class="hub-projects" id="hub-projects" aria-labelledby="hub-projects-title" hidden>
         <h2 class="pp-h2" id="hub-projects-title">Reprendre un projet</h2>
@@ -132,7 +142,6 @@
           <span class="hcard__text">Diagnostic, calculs réseau, comparaison, formation.</span>
         </a></li>
       </ol>
-        <p class="hub__project hub__project--end">Site réalisé pour une candidature de Conseiller technique · <a href="#/projet">Découvrir le site</a> · <a href="#/visite">Visite guidée (6 scénarios)</a></p>
     </section>
 
     <!-- Diagnostic : liste des symptômes -->

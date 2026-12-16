@@ -34,7 +34,7 @@
 
   /* ---------- contrôle ---------- */
   function counts(p) {
-    const list = E.check(p, today(), regles);
+    const list = E.check(p, today(), regles, fit(p));
     return { list, e: list.filter(x => x.niveau === 'erreur').length, a: list.filter(x => x.niveau === 'alerte').length };
   }
   function status(c) {
@@ -78,7 +78,7 @@
     try {
       const raw = JSON.parse(await f.text()), p = E.clean(raw);
       const old = all().find(x => x.id === p.id);
-      if (old && !window.confirm('« ' + old.nom + ' » existe déjà sur cet appareil. Le remplacer par la sauvegarde ?')) return;
+      if (old && !await askUser('« ' + old.nom + ' » existe déjà sur cet appareil. La sauvegarde prendra sa place.', 'Remplacer', { title: 'Remplacer ce projet ?', danger: true })) return;
       if (!save(p, false)) return;
       let ok = true;
       if (Array.isArray(raw.fichiers)) try { await F.unpack(p.id, raw.fichiers); } catch { ok = false; }
@@ -156,9 +156,9 @@
   /** Liste de fiches repliables : une ligne lisible, le formulaire à l'ouverture. */
   function rows(ctx, key, cfg) {
     const box = h('div', { class: 'pj-rows' });
-    const remove = (r, i) => {
-      if (!window.confirm('Supprimer « ' + (cfg.title(r) || 'cette ligne') + ' » ?')) return;
-      ctx.p[key].splice(i, 1);
+    const remove = async r => {
+      if (!await askUser('« ' + (cfg.title(r) || 'Cette ligne') + ' » sera supprimé du projet.', 'Supprimer', { title: 'Supprimer cette ligne ?', danger: true })) return;
+      ctx.p[key].splice(ctx.p[key].indexOf(r), 1);
       if (CABLING.includes(key)) E.dismiss(ctx.p, key, r);
       ctx.changed(); draw();
     };
@@ -173,7 +173,7 @@
           form(r, cfg.fields, () => { if (r.origine) r.origine = ''; head(); ctx.changed(); }),   // modifiée : la ligne est à vous
           h('div', { class: 'pp-actions' },
             h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: () => { list.splice(i + 1, 0, Object.assign({}, r)); ctx.changed(); draw(i + 1); } }, 'Dupliquer'),
-            h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: () => remove(r, i) }, 'Supprimer'))); };
+            h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: () => remove(r) }, 'Supprimer'))); };
         const d = h('details', { class: 'pj-row', open: i === openIndex, ontoggle: e => { if (e.target === d && d.open) build(); } }, h('summary', null, h('span', { class: 'pj-row__main' }, title, sub), meta, h('span', { class: 'pj-row__edit' }, 'Modifier')), body);
         if (i === openIndex) build();
         return d;
@@ -196,10 +196,10 @@
       const t = htmlTable(e.clipboardData ? e.clipboardData.getData('text/html') : '');
       if (t) { e.preventDefault(); ta.value = t; }
     } });
-    const run = replace => {
+    const run = async replace => {
       const r = E.parseTable(key, ta.value);
       if (!r.rows.length) { toast('Aucune ligne reconnue dans ce tableau'); return; }
-      if (replace && ctx.p[key].length && !window.confirm('Remplacer les ' + ctx.p[key].length + ' lignes actuelles ?')) return;
+      if (replace && ctx.p[key].length && !await askUser('Les ' + ctx.p[key].length + ' lignes actuelles seront remplacées.', 'Remplacer', { title: 'Remplacer la liste ?', danger: true })) return;
       ctx.p[key] = replace ? r.rows : ctx.p[key].concat(r.rows);
       if (r.total != null) ctx.p.totalAnnonce = String(r.total).replace('.', ',');
       if (key === 'materiel') E.autoCable(ctx.p, info, regCable);
@@ -237,7 +237,7 @@
   function tile(name) { const t = h('span', { class: 'pj-tile', 'aria-hidden': 'true' }); t.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (SVG[name] || SVG.box) + '</svg>'; return t; }
   const plain = t => A.normalize(t).replace(/[ .]/g, '');
   const bare = t => A.normalize(t).replace(/\b(de|du|des|la|le|les|a|en)\b/g, '').replace(/[ .]/g, '');   // « Micro de plafond » = « Micro plafond »
-  let book = null, facts = {}, net = { poe: new Map(), sw: new Map(), out: new Set() }, regCable = [];
+  let book = null, facts = {}, net = { poe: new Map(), sw: new Map(), out: new Set() }, regCable = [], regFit = null;
   /** Catalogue prêt à chercher : [{ id, value, sub, mots, famille, groupe }] et accès par nom. */
   function catalogue() {
     if (book) return book;
@@ -254,7 +254,7 @@
   async function loadBook() {
     const get = async f => { try { return await A.loadJson('data/' + f + '.json'); } catch (err) { console.error('[Assistant AV]', err); return {}; } };
     const [cat, con, out, pj] = await Promise.all(['catalogue', 'connectique', 'outils', 'projets'].map(get));
-    synonyms = cat.synonyms || {}; facts = cat.products || {}; regles = pj.incompatibilites || []; regCable = pj.raccordements || [];
+    synonyms = cat.synonyms || {}; facts = cat.products || {}; regles = pj.incompatibilites || []; regCable = pj.raccordements || []; regFit = pj.compatibilite || null;
     const POE = { poe: 'PoE', 'poe+': 'PoE+', 'poe++3': 'PoE++', 'poe++4': 'PoE++ type 4' };
     const poe = new Map(), sw = new Map(), outs = new Set(), R = pj.reseau || {};
     for (const x of catalogue().list) {
@@ -262,6 +262,8 @@
       const ports = c ? Object.fromEntries(c.ports.map(y => [y.type, y.nombre])) : {};
       if (x.famille === 'switch-reseau') {
         const o = ((out.poe || {}).switchs || []).find(y => y.product === x.id) || {}, t = txt.match(/(\d+) ports/), b = txt.match(/(\d+) W(?! par| PoE)/g);
+        const g = ((regFit || {}).switchs || {})[x.id];
+        if (g) { sw.set(x.id, { ports: g.rj45, poe: g.poe, budget: g.budget }); continue; }
         sw.set(x.id, { ports: c ? (ports.poe_out || 0) + (ports.rj45 || 0) + (ports.sfp || 0) : o.ports || (t ? +t[1] : ''), budget: o.budget || (c && c.poe_budget) || (b ? Math.max(...b.map(y => parseInt(y, 10))) : '') });
         continue;
       }
@@ -276,7 +278,39 @@
   }
   function info(row) {
     const x = find(row);
-    return x ? { famille: x.famille, marque: x.p.brand, reseau: net.poe.has(x.id) ? net.poe.get(x.id) : null, sw: net.sw.get(x.id) || null, poeOut: net.out.has(x.id) } : null;
+    return x ? { id: x.id, famille: x.famille, marque: x.p.brand, reseau: net.poe.has(x.id) ? net.poe.get(x.id) : null, sw: net.sw.get(x.id) || null, poeOut: net.out.has(x.id) } : null;
+  }
+
+  /* ---------- les appareils vont-ils ensemble ? ---------- */
+  const nameOf = id => { const x = A.data().products.get(id); return x ? A.productLabel(x) : id; }, brandOf = id => (A.data().products.get(id) || {}).brand;
+  const recable = p => E.autoCable(p, info, regCable);
+  const fit = p => E.compat(p, info, regFit, nameOf, brandOf);
+  const adapted = new Map();   // ce que le site vient d'adapter, par projet (le temps de la visite)
+  /** Recalcule le câblage, puis adapte les lignes proposées par le site et jamais modifiées. */
+  function settle(p) {
+    recable(p);
+    const done = E.adapt(p, info, regFit, nameOf, brandOf, () => recable(p)), old = (adapted.get(p.id) || []).filter(x => p.materiel.some(r => r.nom === x.nom) && !done.some(y => y.avant.nom === x.nom));
+    adapted.set(p.id, [...old, ...done.map(({ avant, nom, qte, texte }) => ({ avant, nom, qte, texte }))]);
+    return done;
+  }
+  const change = x => x.avant.nom !== x.nom ? x.avant.nom + ' remplacé par ' + (Number(x.qte) > 1 ? x.qte + ' × ' : '') + x.nom : x.nom + ' : quantité passée de ' + (x.avant.qte || 1) + ' à ' + x.qte;
+  const fixLabel = f => f.type === 'remplacer' ? 'Remplacer par ' + (f.qte > 1 ? f.qte + ' × ' : '') + f.nom : f.type === 'ajouter' ? 'Ajouter ' + (f.qte > 1 ? f.qte + ' × ' : '') + f.nom : 'Passer à ' + f.qte;
+  /** Encadré en haut du matériel : ce qui a été adapté, ce qui ne va plus. */
+  function fitPanel(ctx) {
+    const done = adapted.get(ctx.p.id) || [], list = fit(ctx.p).list;
+    if (!done.length && !list.length) return null;
+    const forget = x => adapted.set(ctx.p.id, done.filter(y => y !== x));
+    const line = (cls, icon, text, ...tools) => h('li', { class: 'pj-fit__row pj-fit__row--' + cls }, h('span', { class: 'pj-fit__icon', 'aria-hidden': 'true' }, icon), h('div', { class: 'pj-fit__text' }, text), h('div', { class: 'pj-fit__tools' }, tools));
+    return h('section', { class: 'pj-fit', 'aria-label': 'Compatibilité du matériel' }, h('ul', { class: 'pj-fit__list' },
+      done.map(x => line('ok', '✓', [h('strong', null, change(x)), h('span', null, x.texte)],
+        h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: () => {
+          const row = ctx.p.materiel.find(y => y.nom === x.nom); forget(x);
+          if (row) { E.applyFix(ctx.p, { type: 'remplacer', row, nom: x.avant.nom, qte: Number(x.avant.qte) || 1 }, info); row.origine = ''; }
+          ctx.gear();
+        } }, 'Annuler'),
+        h('button', { type: 'button', class: 'pj-close pj-ask__del', 'aria-label': 'Masquer ce message', onclick: () => { forget(x); ctx.redraw(); } }, '✕'))),
+      list.map(x => line(x.niveau, x.niveau === 'info' ? 'i' : '!', h('span', null, x.texte),
+        x.fix ? h('button', { type: 'button', class: 'btn btn--small', onclick: () => { E.applyFix(ctx.p, x.fix, info); (x.fix.row || ctx.p.materiel[ctx.p.materiel.length - 1]).origine = 'reco'; ctx.gear();   /* proposition du site acceptée : elle suivra les prochains changements */ toast('Matériel mis à jour'); } }, fixLabel(x.fix)) : null))));
   }
 
   /* ---------- quantité, retrait, remplacement ---------- */
@@ -286,9 +320,9 @@
     return h('div', { class: 'pj-step', role: 'group', 'aria-label': 'Quantité de ' + row.nom },
       h('button', { type: 'button', 'aria-label': 'Un de moins', onclick: () => set(-1) }, '−'), n, h('button', { type: 'button', 'aria-label': 'Un de plus', onclick: () => set(1) }, '+'));
   }
-  function drop(ctx, row) {
+  async function drop(ctx, row) {
     const o = E.orphans(ctx.p, row), mine = [...o.ports, ...o.liaisons].filter(x => x.origine !== 'auto').length;
-    if (!window.confirm('Retirer « ' + (row.nom || 'cet appareil') + ' »' + (mine ? ' et ' + (mine > 1 ? 'ses ' + mine + ' branchements' : 'son branchement') : '') + ' du projet ?')) return false;
+    if (!await askUser('« ' + (row.nom || 'Cet appareil') + ' »' + (mine ? ' et ' + (mine > 1 ? 'ses ' + mine + ' branchements' : 'son branchement') : '') + (mine ? ' seront retirés' : ' sera retiré') + ' du projet.', 'Retirer', { title: 'Retirer cet appareil ?', danger: true })) return false;
     ctx.p.ports = ctx.p.ports.filter(x => !o.ports.includes(x)); ctx.p.liaisons = ctx.p.liaisons.filter(x => !o.liaisons.includes(x));
     ctx.p.materiel = ctx.p.materiel.filter(x => x !== row);
     ctx.gear();
@@ -311,6 +345,17 @@
     d.addEventListener('close', () => { window.removeEventListener('hashchange', leave); d.remove(); });
     document.body.append(d);
     return d;
+  }
+  /** Question posée dans le site. Promesse : true si la personne confirme. */
+  function askUser(text, yes, { danger = false, title = '' } = {}) {
+    return new Promise(done => {
+      const d = dialog('pj-confirm', title || text); let ok = false;
+      const no = h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => d.close() }, 'Annuler');
+      const go = h('button', { type: 'button', class: 'btn ' + (danger ? 'btn--danger' : 'btn--primary'), onclick: () => { ok = true; d.close(); } }, yes);
+      fill(d, h('div', { class: 'pj-confirm__in' }, title ? h('h2', { class: 'pj-confirm__title' }, title) : null, h('p', { class: 'pj-confirm__text' }, text), h('div', { class: 'pj-confirm__foot' }, no, go)));
+      d.addEventListener('close', () => done(ok));
+      d.showModal(); (danger ? no : go).focus();
+    });
   }
   const closer = d => h('button', { type: 'button', class: 'pj-close', 'aria-label': 'Fermer', onclick: () => d.close() }, '✕');
 
@@ -346,8 +391,8 @@
       };
       const reply = grow('pj-ask__a', { 'aria-label': 'Solution proposée', placeholder: 'Votre réponse' }, b.solution, v => { b.solution = v; show(); count(); ctx.changed(); });
       const ask = grow('pj-ask__q', { 'aria-label': 'Exigence', placeholder: 'Exigence', onkeydown: enter(() => reply.ta.focus()) }, b.exigence, v => { b.exigence = v; ctx.changed(); });
-      const del = h('button', { type: 'button', class: 'pj-close pj-ask__del', 'aria-label': 'Supprimer l\'exigence', onclick: () => {
-        if ((b.exigence + b.solution).trim() && !window.confirm('Supprimer « ' + short(b.exigence || 'cette ligne', 60) + ' » ?')) return;
+      const del = h('button', { type: 'button', class: 'pj-close pj-ask__del', 'aria-label': 'Supprimer l\'exigence', onclick: async () => {
+        if ((b.exigence + b.solution).trim() && !await askUser('« ' + short(b.exigence || 'Cette ligne', 90) + ' » et sa réponse seront supprimées.', 'Supprimer', { title: 'Supprimer cette exigence ?', danger: true })) return;
         ctx.p.besoins.splice(ctx.p.besoins.indexOf(b), 1); li.remove(); count(); ctx.changed(); next.ta.focus();
       } }, '✕');
       show();
@@ -387,7 +432,7 @@
       let l = []; try { l = await F.list(ctx.p.id); } catch { /* stockage indisponible : signalé à l'ajout */ }
       box.hidden = !l.length;
       fill(box, l.map(x => h('li', { class: 'pj-file' }, h('button', { type: 'button', class: 'pj-file__open', onclick: () => F.open(x) }, glyph('pj-file__icon', PAGE), h('span', { class: 'pj-file__name' }, x.nom), h('span', { class: 'pj-file__size' }, weight(x.taille))),
-        h('button', { type: 'button', class: 'pj-close pj-ask__del', 'aria-label': 'Retirer ' + x.nom, onclick: async () => { if (window.confirm('Retirer « ' + x.nom + ' » du projet ?')) { await F.remove(x.id); draw(); } } }, '✕'))));
+        h('button', { type: 'button', class: 'pj-close pj-ask__del', 'aria-label': 'Retirer ' + x.nom, onclick: async () => { if (await askUser('« ' + x.nom + ' » sera retiré du projet.', 'Retirer', { title: 'Retirer ce fichier ?', danger: true })) { await F.remove(x.id); draw(); } } }, '✕'))));
     };
     const take = async files => {
       let n = 0, rows = [];
@@ -432,9 +477,9 @@
       x && (f.facts || []).length ? h('ul', { class: 'pj-facts' }, f.facts.concat(more).filter(t => bare(t) !== bare(x.sub)).map(t => h('li', null, t))) : null,
       wires.length ? h('section', null, h('h3', { class: 'pj-sheet__h' }, 'Branché à'), h('ul', { class: 'pj-wires' }, wires.map(([a, b]) => h('li', null, h('span', null, a), b ? h('span', { class: 'muted' }, b) : null)))) : null,
       x ? h('p', { class: 'pp-note' }, 'Source : ' + A.productSourceLabel(x.p) + (x.p.status === 'draft' ? ', à valider' : '') + '. ', x.p.url ? h('a', { href: x.p.url, target: '_blank', rel: 'noopener' }, 'Fiche constructeur') : h('a', { href: '#/produits/' + encodeURIComponent(x.id) }, 'Fiche complète')) : null),
-      h('footer', { class: 'pj-sheet__foot' }, stepper(row, () => ctx.gear(), () => { if (drop(ctx, row)) d.close(); }),
+      h('footer', { class: 'pj-sheet__foot' }, stepper(row, () => ctx.gear(), async () => { if (await drop(ctx, row)) d.close(); }),
         h('button', { type: 'button', class: 'btn btn--small', onclick: () => { d.close(); picker(ctx, { replace: row }); } }, 'Remplacer'),
-        h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: () => { if (drop(ctx, row)) d.close(); } }, 'Retirer')));
+        h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: async () => { if (await drop(ctx, row)) d.close(); } }, 'Retirer')));
     d.showModal();
   }
 
@@ -452,13 +497,22 @@
       ctx.p.materiel.push(E.create({ materiel: [{ nom: name, qte: '1', lot }] }).materiel[0]);
       ctx.gear(); draw(false);
     };
-    const footer = () => { const n = ctx.p.materiel.reduce((t, r) => t + E.qty(r), 0); fill(foot, h('span', { 'aria-live': 'polite' }, replace ? 'Le câblage suivra le nouvel appareil.' : plural(n, 'appareil dans le projet', 'appareils dans le projet')), h('button', { type: 'button', class: 'btn btn--primary', onclick: () => d.close() }, replace ? 'Annuler' : 'Terminer')); };
+    let last = [];
+    ctx.onGear = done => { last = done; };
+    d.addEventListener('close', () => { ctx.onGear = null; });
+    /** Dernier changement, ou premier point qui ne va pas, sans quitter la fenêtre. */
+    const notice = () => {
+      if (last.length) return h('span', { class: 'pj-picker__note pj-picker__note--ok' }, 'Adapté : ' + change(last[0]) + '.');
+      const l = fit(ctx.p).list.filter(x => x.niveau !== 'info');
+      return l.length ? h('span', { class: 'pj-picker__note' }, l[0].texte + (l.length > 1 ? ' (' + (l.length - 1) + ' autre' + (l.length > 2 ? 's' : '') + ')' : '')) : null;
+    };
+    const footer = () => { const n = ctx.p.materiel.reduce((t, r) => t + E.qty(r), 0); fill(foot, h('div', { class: 'pj-picker__state', 'aria-live': 'polite' }, h('span', null, replace ? 'Le câblage suivra le nouvel appareil.' : plural(n, 'appareil dans le projet', 'appareils dans le projet')), replace ? null : notice()), h('button', { type: 'button', class: 'btn btn--primary', onclick: () => d.close() }, replace ? 'Annuler' : 'Terminer')); };
     const cardOf = x => {
       const row = inProject(x.value), f = (facts[x.id] || {}).facts || [];
       return h('li', { class: 'pj-card' + (row && !replace ? ' is-in' : '') },
         h('div', { class: 'pj-card__top' }, tile(FAMILY_ICON[x.famille]), h('div', { class: 'pj-card__id' }, h('h3', { class: 'pj-card__name' }, x.value), h('p', { class: 'pj-card__type' }, x.sub))),
         h('ul', { class: 'pj-card__facts' }, f.filter(t => bare(t) !== bare(x.sub)).slice(0, 3).map(t => h('li', null, t))),
-        h('div', { class: 'pj-card__act' }, row && !replace ? stepper(row, () => { ctx.gear(); footer(); }, () => { if (drop(ctx, row)) draw(false); })
+        h('div', { class: 'pj-card__act' }, row && !replace ? stepper(row, () => { ctx.gear(); footer(); }, async () => { if (await drop(ctx, row)) draw(false); })
           : h('button', { type: 'button', class: 'btn btn--small', 'aria-label': (replace ? 'Choisir ' : 'Ajouter ') + x.value, disabled: replace && plain(replace.nom) === plain(x.value), onclick: () => put(x.value, x.groupe) }, replace ? 'Choisir' : 'Ajouter')));
     };
     function draw(top = true) {
@@ -514,7 +568,7 @@
       const groups = new Map();
       for (const row of list) { const g = groupOf(row); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(row); }
       const n = list.reduce((t, x) => t + E.qty(x), 0);
-      return [h('div', { class: 'pj-bar' }, h('p', { class: 'pj-bar__count' }, plural(n, 'appareil', 'appareils')), h('div', { class: 'pj-bar__actions' }, reco(ctx.p.reco ? 'Revoir la proposition' : 'Partir du besoin'), add)),
+      return [fitPanel(ctx), h('div', { class: 'pj-bar' }, h('p', { class: 'pj-bar__count' }, plural(n, 'appareil', 'appareils')), h('div', { class: 'pj-bar__actions' }, reco(ctx.p.reco ? 'Revoir la proposition' : 'Partir du besoin'), add)),
         GROUPS.concat('Autres').filter(g => groups.has(g)).map(g => h('section', { class: 'pj-group' }, h('h2', { class: 'pj-group__title' }, g),
           h('ul', { class: 'pj-gear' }, groups.get(g).map(row => h('li', { class: 'pj-item' },
             h('button', { type: 'button', class: 'pj-item__open', onclick: () => sheet(ctx, row) }, tile(iconOf(row)),
@@ -570,7 +624,7 @@
           A.downloadFile(slug(ctx.p.nom) + '.json', JSON.stringify(fichiers && fichiers.length ? Object.assign({}, ctx.p, { fichiers }) : ctx.p, null, 2), 'application/json'); ctx.redraw();
         } }, 'Télécharger la sauvegarde'),
         h('button', { type: 'button', class: 'btn btn--ghost', onclick: async () => { const c = E.create(Object.assign({}, ctx.p, { id: null, nom: ctx.p.nom + ' (copie)', sauve: '' })); if (save(c)) { let ok = true; try { await F.copy(ctx.p.id, c.id); } catch { ok = false; } toast(ok ? 'Copie créée' : 'Copie créée, sans les pièces jointes'); navigate(href(c)); } } }, 'Dupliquer en nouvelle version'),
-        h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => { if (window.confirm('Supprimer « ' + ctx.p.nom + ' » de cet appareil ? Sans sauvegarde, il sera perdu.')) { write(all().filter(x => x.id !== ctx.p.id)); F.clear(ctx.p.id).catch(() => {}); toast('Projet supprimé'); navigate('#/projets'); } } }, 'Supprimer le projet')))]
+        h('button', { type: 'button', class: 'btn btn--ghost', onclick: async () => { if (await askUser('« ' + ctx.p.nom + ' » sera supprimé de cet appareil. Sans sauvegarde, il sera perdu.', 'Supprimer', { title: 'Supprimer ce projet ?', danger: true })) { write(all().filter(x => x.id !== ctx.p.id)); F.clear(ctx.p.id).catch(() => {}); toast('Projet supprimé'); navigate('#/projets'); } } }, 'Supprimer le projet')))]
   };
   const out = (title, text, label, run) => h('li', null, h('div', null, h('strong', null, title), h('p', { class: 'pp-note' }, text)), h('button', { type: 'button', class: 'btn btn--small', onclick: run }, label));
 
@@ -584,7 +638,7 @@
   async function exportPdf(p, client) {
     p = E.visible(p);
     const { e } = counts(p);
-    if (client && e && !window.confirm(plural(e, 'point reste', 'points restent') + ' à corriger dans ce dossier (liste sous le nom du projet). Créer quand même le PDF client ?')) return;
+    if (client && e && !await askUser(plural(e, 'point reste', 'points restent') + ' à corriger dans ce dossier. La liste s\'ouvre sous le nom du projet.', 'Créer quand même', { title: 'Créer le PDF client ?' })) return;
     let PDF;
     try { PDF = await A.loadScript('pdf.js', 'DIAGSAV_PDF'); } catch (err) { toast('Export indisponible : ' + err.message); return; }
     const date = fmtDate(today());
@@ -640,7 +694,7 @@
     const body = h('div');
     const crumbs = () => A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Projets', href: '#/projets' }, { label: p.nom || 'Sans nom' }]);
     const ctx = {
-      p, onChange: null,
+      p, onChange: null, onGear: null,
       title() { title.textContent = p.nom || 'Sans nom'; who.textContent = [p.client, p.echeance && 'fin le ' + fmtDate(p.echeance)].filter(Boolean).join(', '); crumbs(); },
       refresh() {
         const s = status(counts(p));
@@ -654,11 +708,19 @@
       },
       changed() { save(p); ctx.refresh(); if (ctx.onChange) ctx.onChange(); },
       /** Le matériel a changé : le câblage proposé est recalculé. */
-      gear() { E.autoCable(p, info, regCable); ctx.changed(); if (!document.querySelector('.pj-picker[open]')) ctx.redraw(); },
+      gear() {
+        const bad = () => fit(p).list.filter(x => x.niveau !== 'info').map(x => x.sur), before = ctx.bad || [], done = settle(p);
+        ctx.bad = bad(); ctx.changed();
+        if (ctx.onGear) ctx.onGear(done);
+        if (document.querySelector('.pj-picker[open]')) return;
+        ctx.redraw();
+        if (done.length) toast('Adapté : ' + change(done[0])); else if (ctx.bad.some(x => !before.includes(x))) toast('Ce matériel ne va plus ensemble : voir en haut de la page');
+      },
       redraw() { ctx.onChange = null; fill(body, VIEWS[tab](ctx)); }
     };
     if (tab === 'cablage') { E.autoCable(p, info, regCable); save(p, false); }
     const edit = h('button', { type: 'button', class: 'pj-close pj-name__edit', 'aria-label': 'Modifier le nom, le client et la date', onclick: () => infos(ctx) }, glyph('', PENCIL));
+    ctx.bad = fit(p).list.filter(x => x.niveau !== 'info').map(x => x.sur);
     ctx.title(); ctx.refresh();
     fill(root, h('header', { class: 'pj-head' }, h('div', { class: 'pj-name' }, title, edit), h('p', { class: 'pj-meta' }, badge, who)),
       h('nav', { class: 'filters filters--text pp-tabs pj-tabs', 'aria-label': 'Rubriques du projet' }, TABS.map(([t, l]) => h('a', { class: 'ftext', href: href(p, t), 'aria-current': t === tab ? 'true' : null }, l))),
@@ -673,12 +735,12 @@
     return '#/recommander?' + ['projet=' + p.id, ...qs].join('&');
   }
   /** Verse une recommandation (dossier construit par app.js) dans le projet, ou dans un nouveau. */
-  function fromReco(d, hash, lien) {
+  async function fromReco(d, hash, lien) {
     const base = lien ? all().find(x => x.id === lien.id) : E.create({ nom: 'Nouveau projet' });
     if (!base) { toast('Ce projet n\'est plus sur cet appareil'); return; }
-    if (base.materiel.some(r => r.origine === 'reco') && !window.confirm('Remplacer le matériel et les liaisons proposés la dernière fois ? Ce que vous avez modifié ou saisi est gardé.')) return;
+    if (base.materiel.some(r => r.origine === 'reco') && !await askUser('Le matériel et les liaisons proposés la dernière fois seront remplacés. Ce que vous avez modifié ou saisi est gardé.', 'Remplacer', { title: 'Remplacer la proposition ?' })) return;
     const r = E.applyReco(base, d, hash, today());
-    E.autoCable(r.projet, info, regCable);
+    adapted.delete(r.projet.id); settle(r.projet);
     if (!save(r.projet)) return;
     toast(plural(r.ajoutes, 'matériel proposé', 'matériels proposés') + (r.gardes.length ? ', ' + plural(r.gardes.length, 'déjà présent', 'déjà présents') : ''));
     navigate(href(r.projet, lien ? 'materiel' : 'besoin'));

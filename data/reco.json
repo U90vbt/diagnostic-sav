@@ -2500,6 +2500,13 @@
     },
     {
       "type": "regle",
+      "si": "nb_hf > 2 et niveau != \"essentiel\"",
+      "niveau": "alerte",
+      "message": "{nb_hf} micros sans fil : le TesiraFORTÉ X n'a que 2 entrées analogiques. Prendre des récepteurs en version Dante, ou le TesiraFORTÉ à 12 entrées.",
+      "source": "Guide de l'audio 2025, p. 10"
+    },
+    {
+      "type": "regle",
       "si": "type == \"conf\" et micro_conf != \"sans_fil\"",
       "niveau": "alerte",
       "message": "Salle sonorisée : ces micros captent aussi les enceintes, avec un risque de larsen. Régler la sonorisation par zones, ou garder un micro sans fil pour l'orateur.",

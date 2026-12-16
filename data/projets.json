@@ -122,8 +122,8 @@
       "aver-mt500": "",
       "shure-mxa320": "PoE à préciser",
       "shure-mxa925": "PoE à préciser",
-      "shure-mxa710": "PoE à préciser",
-      "shure-mxa310": "PoE à préciser",
+      "shure-mxa710": "PoE",
+      "shure-mxa310": "PoE",
       "shure-mxn5-c": "PoE+",
       "shure-mxw-next-2": "",
       "soundtube-ipd-rs62-ez": "PoE+",
@@ -233,5 +233,299 @@
       ],
       "cable": "Câble haut-parleur"
     }
-  ]
+  ],
+  "compatibilite": {
+    "note": "Capacités relevées dans les fiches du catalogue (decisions.json, catalogue.json). switchs : ports RJ45, ports PoE, watts par port, budget. option : budget dépendant d'un module d'alimentation, jamais proposé d'office.",
+    "switchs": {
+      "netgear-gsm4210pd": {
+        "rj45": 9,
+        "poe": 8,
+        "w": 30,
+        "budget": 110
+      },
+      "netgear-gsm4210px": {
+        "rj45": 8,
+        "poe": 8,
+        "w": 30,
+        "budget": 220
+      },
+      "netgear-gsm4212p": {
+        "rj45": 10,
+        "poe": 8,
+        "w": 30,
+        "budget": 125
+      },
+      "netgear-gsm4212px": {
+        "rj45": 10,
+        "poe": 8,
+        "w": 30,
+        "budget": 240
+      },
+      "netgear-gsm4212ux": {
+        "rj45": 10,
+        "poe": 8,
+        "w": 90,
+        "budget": 720
+      },
+      "netgear-gsm4230p": {
+        "rj45": 26,
+        "poe": 24,
+        "w": 30,
+        "budget": 300
+      },
+      "netgear-gsm4230px": {
+        "rj45": 26,
+        "poe": 24,
+        "w": 30,
+        "budget": 480
+      },
+      "netgear-gsm4230up": {
+        "rj45": 26,
+        "poe": 24,
+        "w": 90,
+        "budget": 1440
+      },
+      "netgear-gsm4248p": {
+        "rj45": 40,
+        "poe": 40,
+        "w": 30,
+        "budget": 480
+      },
+      "netgear-gsm4248px": {
+        "rj45": 40,
+        "poe": 40,
+        "w": 30,
+        "budget": 960
+      },
+      "netgear-gsm4248ux": {
+        "rj45": 40,
+        "poe": 40,
+        "w": 90,
+        "budget": 2880
+      },
+      "netgear-gsm4328": {
+        "rj45": 24,
+        "poe": 24,
+        "w": 30,
+        "budget": 648
+      },
+      "netgear-gsm4352": {
+        "rj45": 48,
+        "poe": 48,
+        "w": 30,
+        "budget": 236,
+        "option": true
+      },
+      "netgear-xsm4340v": {
+        "rj45": 24,
+        "poe": 24,
+        "w": 90,
+        "budget": 290,
+        "option": true
+      },
+      "netgear-msm4310": {
+        "rj45": 8,
+        "poe": 8,
+        "w": 90,
+        "budget": 522,
+        "option": true
+      },
+      "yealink-rch40-e2": {
+        "rj45": 4,
+        "poe": 4,
+        "w": 15.4,
+        "budget": 90
+      },
+      "yealink-rch80": {
+        "rj45": 8,
+        "poe": 8,
+        "w": 30,
+        "budget": 130
+      },
+      "yealink-rch240": {
+        "rj45": 24,
+        "poe": 24,
+        "w": 30,
+        "budget": 370
+      }
+    },
+    "micros": {
+      "dante": [
+        "shure-mxa901",
+        "shure-mxa920",
+        "shure-mxa925",
+        "shure-mxa710",
+        "shure-mxa310",
+        "shure-mxa320",
+        "yealink-cm50",
+        "biamp-bma360d-i"
+      ],
+      "avb": [
+        "biamp-parle-tcm-x",
+        "biamp-parle-tcm-1",
+        "biamp-parle-ttm-x"
+      ]
+    },
+    "processeurs": {
+      "biamp-tesiraforte-x": {
+        "voies": 16,
+        "analogique": 2,
+        "reseau": [
+          "dante",
+          "avb"
+        ],
+        "modeles": [
+          [
+            4,
+            "X 400"
+          ],
+          [
+            8,
+            "X 800"
+          ],
+          [
+            16,
+            "X 1600"
+          ]
+        ],
+        "source": "Guide de l'audio 2025, p. 10"
+      },
+      "biamp-tesiraforte": {
+        "voies": 12,
+        "analogique": 12,
+        "reseau": [
+          "dante",
+          "avb"
+        ],
+        "source": "catalogue Focus été 2026, p. 62, selon la version"
+      },
+      "biamp-devio-scx": {
+        "voies": 8,
+        "reseau": [
+          "avb"
+        ],
+        "modeles": [
+          [
+            4,
+            "SCX 400"
+          ],
+          [
+            8,
+            "SCX 800"
+          ]
+        ],
+        "source": "fiche du catalogue"
+      },
+      "shure-p300": {
+        "voies": 8,
+        "analogique": 2,
+        "reseau": [
+          "dante"
+        ],
+        "source": "catalogue Focus été 2026, p. 66"
+      },
+      "shure-aniusb-matrix": {
+        "voies": 4,
+        "reseau": [
+          "dante"
+        ],
+        "source": "fiche du catalogue"
+      },
+      "yealink-ap08": {
+        "voies": 8,
+        "analogique": 4,
+        "reseau": [
+          "dante"
+        ],
+        "source": "fiche du catalogue"
+      },
+      "q-sys-core-8-flex": {
+        "voies": 8,
+        "analogique": 8,
+        "reseau": [
+          "dante"
+        ],
+        "source": "fiche du catalogue"
+      },
+      "dynacord-vzx-8": {
+        "analogique": 8,
+        "reseau": [],
+        "source": "fiche du catalogue"
+      }
+    },
+    "sans_fil": {
+      "systemes": [
+        "shure-slxd",
+        "shure-slxd-plus"
+      ],
+      "distributeur": "shure-ua844-swb",
+      "par": 4,
+      "source": "Guide de l'audio 2025, p. 204"
+    },
+    "enceintes_passives": [
+      "biamp-desono-dx",
+      "biamp-desono-ex",
+      "biamp-cic-6",
+      "shure-mxp3",
+      "focal-gamme-100v-murale",
+      "focal-gamme-100v-encastree",
+      "electro-voice-evid-s5-2x",
+      "electro-voice-evid-ec6-2",
+      "electro-voice-lrc-1060",
+      "electro-voice-evid-c6-2-g2"
+    ],
+    "amplis": {
+      "powersoft-mezzo": 8,
+      "powersoft-unica": 8,
+      "powersoft-nota": null,
+      "powersoft-prima": null,
+      "cloud-serie-mpa": null,
+      "dynacord-u120-1m": null,
+      "biamp-voltera-d": null,
+      "biamp-tesira-amp-450bp": null,
+      "q-sys-spa-qf-60x4": null,
+      "shure-mxn-amp": null,
+      "soundtube-ipd-hub2": null,
+      "biamp-bma360d-i": null
+    },
+    "ampli_propose": [
+      "powersoft-mezzo",
+      "powersoft-unica"
+    ],
+    "accessoires": [
+      {
+        "produit": "shure-a900-r-gm",
+        "pour": [
+          "shure-mxa920"
+        ]
+      }
+    ],
+    "exige": [
+      {
+        "si": [
+          "biamp-parle-tcm-x",
+          "biamp-parle-tcm-1",
+          "biamp-parle-ttm-x"
+        ],
+        "un_de": [
+          "biamp-tesiraforte-x",
+          "biamp-tesiraforte",
+          "biamp-devio-scx"
+        ],
+        "texte": "a besoin d'un Devio SCX ou d'un Tesira AVB",
+        "source": "Guide de l'audio 2025, p. 19"
+      },
+      {
+        "si": [
+          "q-sys-spa-qf-60x4"
+        ],
+        "un_de": [
+          "q-sys-core-8-flex",
+          "q-sys-nv-32-h"
+        ],
+        "texte": "a besoin d'un processeur Q-SYS Core",
+        "source": "fiche du catalogue"
+      }
+    ]
+  }
 }

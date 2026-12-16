@@ -629,7 +629,7 @@
     if (!state.data) return;
     const route = parseHash();
 
-    setActiveTab({ hub: 'home', home: 'outils', diag: 'outils', journal: 'outils', editor: 'outils', reco: 'projets', news: 'news', products: 'produits' }[route.view] || ({ projets: 'projets', outils: 'outils', comparer: 'outils', formation: 'outils', demos: 'outils' }[route.page] || null));
+    setActiveTab({ hub: 'home', home: 'diag', diag: 'diag', journal: 'outils', editor: 'outils', reco: 'projets', news: 'news', products: 'produits' }[route.view] || ({ projets: 'projets', outils: 'outils', comparer: 'outils', formation: 'outils', demos: 'outils' }[route.page] || null));
     if (route.view === 'hub') {
       trackNav();
       renderHub();
@@ -964,7 +964,7 @@
     renderRecents();
     renderQuickLinks();
     state.lastRenderedHash = null;
-    setActiveTab('outils');
+    setActiveTab('diag');
   }
 
   /* ---------------------------------------------------------------------
@@ -973,12 +973,8 @@
   function renderHub() {
     showView('hub');
     renderCrumbs([{ label: 'Accueil' }]);
-    renderQuickLinks();
     state.lastRenderedHash = null;
     loadProjets().then(P => P.recent(3)).then(list => { $('#hub-projects').hidden = !list.length; $('#hub-projects-list').replaceChildren(...list); }).catch(err => console.error('[DIAG·SAV] projets :', err));
-    if (state.focusSearch) { state.focusSearch = false; $('#gsearch-input').focus(); $('#gsearch-input').select(); }
-    const q = $('#gsearch-input').value;
-    if (q.trim()) runGlobalSearch(q);
   }
 
   let gTimer = null, gSeq = 0;
@@ -986,8 +982,7 @@
     const box = $('#gsearch-results');
     const q = query.trim();
     const seq = ++gSeq;
-    $('#hub-quick').hidden = !!q;
-    if (!q) { box.replaceChildren(); return; }
+    if (!q) { box.replaceChildren(); box.hidden = true; return; }
     const groups = [];
     // symptômes (déjà en mémoire)
     const sym = search(q, 'all').slice(0, 5);
@@ -1008,6 +1003,7 @@
     if (seq !== gSeq) return;   // une recherche plus récente est en cours
     const all = groups.flatMap(g => g.items);
     state.gFirst = all[0] ? all[0].href : null;
+    box.hidden = false;
     if (!groups.length) {
       box.replaceChildren(h('p', { class: 'gresults__none' }, 'Aucun résultat pour « ' + q + ' ».'));
       return;
@@ -2127,7 +2123,7 @@
     const all = [...state.symptoms.values()];
     let list = all.filter(s => s.frequent);
     if (!list.length) list = all.slice(0, 4);
-    for (const box of [$('#hub-quick'), $('#search-hint')]) {
+    for (const box of [$('#search-hint')]) {
       if (!box) continue;
       box.replaceChildren(h('span', { class: 'quick__label' }, 'Fréquents :'),
         ...list.map(s => h('a', { class: 'slink', href: diagHash(s.id, [s.start]) }, s.title)));
@@ -2875,8 +2871,36 @@
     $('#gsearch-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       await runGlobalSearch($('#gsearch-input').value);
-      if (state.gFirst) navigate(state.gFirst);
+      if (state.gFirst) { $('#gsearch-input').value = ''; $('#gsearch-input').blur(); navigate(state.gFirst); $('#gsearch-results').hidden = true; }
     });
+    // menu et recherche du haut de page
+    const menu = open => { $('#menu').hidden = !open; $('#btn-menu').setAttribute('aria-expanded', String(open)); };
+    const searchBox = open => {
+      $('#topsearch').classList.toggle('is-open', open); $('#btn-search').setAttribute('aria-expanded', String(open));
+      if (open) { menu(false); $('#gsearch-input').focus(); $('#gsearch-input').select(); if ($('#gsearch-input').value.trim()) $('#gsearch-results').hidden = false; } else $('#gsearch-results').hidden = true;
+    };
+    state.openSearch = () => searchBox(true);
+    $('#btn-menu').addEventListener('click', () => { const open = $('#menu').hidden; menu(open); if (open) { searchBox(false); ($('#menu [aria-current]') || $('#menu a')).focus(); } });
+    $('#btn-search').addEventListener('click', () => searchBox(true));
+    $('#gsearch-input').addEventListener('focus', () => { menu(false); if ($('#gsearch-input').value.trim()) $('#gsearch-results').hidden = false; });
+    $('#menu').addEventListener('click', e => { if (e.target.closest('a')) menu(false); });
+    $('#gsearch-results').addEventListener('click', e => { if (e.target.closest('a')) { $('#gsearch-input').value = ''; searchBox(false); } });
+    window.addEventListener('hashchange', () => { menu(false); searchBox(false); });
+    document.addEventListener('pointerdown', e => { if (!e.target.closest('.menu')) menu(false); if (!e.target.closest('#topsearch, #btn-search')) searchBox(false); });
+    document.querySelector('.nav').addEventListener('keydown', e => {
+      const inMenu = !$('#menu').hidden && e.target.closest('.menu'), inSearch = e.target.closest('#topsearch');
+      if (e.key === 'Escape' && (inMenu || inSearch)) {
+        e.preventDefault(); e.stopPropagation();
+        if (inMenu) { menu(false); $('#btn-menu').focus(); } else { $('#gsearch-input').value = ''; searchBox(false); $('#gsearch-input').blur(); }
+      } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && (inMenu || inSearch)) {
+        e.preventDefault(); e.stopPropagation();
+        const list = inMenu ? [...document.querySelectorAll('#menu a')] : [$('#gsearch-input'), ...document.querySelectorAll('#gsearch-results a')];
+        const next = list[(list.indexOf(e.target) + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length];
+        if (next) next.focus();
+      }
+    });
+    document.querySelector('.menu').addEventListener('focusout', e => { if (e.relatedTarget && !e.relatedTarget.closest('.menu')) menu(false); });
+    $('#btn-update').addEventListener('click', () => location.reload());
     $('#lightbox-close').addEventListener('click', closeLightbox);
     $('#lightbox').addEventListener('click', (e) => { if (e.target.id === 'lightbox') closeLightbox(); });
     $('#btn-prepare-offline').addEventListener('click', prepareOffline);
@@ -2917,7 +2941,7 @@
         if (route.view === 'editor') return;
         e.preventDefault();
         const target = route.view === 'home' ? '#search-input' : route.view === 'products' ? '#psearch-input' : '#gsearch-input';
-        if (target === '#gsearch-input' && route.view !== 'hub') { state.focusSearch = true; navigate('#/'); return; }
+        if (target === '#gsearch-input') { state.openSearch(); return; }
         const el = $(target); if (el) { el.focus(); el.select(); }
         return;
       }
@@ -2928,7 +2952,7 @@
       // Flèches : parcourir les résultats, cartes et réponses de la page
       if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && t.tagName !== 'TEXTAREA' && t.tagName !== 'SELECT') {
         const sel = {
-          hub: '#gsearch-results .gresults__item, #hub-quick .slink, .hcard',
+          hub: '.hcard',
           home: '#search-hint .slink, #symptom-grid .card',
           diag: '#diag-stage .option, #diag-stage .outcome__btn',
           reco: '#reco-root .option:not([disabled])',
@@ -2938,7 +2962,7 @@
         if (sel) {
           const items = [...document.querySelectorAll(sel)].filter(el => el.offsetParent !== null);
           const i = items.indexOf(t);
-          const searchInput = { hub: '#gsearch-input', home: '#search-input', products: '#psearch-input' }[route.view];
+          const searchInput = { home: '#search-input', products: '#psearch-input' }[route.view];
           let next = null;
           if (i === -1) { if (e.key === 'ArrowDown' && (!typing || t.matches(searchInput || 'x'))) next = items[0]; }
           else if (e.key === 'ArrowDown') next = items[i + 1] || null;
@@ -2960,7 +2984,7 @@
       }
       if (route.view === 'editor') return;
       if (route.view === 'hub') {
-        if (e.key === '/') { e.preventDefault(); $('#gsearch-input').focus(); $('#gsearch-input').select(); }
+        if (e.key === '/') { e.preventDefault(); state.openSearch(); }
         return;
       }
       if (route.view === 'reco') {
@@ -2991,11 +3015,7 @@
       }
     });
 
-    const updateNet = () => {
-      const online = navigator.onLine;
-      $('#net-led').classList.toggle('is-offline', !online);
-      $('#net-label').textContent = online ? 'En ligne' : 'Hors ligne';
-    };
+    const updateNet = () => { $('#net-state').hidden = navigator.onLine; };   // signalé seulement hors ligne
     window.addEventListener('online', updateNet);
     window.addEventListener('offline', updateNet);
     updateNet();
@@ -3007,7 +3027,13 @@
   function registerServiceWorker() {
     if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').catch(err => console.warn('[DIAG·SAV] Service worker non enregistré :', err));
+      const had = !!navigator.serviceWorker.controller;
+      // une version publiée pendant que le site est ouvert : on le propose, sans recharger d'office
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) $('#update-bar').hidden = false; });
+      navigator.serviceWorker.register('sw.js').then(reg => {
+        let last = Date.now();
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 10 * 60000) { last = Date.now(); reg.update().catch(() => {}); } });
+      }).catch(err => console.warn('[DIAG·SAV] Service worker non enregistré :', err));
     });
   }
 
@@ -3019,7 +3045,7 @@
   /* index.html et app.js doivent être de la même version. Juste après une publication,
      le cache de GitHub Pages peut servir un mélange des deux pendant quelques minutes :
      on recharge une fois, puis on prévient au lieu de planter. */
-  const APP_VERSION = '1.34.0';
+  const APP_VERSION = '1.35.0';
   const pageVersion = (document.querySelector('meta[name="diagsav-version"]') || {}).content;
   if (pageVersion !== APP_VERSION) {
     let retried = false;

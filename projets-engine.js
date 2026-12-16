@@ -179,12 +179,16 @@
 
   /* ---------------- Contrôle de cohérence ---------------- */
   /** → [{ niveau: 'erreur' | 'alerte' | 'info', onglet, texte }] */
-  function check(p, today = new Date().toISOString().slice(0, 10), regles = []) {
+  function check(p, today = new Date().toISOString().slice(0, 10), regles = [], compat = null) {
     p = visible(p);
     const out = [];
     const add = (niveau, onglet, texte) => { if (!out.some(x => x.texte === texte)) out.push({ niveau, onglet, texte }); };
     const q = t => '« ' + t + ' »';
     const some = (list, max = 4) => list.slice(0, max).join(', ') + (list.length > max ? ' et ' + (list.length - max) + ' autre(s)' : '');
+
+    // Appareils entre eux : switch, micros, amplis (fonction compat)
+    if (compat) for (const x of compat.list) add(x.niveau, 'materiel', x.texte);
+    const bySwitch = !compat || !compat.switchs;
 
     // Incompatibilités connues (data/projets.json, avec leur source)
     for (const r of regles) if (r.materiels.every(m => p.materiel.some(x => within(toks(m), toks(x.nom))))) add('erreur', 'materiel', r.texte + (r.source ? ' Source : ' + r.source + '.' : ''));
@@ -274,10 +278,10 @@
     const w = s => s.watts.toLocaleString('fr-FR');
     for (const s of switchStats(p)) {
       if (s.unknown.length) add('alerte', 'cablage', s.nom + ' : puissance PoE à préciser pour ' + some(s.unknown.map(r => r.materiel)) + '.');
-      if (s.ports != null && s.used > s.ports) add('erreur', 'cablage', s.nom + ' : ' + s.used + ' ports utilisés pour ' + s.ports + ' disponibles.');
-      if (!p.switchs.length) { if (s.used) add('alerte', 'cablage', 'Aucun switch dans le projet : il en faut un de ' + s.used + (s.used > 1 ? ' ports' : ' port') + ' au moins' + (s.watts ? ', avec ' + w(s) + ' W de PoE' : '') + '.'); continue; }
+      if (bySwitch && s.ports != null && s.used > s.ports) add('erreur', 'cablage', s.nom + ' : ' + s.used + ' ports utilisés pour ' + s.ports + ' disponibles.');
+      if (!p.switchs.length) { if (bySwitch && s.used) add('alerte', 'cablage', 'Aucun switch dans le projet : il en faut un de ' + s.used + (s.used > 1 ? ' ports' : ' port') + ' au moins' + (s.watts ? ', avec ' + w(s) + ' W de PoE' : '') + '.'); continue; }
       if (s.watts > 0 && s.budget == null) add('alerte', 'cablage', s.nom + ' : ' + w(s) + ' W de PoE à fournir, budget du switch non renseigné.');
-      if (s.budget != null && s.watts > s.budget) add('erreur', 'cablage', s.nom + ' : ' + w(s) + ' W de PoE pour un budget de ' + s.budget + ' W.');
+      if (s.budget != null && s.watts > s.budget) { if (bySwitch) add('erreur', 'cablage', s.nom + ' : ' + w(s) + ' W de PoE pour un budget de ' + s.budget + ' W.'); }
       else if (s.budget != null && s.watts > s.budget * 0.8) add('alerte', 'cablage', s.nom + ' : ' + w(s) + ' W de PoE sur ' + s.budget + ' W, moins de 20 % de marge.');
     }
 
@@ -398,14 +402,143 @@
         if (wired(nom) || (reps.length && wired(x.r.nom))) continue;
         const row = { sw: '', port: '', materiel: nom, poe: x.i.reseau, usage: '', lieu: '', origine: 'auto' };
         if (no.has(ignoreKey('ports', row))) continue;
-        const free = (set, max) => { const out = []; for (let n = 1; n <= max && out.length < each; n++) if (!set.has('P' + n)) out.push(n); return out.length === each ? out : null; };
+        // un appareil PoE va sur un port PoE ; les autres laissent ces ports libres quand c'est possible
+        const need = watts(x.i.reseau) !== 0;
+        const span = (set, from, to) => { const out = []; for (let n = from; n <= to && out.length < each; n++) if (!set.has('P' + n)) out.push(n); return out.length === each ? out : null; };
+        const free = (set, s) => {
+          const max = s ? num(s.ports) || 999 : 999, y = s && rows.find(z => isSw(z) && (same(z.r.nom, s.nom) || norm(s.nom).startsWith(norm(z.r.nom) + ' n'))), poe = y && y.i.sw.poe;
+          if (!poe || poe >= max) return span(set, 1, max);
+          return need ? span(set, 1, poe) : span(set, poe + 1, max) || span(set, 1, max);
+        };
         const sets = p.switchs.length ? p.switchs : [null];
         if (!p.switchs.length && !taken.length) taken.push(new Set());
-        sets.some((s, i) => { const f = free(taken[i], s ? num(s.ports) || 999 : 999); if (!f) return false; f.forEach(n => taken[i].add('P' + n)); row.port = label(f); row.sw = p.switchs.length > 1 ? s.nom : ''; return true; });
+        sets.some((s, i) => { const f = free(taken[i], s); if (!f) return false; f.forEach(n => taken[i].add('P' + n)); row.port = label(f); row.sw = p.switchs.length > 1 ? s.nom : ''; return true; });
         p.ports.push(row);
       }
     }
     return p;
+  }
+
+  /* ---------------- Les appareils vont-ils ensemble ? ---------------- */
+  /** Compare ce que les appareils demandent à ce que les autres fournissent (C : data/projets.json, « compatibilite »).
+      info(ligne).id : identifiant au catalogue ; nom(id) : nom affiché ; infoId(id) : { marque }.
+      → { switchs, list: [{ niveau, texte, sur, fix }] } ; fix : { type: 'remplacer' | 'quantite' | 'ajouter', row, nom, qte, auto }. */
+  function compat(p, info, C, nom, marque) {
+    const list = [];
+    if (!C || !C.switchs) return { switchs: false, list };
+    const rows = p.materiel.filter(r => norm(r.nom)).map(r => ({ r, i: info(r) || {}, q: qty(r) })), q = t => '« ' + t + ' »';
+    const of = ids => rows.filter(x => x.i.id && ids.includes(x.i.id)), sum = l => l.reduce((t, x) => t + x.q, 0), many = (n, a, b) => n + ' ' + (n > 1 ? b : a);
+    const names = l => [...new Set(l.map(x => x.r.nom))].join(', ');
+    const add = (niveau, sur, texte, fix) => list.push({ niveau, sur, texte, fix: fix || null });
+    const swapTo = (x, id, auto = true, n) => ({ type: 'remplacer', row: x.r, nom: nom(id), qte: n || x.q, auto });
+    const best = (ids, brand, size) => ids.sort((a, b) => (marque(b) === brand) - (marque(a) === brand) || size(a) - size(b))[0];
+
+    // Switch : ports, ports PoE, watts par port, budget
+    const sw = rows.filter(x => x.i.sw), hand = p.switchs.some(s => norm(s.nom) && !sw.some(x => norm(s.nom) === norm(x.r.nom) || norm(s.nom).startsWith(norm(x.r.nom) + ' n')));
+    const known = !hand && sw.every(x => C.switchs[x.i.id]);
+    if (known) {
+      const d = { n: 0, poe: 0, w: 0, max: 0, top: '' };
+      for (const r of p.ports) {
+        if (FREE.test(norm(r.materiel))) continue;
+        const x = rows.find(y => aliases(y.r).some(a => norm(a) === norm(r.materiel))), reps = x ? reperes(x.r).length || 1 : 1;
+        const n = expandPorts(r.port).length || (r.origine === 'auto' && x ? Math.max(1, Math.round(x.q / reps)) : 1), w = watts(r.poe);
+        d.n += n; if (w !== 0) d.poe += n;
+        if (w) { d.w += w * n; if (w > d.max) { d.max = w; d.top = r.materiel; } }
+      }
+      d.w = Math.round(d.w * 10) / 10;
+      const W = n => n.toLocaleString('fr-FR') + ' W';
+      const fits = (c, k = 1) => c.rj45 * k >= d.n && c.poe * k >= d.poe && c.w >= Math.min(d.max, 90) && c.budget * k * 0.8 >= d.w;
+      const pick = brand => best(Object.keys(C.switchs).filter(id => !C.switchs[id].option && fits(C.switchs[id])), brand, id => C.switchs[id].poe * 1e4 + C.switchs[id].budget);
+      if (d.n && !sw.length) {
+        const id = pick(rows.some(x => x.i.marque === 'Yealink') ? 'Yealink' : 'Netgear');   // marques de switch du catalogue
+        add('alerte', 'switch', 'Aucun switch dans le projet : il en faut un de ' + many(d.n, 'port', 'ports') + ' au moins' + (d.w ? ', avec ' + W(d.w) + ' de PoE' : '') + '.', id && { type: 'ajouter', nom: nom(id), qte: 1 });
+      } else if (d.n) {
+        const cap = k => sw.reduce((t, x) => t + C.switchs[x.i.id][k] * x.q, 0), top = Math.max(...sw.map(x => C.switchs[x.i.id].w)), why = [];
+        if (d.n > cap('rj45')) why.push(d.n + ' appareils à brancher pour ' + cap('rj45') + ' ports');
+        if (d.poe > cap('poe')) why.push(d.poe + ' appareils PoE pour ' + cap('poe') + ' ports PoE');
+        if (d.w > cap('budget')) why.push(W(d.w) + ' de PoE pour un budget de ' + W(cap('budget')));
+        if (d.max > top) why.push(q(d.top) + ' demande ' + W(d.max) + ', un port en donne ' + top + ' au plus');
+        if (why.length) {
+          const id = sw.length === 1 ? pick(sw[0].i.marque) : null;
+          add('erreur', 'switch', names(sw) + (sw.length > 1 ? ' ne suffisent plus : ' : ' ne suffit plus : ') + why.join(' ; ') + '.', id && swapTo(sw[0], id, true, 1));
+        }
+      }
+    }
+
+    // Micros et processeurs audio
+    const dsp = of(Object.keys(C.processeurs)), P = x => C.processeurs[x.i.id], hf = of(C.sans_fil.systemes), nHf = sum(hf);
+    const mics = { dante: of(C.micros.dante), avb: of(C.micros.avb) }, kinds = Object.keys(mics).filter(k => mics[k].length), LABEL = { dante: 'Dante', avb: 'AVB' }, total = kinds.reduce((t, k) => t + sum(mics[k]), 0);
+    const better = (x, voies, ana) => best(Object.keys(C.processeurs).filter(id => { const c = C.processeurs[id]; return id !== x.i.id && kinds.every(k => c.reseau.includes(k)) && (c.voies || 0) >= voies && (c.analogique || 0) >= ana; }), x.i.marque, id => (C.processeurs[id].voies || 0));
+    let deaf = false;
+    for (const k of kinds) if (dsp.length && !dsp.some(x => P(x).reseau.includes(k))) {
+      deaf = true;
+      const id = dsp.length === 1 ? better(dsp[0], total, 0) : null;
+      add('erreur', 'micros', names(mics[k]) + ' : son sur réseau ' + LABEL[k] + ', que ' + names(dsp) + (dsp.length > 1 ? ' ne reçoivent' : ' ne reçoit') + ' pas.', id && swapTo(dsp[0], id));
+    }
+    if (total && dsp.length && !deaf) {
+      const use = dsp.filter(x => P(x).voies && kinds.some(k => P(x).reseau.includes(k))), cap = use.reduce((t, x) => t + P(x).voies * x.q, 0);
+      if (use.length && total > cap) {
+        const id = use.length === 1 ? better(use[0], total, 0) : null, one = use.length === 1 && use[0];
+        add(mics.avb.length ? 'erreur' : 'alerte', 'micros', many(total, 'micro', 'micros') + ' pour ' + cap + ' voies de traitement (' + names(use) + '). Source : ' + P(use[0]).source + '.', id ? swapTo(one, id, !!mics.avb.length) : one && { type: 'quantite', row: one.r, qte: Math.ceil(total / P(one).voies) });
+      } else if (mics.avb.length && use.length === 1 && use[0].q === 1 && P(use[0]).modeles) {
+        const m = P(use[0]).modeles.find(y => y[0] >= total);
+        if (m) add('info', 'modele', use[0].r.nom + ' : ' + many(total, 'micro', 'micros') + ', prendre le modèle ' + m[1] + ' ou plus. Source : ' + P(use[0]).source + '.');
+      }
+    }
+    const ana = dsp.filter(x => P(x).analogique != null), capA = ana.reduce((t, x) => t + P(x).analogique * x.q, 0);
+    if (nHf && ana.length === dsp.length && ana.length && nHf > capA) {
+      const id = dsp.length === 1 ? better(dsp[0], total, nHf) : null;
+      add('alerte', 'sans-fil', nHf + ' micros sans fil pour ' + many(capA, 'entrée analogique', 'entrées analogiques') + ' (' + names(dsp) + '). Prendre des récepteurs en version Dante, ou un processeur avec plus d\'entrées. Source : ' + P(dsp[0]).source + '.', id && swapTo(dsp[0], id, false));
+    }
+    if (nHf > C.sans_fil.par) {
+      const want = Math.ceil(nHf / C.sans_fil.par), has = of([C.sans_fil.distributeur]);
+      if (sum(has) < want) add('alerte', 'antennes', nHf + ' micros sans fil : il faut ' + many(want, 'distributeur d\'antennes', 'distributeurs d\'antennes') + ' (' + C.sans_fil.par + ' récepteurs chacun). Source : ' + C.sans_fil.source + '.',
+        has.length === 1 ? { type: 'quantite', row: has[0].r, qte: want, auto: true } : has.length ? null : { type: 'ajouter', nom: nom(C.sans_fil.distributeur), qte: want });
+    }
+
+    // Enceintes passives et amplis
+    const hp = of(C.enceintes_passives), nHp = sum(hp), amp = of(Object.keys(C.amplis)), [small, big] = C.ampli_propose;
+    if (nHp && !amp.length && !rows.some(x => !x.i.id && /ampli/.test(norm(x.r.nom + ' ' + x.r.remarque)))) add('erreur', 'amplis', many(nHp, 'enceinte passive', 'enceintes passives') + ' (' + names(hp) + ') sans amplificateur.', nHp <= C.amplis[small] ? { type: 'ajouter', nom: nom(small), qte: 1 } : { type: 'ajouter', nom: nom(big), qte: Math.ceil(nHp / C.amplis[big]) });
+    else if (nHp && amp.length && amp.every(x => C.amplis[x.i.id]) && nHp > amp.reduce((t, x) => t + C.amplis[x.i.id] * x.q, 0)) {
+      const n = Math.ceil(nHp / C.amplis[big]);
+      add('alerte', 'amplis', nHp + ' enceintes pour ' + names(amp) + ' : compter un ampli pour ' + C.amplis[big] + ' enceintes (repère du site, à vérifier selon la puissance).', amp.length > 1 ? null : amp[0].i.id === big ? { type: 'quantite', row: amp[0].r, qte: n, auto: true } : swapTo(amp[0], big, true, n));
+    }
+
+    for (const a of C.accessoires) {
+      const x = of([a.produit])[0], n = sum(of(a.pour));
+      if (x && n && x.q !== n) add('alerte', a.produit, x.r.nom + ' : ' + x.q + ' pour ' + many(n, 'appareil', 'appareils') + ' (' + names(of(a.pour)) + ').', { type: 'quantite', row: x.r, qte: n, auto: true });
+    }
+    for (const g of C.exige) {
+      const l = of(g.si);
+      if (l.length && !of(g.un_de).length && !deaf) add('erreur', g.si[0], names(l) + ' ' + g.texte + '. Source : ' + g.source + '.', { type: 'ajouter', nom: nom(g.un_de[0]), qte: 1 });
+    }
+    return { switchs: known, list };
+  }
+  /** Applique une correction proposée par compat. */
+  function applyFix(p, fix, info) {
+    if (fix.type === 'ajouter') { p.materiel.push(create({ materiel: [{ nom: fix.nom, qte: String(fix.qte || 1) }] }).materiel[0]); return; }
+    const r = fix.row, before = r.nom;
+    if (fix.qte) r.qte = String(fix.qte);
+    if (fix.type !== 'remplacer') return;
+    r.nom = fix.nom; r.remarque = ''; r.etat = '';
+    rename(p, r, before, fix.nom);
+    const c = (info(r) || {}).sw;
+    for (const s of p.switchs) if (norm(s.nom) === norm(before)) { s.nom = fix.nom; if (c) { s.ports = str(c.ports); s.budget = str(c.budget); } }
+    for (const x of p.ports) if (norm(x.sw) === norm(before)) x.sw = fix.nom;
+  }
+  /** Adapte seulement les lignes proposées par le site et jamais modifiées (origine « reco »). Renvoie ce qui a changé. */
+  function adapt(p, info, C, nom, marque, recable) {
+    const done = [];
+    for (let k = 0; k < 6; k++) {
+      const x = compat(p, info, C, nom, marque).list.find(y => y.fix && y.fix.auto && y.fix.row.origine === 'reco');
+      if (!x) break;
+      const row = x.fix.row, avant = { nom: row.nom, qte: row.qte };
+      applyFix(p, x.fix, info); recable();
+      if (row.nom === avant.nom && row.qte === avant.qte) break;
+      const same = done.find(y => y.row === row);
+      if (same) { same.texte = x.texte; same.nom = row.nom; same.qte = row.qte; } else done.push({ row, avant, nom: row.nom, qte: row.qte, texte: x.texte });
+    }
+    return done;
   }
 
   /* ---------------- Tableau collé ---------------- */
@@ -480,7 +613,7 @@
     return s;
   }
 
-  const api = { options, visible, rank, SCHEMA, ETAT, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, autoCable, dismiss, rename, orphans, parseTable, markdown };
+  const api = { options, visible, rank, SCHEMA, ETAT, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, autoCable, compat, applyFix, adapt, dismiss, rename, orphans, parseTable, markdown };
   if (typeof window !== 'undefined') window.DIAGSAV_PROJETS_ENGINE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

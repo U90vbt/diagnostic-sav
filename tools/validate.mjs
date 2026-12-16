@@ -341,6 +341,10 @@ if (PJ) {
       const R = PJ.reseau || {}, fams = D.families || {};
       Object.keys(R.produits || {}).forEach(id => { if (!productIds.has(id)) err(F, 'reseau.produits', `produit « ${id} » introuvable`); });
       (R.familles || []).forEach(f => { if (!fams[f]) err(F, 'reseau.familles', `famille « ${f} » inconnue`); });
+      const C = PJ.compatibilite || {}, ids = [...Object.keys(C.switchs || {}), ...Object.keys(C.processeurs || {}), ...Object.keys(C.amplis || {}), ...(C.ampli_propose || []), ...(C.enceintes_passives || []), ...Object.values(C.micros || {}).flat(), ...((C.sans_fil || {}).systemes || []), (C.sans_fil || {}).distributeur,
+        ...(C.accessoires || []).flatMap(a => [a.produit, ...a.pour]), ...(C.exige || []).flatMap(x => [...x.si, ...x.un_de])].filter(Boolean);
+      ids.forEach(id => { if (!productIds.has(id)) err(F, 'compatibilite', `produit « ${id} » introuvable`); });
+      Object.entries(C.switchs || {}).forEach(([id, s]) => { if (!['rj45', 'poe', 'w', 'budget'].every(k => s[k] > 0) || s.poe > s.rj45) err(F, `compatibilite.switchs.${id}`, 'rj45, poe, w et budget : nombres positifs, poe au plus égal à rj45'); });
       (PJ.raccordements || []).forEach((r, i) => {
         const p = `raccordements[${i}]`;
         need(F, p, r, 'cable');
