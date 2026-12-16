@@ -600,8 +600,10 @@
   }
 
   /** Pages secondaires (portfolio, outils, formation…) : pages.js, chargé à la demande. */
-  const EXTRA_PAGES = ['projet', 'visite', 'outils', 'formation', 'comparer', 'demos'];
+  const EXTRA_PAGES = ['projets', 'projet', 'visite', 'outils', 'formation', 'comparer', 'demos'];
   const loadPages = () => loadScript('pages.js', 'DIAGSAV_PAGES');
+  /** Onglet Projets : moteur (contrôles) puis interface. */
+  const loadProjets = () => loadScript('projets-engine.js', 'DIAGSAV_PROJETS_ENGINE').then(() => loadScript('projets.js', 'DIAGSAV_PROJETS'));
 
   function onRoute() {
     onRouteInner();
@@ -614,10 +616,10 @@
   function renderPage(route) {
     showView('page');
     const root = $('#page-root');
-    loadPages()
+    (route.page === 'projets' ? loadProjets() : loadPages())
       .then(P => P.render(route, root))
       .catch(err => {
-        console.error('[DIAG·SAV] pages.js :', err);
+        console.error('[DIAG·SAV] page « ' + route.page + ' » :', err);
         root.replaceChildren(h('div', { class: 'panel' }, h('h1', null, 'Page indisponible'),
           h('p', null, 'Le module n\'a pas pu être chargé. ', h('code', null, err.message)),
           h('a', { class: 'btn btn--ghost', href: '#/' }, '← Accueil')));
@@ -628,7 +630,7 @@
     if (!state.data) return;
     const route = parseHash();
 
-    setActiveTab({ hub: 'home', home: 'diag', diag: 'diag', reco: 'reco', news: 'news' }[route.view] || null);
+    setActiveTab({ hub: 'home', home: 'diag', diag: 'diag', reco: 'reco', news: 'news' }[route.view] || (route.page === 'projets' ? 'projets' : null));
     if (route.view === 'hub') {
       trackNav();
       renderHub();
@@ -974,6 +976,7 @@
     renderCrumbs([{ label: 'Accueil' }]);
     renderQuickLinks();
     state.lastRenderedHash = null;
+    loadProjets().then(P => { const list = P.recent(3); $('#hub-projects').hidden = !list.length; $('#hub-projects-list').replaceChildren(...list); }).catch(err => console.error('[DIAG·SAV] projets :', err));
     if (state.focusSearch) { state.focusSearch = false; $('#gsearch-input').focus(); $('#gsearch-input').select(); }
     const q = $('#gsearch-input').value;
     if (q.trim()) runGlobalSearch(q);
@@ -2088,7 +2091,7 @@
     },
     startPreview, stopPreview, navigate,
     // pour pages.js
-    loadJson, loadCatalogue, renderCrumbs, sourceLabel, diagHash, productLabel, productSourceLabel, copyText, downloadFile,
+    loadJson, loadCatalogue, renderCrumbs, sourceLabel, diagHash, productLabel, productSourceLabel, copyText, downloadFile, loadScript,
     data: () => ({ products: state.products, families: state.families, symptoms: state.symptoms, nodes: state.nodes, productsBySymptom: state.productsBySymptom, categories: state.categories }),
     reducedMotion: () => !motionOk()
   };
@@ -2522,7 +2525,8 @@
         tabs, grid, syn,
         h('div', { class: 'result__footer' },
           swapped ? h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => { for (const k of Object.keys(recoSwaps)) delete recoSwaps[k]; rerender(); } }, 'Annuler les remplacements (' + swapped + ')') : null,
-          h('button', { type: 'button', class: 'btn btn--primary', onclick: () => recoExport('pdf', data, answers, sel) }, 'Dossier PDF · ' + sel.n.label),
+          h('button', { type: 'button', class: 'btn btn--primary', onclick: () => loadProjets().then(P => P.fromReco(recoDossier(data, answers, sel))).catch(err => toast('Création impossible : ' + err.message)) }, 'Créer un projet'),
+          h('button', { type: 'button', class: 'btn', onclick: () => recoExport('pdf', data, answers, sel) }, 'Dossier PDF · ' + sel.n.label),
           h('button', { type: 'button', class: 'btn', onclick: () => recoExport('xlsx', data, answers, sel) }, 'Dossier tableur (.xlsx)'),
           h('a', { class: 'btn btn--ghost', href: '#/recommander' }, 'Nouvelle recommandation'))));
   }
@@ -3090,7 +3094,7 @@
   /* index.html et app.js doivent être de la même version. Juste après une publication,
      le cache de GitHub Pages peut servir un mélange des deux pendant quelques minutes :
      on recharge une fois, puis on prévient au lieu de planter. */
-  const APP_VERSION = '1.24.0';
+  const APP_VERSION = '1.25.0';
   const pageVersion = (document.querySelector('meta[name="diagsav-version"]') || {}).content;
   if (pageVersion !== APP_VERSION) {
     let retried = false;

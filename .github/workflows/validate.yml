@@ -4,9 +4,9 @@ name: Vérification des données
 
 on:
   push:
-    paths: ['data/**', 'img/**', 'tools/**', 'reco-engine.js', '.github/workflows/validate.yml']
+    paths: ['data/**', 'img/**', 'tools/**', 'reco-engine.js', 'projets-engine.js', '.github/workflows/validate.yml']
   pull_request:
-    paths: ['data/**', 'img/**', 'tools/**', 'reco-engine.js', '.github/workflows/validate.yml']
+    paths: ['data/**', 'img/**', 'tools/**', 'reco-engine.js', 'projets-engine.js', '.github/workflows/validate.yml']
   workflow_dispatch:
 
 permissions:
@@ -24,3 +24,5 @@ jobs:
         run: node tools/validate.mjs data
       - name: Tester le vérificateur
         run: node tools/test-validate.mjs
+      - name: Tester le contrôle des projets
+        run: node tools/test-projets.mjs

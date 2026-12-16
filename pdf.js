@@ -143,7 +143,7 @@
       },
       heading(str, o = {}) {
         const size = o.size || 13;
-        ensure(size * 1.6 + 24);
+        ensure(size * 1.6 + 24 + (o.keep || 0));
         y -= o.before != null ? o.before : 14;
         doc.text(str, { size, bold: true, color: o.color || '#111111' });
         y -= 4;

@@ -1,0 +1,58 @@
+/* Tests du moteur des projets (exemples inventés) : node tools/test-projets.mjs */
+import { readFileSync } from 'node:fs';
+const module = { exports: {} };
+new Function('module', readFileSync(new URL('../projets-engine.js', import.meta.url), 'utf8'))(module);
+const E = module.exports;
+let ko = 0, n = 0;
+const ok = (label, cond, got) => { n++; if (!cond) { ko++; console.log('ÉCHEC · ' + label, got === undefined ? '' : JSON.stringify(got)); } };
+const has = (p, re, niveau) => E.check(E.create(p), '2026-01-15').some(x => re.test(x.texte) && (!niveau || x.niveau === niveau));
+
+for (const [t, v] of [['1 057,50 €', 1057.5], ['≈ 50 €', 50], ['14 300.44', 14300.44], ['1.234,5', 1234.5], ['', null], ['3 260', 3260]]) ok('num ' + t, E.num(t) === v, E.num(t));
+for (const [t, v] of [['PoE', 15.4], ['PoE+', 30], ['PoE++', 60], ['PoE++ type 4', 90], ['Non', 0], ['45 W', 45], ['12,5', 12.5], ['Oui', null], ['', 0]]) ok('watts ' + t, E.watts(t) === v, E.watts(t));
+ok('ports', E.expandPorts('P1 à P3, SFP 1').join() === 'P1,P2,P3,SFP1', E.expandPorts('P1 à P3, SFP 1'));
+
+const mat = [{ nom: 'Caméra Alpha X1', qte: '1', prix: '100' }, { nom: 'Décodeur Beta 21', qte: '2', prix: '400', reperes: 'Décodeur gauche, Décodeur droit' }, { nom: 'Processeur Gamma', qte: '1' }];
+ok('total par ligne', E.total(E.create({ materiel: mat })) === 500);
+ok('total à l\'unité', E.total(E.create({ materiel: mat, prixMode: 'unite' })) === 900);
+ok('écart de total', has({ materiel: mat, totalAnnonce: '450' }, /écart de 50,00/, 'erreur'));
+ok('total juste', !has({ materiel: mat, totalAnnonce: '500,00 €' }, /Total annoncé/));
+ok('prix absent', has({ materiel: mat }, /Sans prix.*Gamma/));
+ok('câblé non listé, avec suggestion', has({ materiel: mat, liaisons: [{ de: 'Caméra Alpha X2', vers: 'Processeur Gamma' }] }, /Alpha X2 ».*pas dans la liste.*Alpha X1/, 'erreur'));
+ok('repère reconnu', !has({ materiel: mat, liaisons: [{ de: 'Décodeur droit', vers: 'Processeur Gamma', cable: 'HDMI' }] }, /pas dans la liste/));
+ok('nom court reconnu', !has({ materiel: mat, liaisons: [{ de: 'Caméra X1 (avant)', vers: 'Gamma', cable: 'USB' }] }, /pas dans la liste/));
+ok('genre absent de la liste, référence identique', !has({ materiel: [{ nom: 'Beta SPA 60x4' }], liaisons: [{ de: 'Ampli SPA 60x4', vers: 'Ampli SPA 60x4' }] }, /pas dans la liste/));
+ok('licence non câblée', E.parseTable('materiel', 'Lot\tMatériel\tQté\nVisio\tLicence Pro\t1').rows[0].cable === 'non');
+ok('non relié', has({ materiel: mat, liaisons: [{ de: 'Décodeur droit', vers: 'Processeur Gamma' }] }, /Alpha X1.*relié à rien/));
+ok('trop de repères', has({ materiel: [{ nom: 'Micro', qte: '1', reperes: 'A, B' }] }, /2 repères/, 'erreur'));
+ok('port en double', has({ materiel: mat, ports: [{ port: 'P1 à P3', materiel: 'Gamma' }, { port: 'P2', materiel: 'Alpha X1' }] }, /Port P2.*deux fois/, 'erreur'));
+ok('même port, deux switchs', !has({ materiel: mat, switchs: [{ nom: 'A' }, { nom: 'B' }], ports: [{ sw: 'A', port: 'P1', materiel: 'Gamma' }, { sw: 'B', port: 'P1', materiel: 'Alpha X1' }] }, /deux fois/));
+ok('entrée en double', has({ materiel: mat, liaisons: [{ de: 'Caméra Alpha X1', vers: 'Processeur Gamma', portVers: 'IN 1' }, { de: 'Décodeur droit', vers: 'Processeur Gamma', portVers: 'IN 1' }] }, /IN 1 : deux liaisons/));
+ok('USB générique ignoré', !has({ materiel: mat, liaisons: [{ de: 'Caméra Alpha X1', vers: 'Processeur Gamma', portVers: 'USB' }, { de: 'Décodeur droit', vers: 'Processeur Gamma', portVers: 'USB' }] }, /deux liaisons/));
+const sw = (budget, poe, port = 'P1 à P4') => ({ switchs: [{ nom: 'S', ports: '8', budget }], ports: [{ port, materiel: 'Gamma', poe }], materiel: mat });
+ok('PoE dépassé', has(sw('100', 'PoE+'), /120 W de PoE pour un budget de 100/, 'erreur'));
+ok('PoE sans marge', has(sw('130', 'PoE+'), /moins de 20 %/, 'alerte'));
+ok('PoE correct', !has(sw('240', 'PoE+'), /PoE/));
+ok('trop de ports', has(sw('999', 'Non', 'P1 à P9'), /9 ports utilisés pour 8/, 'erreur'));
+ok('exigence sans réponse', has({ besoins: [{ exigence: 'Voir la salle' }] }, /sans réponse/, 'erreur'));
+ok('écarté encore présent', has({ materiel: mat, choix: [{ sujet: 'Processeur', retenu: 'Delta', ecarte: 'Gamma' }] }, /Gamma » est écarté.*matériel/, 'erreur'));
+ok('réserve en retard', has({ reserves: [{ texte: 'Débit', avec: 'Client', echeance: '2026-01-10' }] }, /en retard/, 'erreur'));
+ok('réserve close', !has({ reserves: [{ texte: 'Débit', echeance: '2026-01-10', etat: 'clos' }] }, /Débit|ouvert/));
+ok('risque fort sans plan B', has({ risques: [{ risque: 'Panne', proba: '2', impact: '3', prevention: 'x' }] }, /sans plan B/, 'erreur'));
+
+let t = E.parseTable('materiel', 'Catégorie\tMatériel\tQté\tPrix HT\tRemarques\nAudio\tMicro\t2\t446,00 €\tà confirmer\nTotal HT\t\t\t450,00 €\t');
+ok('tableau tabulé', t.rows.length === 1 && t.rows[0].nom === 'Micro' && t.rows[0].qte === '2' && t.rows[0].etat === 'confirmer' && t.total === 450, t);
+t = E.parseTable('liaisons', '| De | Port | Câble | Vers | Port |\n| --- | --- | --- | --- | --- |\n| PC | HDMI 1 | HDMI | Écran | IN 2 |');
+ok('tableau Markdown, deux colonnes Port', t.rows.length === 1 && t.rows[0].portDe === 'HDMI 1' && t.rows[0].portVers === 'IN 2', t);
+t = E.parseTable('liaisons', 'Lot\tDe (port)\tVers (port)\tCâble\nVidéo\tPC : HDMI OUT 1\tÉcran : HDMI 1\tHDMI');
+ok('équipement : port', t.rows[0].de === 'PC' && t.rows[0].portDe === 'HDMI OUT 1' && t.rows[0].cable === 'HDMI', t);
+t = E.parseTable('ports', 'Port\tÉquipement\tLot\tPoE\tEmplacement\nP1\tMicro\tAudio\tPoE+\tPlafond\nP2\tRéserve\t-\t-\t-');
+ok('ports, réserve ignorée', t.rows.length === 1 && t.rows[0].lieu === 'Plafond' && t.rows[0].poe === 'PoE+', t);
+t = E.parseTable('ports', 'Matériel\tPort ID\tDébit\tPoE\tRelié à\tPort ID\nSwitch\tP1\t1 Gb/s\tNon\tMac\tEthernet');
+ok('ports, colonne « Relié à »', t.rows[0].port === 'P1' && t.rows[0].materiel === 'Mac', t);
+t = E.parseTable('ports', 'Port\tÉquipement\nP1\tÉcran 98"');
+ok('guillemet de taille conservé', t.rows[0].materiel === 'Écran 98"', t);
+let threw = false; try { E.clean({ a: 1 }); } catch { threw = true; } ok('fichier étranger refusé', threw);
+ok('import nettoyé', E.clean({ nom: 'X', id: '<b>', besoins: 'x', materiel: [null, { nom: { a: 1 }, qte: 2 }] }).materiel[0].qte === '2');
+ok('Markdown', /\| A\\\|B \|/.test(E.markdown(E.create({ nom: 'N', besoins: [{ exigence: 'A|B', solution: 's' }] }))));
+console.log(`${n - ko}/${n} tests réussis`);
+process.exit(ko ? 1 : 0);

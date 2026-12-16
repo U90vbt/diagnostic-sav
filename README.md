@@ -18,6 +18,8 @@ Site web statique qui remplace les procédures papier par un arbre de décision 
 ├── styles.css             Thème sombre épuré
 ├── app.js                 Navigation, recherche, diagnostic, assistant produit
 ├── reco-engine.js         Moteur avant-vente : formules, salles, liaisons, contrôles (site et vérificateur)
+├── projets-engine.js      Projets : contrôle de cohérence, tableaux collés, Markdown (site et tests)
+├── projets.js             Onglet Projets (chargé à la demande)
 ├── reco-export.js         Export du dossier avant-vente en PDF et en .xlsx (chargé à la demande)
 ├── editor.js              Éditeur des procédures (chargé seulement à l'ouverture de l'onglet)
 ├── pdf.js                 Générateur PDF minimal (chargé seulement à l'export)
@@ -318,6 +320,19 @@ Pied de page › **Thème : Sombre · Clair · Système**. Sombre reste le thèm
 ## Sources multiples et données « à valider »
 
 `decisions.json › sources` déclare chaque document source (ex. `focus-ete-2025`, `cata-uc-2026`). Un produit indique sa `source` et sa `page` ; `"status": "draft"` affiche un badge **À valider** (catalogue, fiche, comparateur). Dans `catalogue.json`, le champ facultatif `extra` ajoute à un produit existant des caractéristiques tirées d'une autre source, affichées à part avec leur page : `"extra": [{ "source": "cata-uc-2026", "page": 47, "status": "draft", "facts": [ … ] }]`. Dans l'éditeur (fiche produit), le statut se change en « Validé » et un complément vérifié s'intègre aux caractéristiques d'un clic.
+
+## Projets (du brief au dossier)
+
+Onglet **Projets** (`#/projets`) : le cœur du site. Un projet se remplit en sept rubriques : Besoin, Choix, Matériel, Câblage, Réserves, Contrôle, Dossier.
+
+- **Stockage** : uniquement dans le navigateur (localStorage `diagsav.projets.v1`). Aucun nom de client ni prix n'entre dans le dépôt. Sauvegarde et reprise par fichier `.json` (rubrique Dossier) : ne pas déposer ces fichiers dans le dépôt.
+- **Tableaux collés** : les tableaux de Notion, d'Excel ou en Markdown sont reconnus à leurs titres de colonnes.
+- **Contrôle** (`projets-engine.js`, fonction `check`) : exigences sans réponse, produits écartés encore présents, total annoncé, prix absents, matériel câblé mais non listé, matériel non relié, ports en double, nombre de ports, budget PoE, points en retard, risques forts sans plan B.
+- **PoE** : une norme saisie compte pour son maximum (PoE 15,4 W, PoE+ 30 W, PoE++ 60 W, type 4 90 W) ; saisir des watts pour une valeur exacte.
+- **Exports** : PDF client (sans prix, risques ni produits écartés), PDF complet, `.xlsx`, Markdown pour Notion.
+- **Trames** : `data/projets.json` contient les questions à poser au démarrage, jamais des exigences ajoutées au brief.
+
+`node tools/test-projets.mjs` teste le contrôle et la lecture des tableaux.
 
 ## Recommander (avant-vente)
 

@@ -1,0 +1,329 @@
+/* =========================================================================
+   Assistant AV — moteur des dossiers de projet (site et tests, sans interface)
+   - modèle d'un projet et nettoyage d'un fichier importé
+   - lecture d'un tableau collé (Notion, Excel, Markdown)
+   - contrôle de cohérence : totaux, matériel, ports, PoE, besoin, réserves
+   - export Markdown (à coller dans Notion)
+   Aucune donnée ne quitte l'appareil.
+   ========================================================================= */
+(() => {
+  'use strict';
+
+  /* ---------------- Modèle ---------------- */
+  const SCHEMA = {
+    besoins:   ['exigence', 'solution', 'etat'],
+    choix:     ['sujet', 'retenu', 'ecarte', 'pourquoi', 'date'],
+    materiel:  ['lot', 'nom', 'reperes', 'qte', 'prix', 'fourni', 'cable', 'etat', 'remarque'],
+    switchs:   ['nom', 'ports', 'budget'],
+    ports:     ['sw', 'port', 'materiel', 'poe', 'usage', 'lieu'],
+    liaisons:  ['de', 'portDe', 'cable', 'vers', 'portVers', 'lot', 'note'],
+    reserves:  ['texte', 'avec', 'echeance', 'etat'],
+    risques:   ['risque', 'proba', 'impact', 'prevention', 'planb']
+  };
+  const FIELDS = ['nom', 'client', 'echeance', 'brief', 'fonctionnement', 'prixMode', 'totalAnnonce'];
+  const str = v => v == null ? '' : typeof v === 'object' ? '' : String(v);
+
+  function create(values = {}) {
+    const p = { v: 1, id: values.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6), maj: values.maj || '', sauve: values.sauve || '' };
+    for (const f of FIELDS) p[f] = str(values[f]);
+    if (p.prixMode !== 'unite') p.prixMode = 'ligne';
+    for (const [k, cols] of Object.entries(SCHEMA)) {
+      p[k] = (Array.isArray(values[k]) ? values[k] : []).filter(r => r && typeof r === 'object')
+        .map(r => Object.fromEntries(cols.map(c => [c, str(r[c])])));
+    }
+    return p;
+  }
+  /** Projet lu dans un fichier : seuls les champs connus sont repris, en texte. */
+  function clean(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) || typeof raw.nom !== 'string') throw new Error('ce fichier n\'est pas un projet');
+    return create(Object.assign({}, raw, { id: /^[a-z0-9]{4,30}$/.test(raw.id) ? raw.id : undefined, maj: str(raw.maj), sauve: str(raw.sauve) }));
+  }
+
+  /* ---------------- Nombres ---------------- */
+  /** « 1 057,50 € », « ≈ 50 € », « 14 300.44 » → nombre ; null si absent. */
+  function num(text) {
+    let t = str(text).replace(/[\s  ]/g, '');
+    const m = t.match(/-?\d[\d.,]*/);
+    if (!m) return null;
+    t = m[0].replace(/[.,]$/, '');
+    if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+    const n = Number(t);
+    return isFinite(n) ? n : null;
+  }
+  const euro = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/[  ]/g, ' ') + ' €';
+  const qty = r => { const n = num(r.qte); return n == null ? 1 : n; };
+  const unitPrice = (p, r) => { const n = num(r.prix); if (n == null) return null; return p.prixMode === 'unite' ? n : (qty(r) ? n / qty(r) : n); };
+  const linePrice = (p, r) => { const n = num(r.prix); if (n == null) return null; return p.prixMode === 'unite' ? n * qty(r) : n; };
+  const total = p => Math.round(p.materiel.reduce((s, r) => s + (linePrice(p, r) || 0), 0) * 100) / 100;
+
+  /** Puissance réservée par port : nombre de watts, ou maximum de la norme. null = PoE sans valeur. */
+  function watts(text) {
+    const t = str(text).toLowerCase().replace(/\s/g, '');
+    if (!t || /^(non|-|—|0w?)$/.test(t)) return 0;
+    const w = t.match(/(\d+(?:[.,]\d+)?)w?$/);
+    if (w && !/type|classe|802/.test(t)) return Number(w[1].replace(',', '.'));
+    if (/type4|classe[78]/.test(t)) return 90;
+    if (/poe\+\+|802\.3bt|type3|classe[56]/.test(t)) return 60;
+    if (/poe\+|802\.3at|classe4/.test(t)) return 30;
+    if (/poe|802\.3af/.test(t)) return 15.4;
+    return null;
+  }
+
+  /* ---------------- Rapprochement des noms ---------------- */
+  const norm = t => str(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’'`]/g, ' ').replace(/[^a-z0-9+]+/g, ' ').trim();
+  const SMALL = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'l', 'd', 'un', 'une', 'et', 'a', 'en', 'vers', 'sur']);
+  const PLACE = new Set(['gauche', 'droit', 'droite', 'avant', 'arriere', 'totem', 'mur', 'table', 'baie', 'plafond', 'zone', 'main', 'cravate']);
+  const KIND = new Set(['camera', 'ampli', 'amplificateur', 'micro', 'micros', 'ecran', 'enceinte', 'enceintes', 'hp', 'switch', 'projecteur', 'videoprojecteur', 'processeur', 'recepteur', 'console']);
+  const toks = t => norm(t).split(' ').filter(x => x && !SMALL.has(x));
+  const within = (a, b) => a.length > 0 && a.every(x => b.includes(x));
+  const reperes = r => str(r.reperes).split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
+  const FREE = /^(libres?|reserve|non cable|-|)$/;
+
+  /** Lignes de matériel désignées par un nom de câblage. [] si aucune. */
+  function resolve(p, name) {
+    const n = norm(name);
+    const exact = p.materiel.filter(r => norm(r.nom) === n || reperes(r).some(x => norm(x) === n));
+    if (exact.length) return exact;
+    const bare = str(name).replace(/\([^)]*\)/g, ' ');
+    const bag = r => toks([r.nom, r.reperes].join(' '));
+    const light = toks(bare.replace(/n\s?°\s*\d+(\s*(à|et|-)\s*\d+)?/gi, ' ').replace(/\d+\s*(["”″]|pouces)/gi, ' ')).filter(x => !PLACE.has(x));
+    for (const t of [toks(bare), light]) {
+      const hit = p.materiel.filter(r => within(t, bag(r)));
+      if (hit.length) return hit;
+    }
+    // « Ampli SPA-Qf 60x4 » : le genre de l'appareil peut manquer dans la liste si la référence est identique
+    const ref = light.filter(x => !KIND.has(x));
+    return ref.length < light.length && ref.some(x => /\d/.test(x)) ? p.materiel.filter(r => within(ref, bag(r))) : [];
+  }
+  /** Matériel le plus ressemblant, pour proposer une correction. */
+  function nearest(p, name) {
+    const a = toks(name);
+    let best = null, score = 0;
+    for (const r of p.materiel) {
+      const b = toks(r.nom.replace(/\([^)]*\)/g, ' '));
+      const common = a.filter(x => b.includes(x) && x.length > 2).length;
+      const s = common / Math.max(1, Math.min(a.length, b.length));
+      if (s > score) { score = s; best = r; }
+    }
+    return score >= 0.5 ? best : null;
+  }
+
+  /** « P1 à P3 » → [P1, P2, P3] ; « P14, P16 » → [P14, P16]. */
+  function expandPorts(text) {
+    const out = [];
+    for (const part of str(text).split(/[,;]|\bet\b/i)) {
+      const t = part.trim();
+      if (!t) continue;
+      const m = t.match(/^(.*?)(\d+)\s*(?:à|a|-|–|>|→)\s*\D*?(\d+)$/i);
+      if (m && +m[3] >= +m[2] && +m[3] - +m[2] < 100) for (let i = +m[2]; i <= +m[3]; i++) out.push((m[1].trim() + i).toUpperCase());
+      else out.push(t.toUpperCase().replace(/\s+/g, ''));
+    }
+    return out;
+  }
+  const GENERIC_PORT = /^(usb( ?[23]( \d)?)?( ?[abc])?|hdmi|rj45|xlr|dp|ethernet|secteur|)$/;
+
+  /* ---------------- Budget par switch ---------------- */
+  function switchStats(p) {
+    const names = p.switchs.length ? p.switchs : (p.ports.length ? [{ nom: '', ports: '', budget: '' }] : []);
+    return names.map((s, i) => {
+      const rows = p.ports.filter(r => norm(r.sw) === norm(s.nom) || (!norm(r.sw) && i === 0)).filter(r => !FREE.test(norm(r.materiel)));
+      let w = 0, used = 0; const unknown = [];
+      for (const r of rows) {
+        const n = Math.max(1, expandPorts(r.port).length), x = watts(r.poe);
+        used += n;
+        if (x == null) unknown.push(r); else w += x * n;
+      }
+      return { nom: s.nom || 'Switch', ports: num(s.ports), budget: num(s.budget), used, watts: Math.round(w * 10) / 10, unknown, sfp: rows.filter(r => /sfp/i.test(r.port)).reduce((t, r) => t + expandPorts(r.port).length, 0) };
+    });
+  }
+
+  /* ---------------- Contrôle de cohérence ---------------- */
+  /** → [{ niveau: 'erreur' | 'alerte' | 'info', onglet, texte }] */
+  function check(p, today = new Date().toISOString().slice(0, 10)) {
+    const out = [];
+    const add = (niveau, onglet, texte) => { if (!out.some(x => x.texte === texte)) out.push({ niveau, onglet, texte }); };
+    const q = t => '« ' + t + ' »';
+    const some = (list, max = 4) => list.slice(0, max).join(', ') + (list.length > max ? ' et ' + (list.length - max) + ' autre(s)' : '');
+
+    // Besoin
+    if (!p.besoins.length) add('alerte', 'besoin', 'Aucune exigence saisie : le dossier ne peut pas être comparé au brief.');
+    for (const b of p.besoins) {
+      if (!b.exigence.trim()) continue;
+      if (!b.solution.trim()) add('erreur', 'besoin', 'Exigence sans réponse : ' + q(b.exigence) + '.');
+      else if (b.etat === 'confirmer') add('alerte', 'besoin', 'Réponse à confirmer : ' + q(b.exigence) + '.');
+      else if (b.etat === 'ecart') add('info', 'besoin', 'Écart assumé, à annoncer au client : ' + q(b.exigence) + '.');
+    }
+
+    // Choix écartés encore présents
+    for (const c of p.choix) {
+      if (!c.retenu.trim() && c.sujet.trim()) add('alerte', 'choix', 'Choix à trancher : ' + q(c.sujet) + '.');
+      for (const e of c.ecarte.split(/[,;\n]/).map(x => x.trim()).filter(x => norm(x).length > 2)) {
+        const t = toks(e), where = [];
+        if (p.materiel.some(r => within(t, toks(r.nom)))) where.push('le matériel');
+        if ([...p.ports.map(r => r.materiel), ...p.liaisons.flatMap(l => [l.de, l.vers])].some(x => within(t, toks(x)))) where.push('le câblage');
+        if (p.besoins.some(b => within(t, toks(b.solution)))) where.push('les réponses au besoin');
+        if (where.length) add('erreur', 'choix', q(e) + ' est écarté, mais figure encore dans ' + where.join(' et ') + '.');
+      }
+    }
+
+    // Matériel : total, prix, doublons, repères
+    const sum = total(p), said = num(p.totalAnnonce);
+    if (said != null && Math.abs(said - sum) >= 0.01) add('erreur', 'materiel', 'Total annoncé ' + euro(said) + ', somme des lignes ' + euro(sum) + ' : écart de ' + euro(Math.abs(said - sum)) + '.');
+    const priced = p.materiel.some(r => num(r.prix) != null);
+    if (priced) {
+      const none = p.materiel.filter(r => r.nom.trim() && (r.fourni || 'nous') === 'nous' && num(r.prix) == null).map(r => r.nom);
+      if (none.length) add('alerte', 'materiel', 'Sans prix, donc absent du total : ' + some(none) + '.');
+    }
+    const seen = new Map();
+    for (const r of p.materiel) {
+      const n = norm(r.nom);
+      if (!n) continue;
+      if (seen.has(n)) add('alerte', 'materiel', 'Matériel saisi deux fois : ' + q(r.nom) + '.');
+      seen.set(n, r);
+      const reps = reperes(r);
+      if (reps.length > qty(r)) add('erreur', 'materiel', q(r.nom) + ' : ' + reps.length + ' repères pour une quantité de ' + qty(r) + '.');
+      if (r.etat === 'confirmer') add('alerte', 'materiel', 'Matériel à confirmer : ' + q(r.nom) + '.');
+      const ttc = r.remarque.match(/(\d[\d\s  .,]*)\s*€\s*TTC/i), u = unitPrice(p, r);
+      if (ttc && u != null) {
+        const ht = num(ttc[1]) / 1.2;
+        if (Math.abs(u - ht) > ht * 0.05) add('info', 'materiel', q(r.nom) + ' : ' + euro(u) + ' dans la liste, mais la remarque cite ' + euro(num(ttc[1])) + ' TTC, soit ' + euro(ht) + ' HT (TVA 20 %).');
+      }
+    }
+
+    // Câblage
+    const ends = [...p.ports.map(r => r.materiel), ...p.liaisons.flatMap(l => [l.de, l.vers])].filter(x => !FREE.test(norm(x)));
+    const wired = new Set();
+    for (const e of ends) {
+      const hit = resolve(p, e);
+      hit.forEach(r => wired.add(r));
+      if (!hit.length) {
+        const near = nearest(p, e);
+        if (near) wired.add(near);
+        add('erreur', 'cablage', q(e) + ' figure au câblage, mais pas dans la liste du matériel' + (near ? ' (elle contient ' + q(near.nom) + ')' : '') + '.');
+      }
+    }
+    for (const s of p.switchs) if (s.nom.trim()) resolve(p, s.nom).forEach(r => wired.add(r));
+    if (ends.length) for (const r of p.materiel) {
+      if (r.nom.trim() && r.cable !== 'non' && !wired.has(r)) add('alerte', 'cablage', q(r.nom) + ' est dans la liste, mais n\'est relié à rien.');
+    }
+    const portUse = new Map();
+    for (const r of p.ports) for (const x of expandPorts(r.port)) {
+      const k = norm(r.sw || (p.switchs[0] || {}).nom) + '|' + x;
+      if (portUse.has(k)) add('erreur', 'cablage', 'Port ' + x + (r.sw ? ' de ' + q(r.sw) : ' du switch') + ' utilisé deux fois : ' + q(portUse.get(k)) + ' et ' + q(r.materiel) + '.');
+      else portUse.set(k, r.materiel);
+    }
+    const endUse = new Map();
+    for (const l of p.liaisons) {
+      for (const [eq, port, other] of [[l.de, l.portDe, l.vers], [l.vers, l.portVers, l.de]]) {
+        if (!norm(eq) || GENERIC_PORT.test(norm(port)) || FREE.test(norm(port))) continue;
+        const k = norm(eq) + '|' + norm(port);
+        if (endUse.has(k)) add('alerte', 'cablage', q(eq) + ', port ' + port + ' : deux liaisons (' + endUse.get(k) + ' et ' + other + ').');
+        else endUse.set(k, other);
+      }
+      if (norm(l.de) && norm(l.vers) && FREE.test(norm(l.cable))) add('alerte', 'cablage', 'Câble non précisé entre ' + q(l.de) + ' et ' + q(l.vers) + '.');
+    }
+
+    // Switch et PoE
+    for (const r of p.ports) if (norm(r.sw) && p.switchs.length && !p.switchs.some(s => norm(s.nom) === norm(r.sw))) add('erreur', 'cablage', 'Le port ' + r.port + ' est rattaché à ' + q(r.sw) + ', qui n\'est pas déclaré.');
+    const w = s => s.watts.toLocaleString('fr-FR');
+    for (const s of switchStats(p)) {
+      if (s.unknown.length) add('alerte', 'cablage', s.nom + ' : puissance PoE à préciser pour ' + some(s.unknown.map(r => r.materiel)) + '.');
+      if (s.ports != null && s.used > s.ports) add('erreur', 'cablage', s.nom + ' : ' + s.used + ' ports utilisés pour ' + s.ports + ' disponibles.');
+      if (s.watts > 0 && s.budget == null) add('alerte', 'cablage', s.nom + ' : ' + w(s) + ' W de PoE à fournir, budget du switch non renseigné.');
+      if (s.budget != null && s.watts > s.budget) add('erreur', 'cablage', s.nom + ' : ' + w(s) + ' W de PoE pour un budget de ' + s.budget + ' W.');
+      else if (s.budget != null && s.watts > s.budget * 0.8) add('alerte', 'cablage', s.nom + ' : ' + w(s) + ' W de PoE sur ' + s.budget + ' W, moins de 20 % de marge.');
+    }
+
+    // Réserves, risques, dossier
+    for (const r of p.reserves) {
+      if (!r.texte.trim() || r.etat === 'clos') continue;
+      if (r.echeance && r.echeance < today) add('erreur', 'reserves', 'Point en retard : ' + q(r.texte) + '.');
+      else if (!r.avec) add('alerte', 'reserves', 'Personne à qui poser la question : ' + q(r.texte) + '.');
+    }
+    const open = p.reserves.filter(r => r.texte.trim() && r.etat !== 'clos').length;
+    if (open) add('info', 'reserves', open + (open > 1 ? ' points encore ouverts.' : ' point encore ouvert.'));
+    for (const r of p.risques) {
+      const c = (num(r.proba) || 0) * (num(r.impact) || 0);
+      if (r.risque.trim() && c >= 6 && !r.planb.trim()) add('erreur', 'reserves', 'Risque fort sans plan B : ' + q(r.risque) + '.');
+      else if (r.risque.trim() && !r.prevention.trim()) add('alerte', 'reserves', 'Risque sans prévention : ' + q(r.risque) + '.');
+    }
+    if (p.echeance && p.echeance < today) add('alerte', 'besoin', 'La date de fin du projet est passée.');
+    if (!p.fonctionnement.trim()) add('info', 'dossier', 'Le fonctionnement n\'est pas encore expliqué en phrases simples.');
+    const order = { erreur: 0, alerte: 1, info: 2 };
+    return out.sort((a, b) => order[a.niveau] - order[b.niveau]);
+  }
+
+  /* ---------------- Tableau collé ---------------- */
+  const HEAD = {
+    besoins:  { exigence: /exigence|besoin|demande/, solution: /solution|reponse/, etat: /^(etat|statut)/ },
+    choix:    { sujet: /sujet|question/, retenu: /retenu|choix/, ecarte: /ecarte/, pourquoi: /pourquoi|raison|justif/, date: /date/ },
+    materiel: { lot: /^(lot|categorie|bloc)/, nom: /^(materiel|designation|modele|produit|equipement)/, reperes: /repere/, qte: /^(qte|quantite)/, prix: /prix|montant|^pu/, remarque: /remarque|note|role|commentaire/ },
+    ports:    { port: /^(port|port id)$/, materiel: /relie a|^equipement|^appareil/, poe: /poe/, usage: /usage|lot|debit/, lieu: /emplacement|lieu/ },
+    liaisons: { de: /^(de|depuis|source)/, cable: /cable|support/, vers: /^(vers|destination)/, lot: /^lot/, note: /note|remarque/ },
+    reserves: { texte: /point|question|reserve/, avec: /avec|qui/, echeance: /date|echeance/ },
+    risques:  { risque: /^risque/, proba: /proba/, impact: /impact/, prevention: /prevention/, planb: /plan b/ }
+  };
+  const ORDER = { besoins: ['exigence', 'solution'], choix: ['sujet', 'retenu', 'ecarte', 'pourquoi'], materiel: ['lot', 'nom', 'qte', 'prix', 'remarque'], ports: ['port', 'materiel', 'poe', 'usage', 'lieu'], liaisons: ['de', 'portDe', 'cable', 'vers', 'portVers'], reserves: ['texte', 'avec'], risques: ['risque', 'proba', 'impact', 'prevention', 'planb'] };
+
+  function grid(text) {
+    const lines = str(text).replace(/\r/g, '').split('\n').filter(l => l.trim());
+    const pipes = lines.filter(l => /^\s*\|.*\|\s*$/.test(l));
+    if (pipes.length) return pipes.map(l => l.trim().slice(1, -1).split(/(?<!\\)\|/).map(c => c.replace(/\\\|/g, '|').replace(/\*\*|<br\s*\/?>/g, ' ').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim())).filter(r => !r.every(c => /^:?-{2,}:?$/.test(c)));
+    const sep = lines.some(l => l.includes('\t')) ? '\t' : ';';
+    return lines.map(l => l.split(sep).map(c => c.trim().replace(/^"(.*)"$/, '$1').replace(/""/g, '"').trim()));
+  }
+
+  /** Tableau collé → { rows, total } pour une rubrique. Les colonnes sont reconnues à leur titre. */
+  function parseTable(kind, text) {
+    const g = grid(text);
+    if (!g.length) return { rows: [], total: null };
+    const defs = HEAD[kind], heads = g[0].map(norm), cols = heads.map(() => null), used = new Set();
+    for (const [f, re] of Object.entries(defs)) {
+      const hits = heads.map((x, i) => i).filter(i => !cols[i] && re.test(heads[i]));
+      if (hits.length) { cols[hits[0]] = f; used.add(f); }
+    }
+    // « De | Port | Câble | Vers | Port » : chaque colonne Port suit l'extrémité qui la précède
+    if (kind === 'liaisons') { let end = null; heads.forEach((x, i) => { if (cols[i] === 'de' || cols[i] === 'vers') end = cols[i]; else if (!cols[i] && /port/.test(x) && end) cols[i] = end === 'de' ? 'portDe' : 'portVers'; }); }
+    const hasHead = used.size >= 2 || (g[0].length <= 2 && used.size >= 1);
+    if (!hasHead) ORDER[kind].forEach((f, i) => { cols[i] = f; });
+    let sum = null; const rows = [];
+    for (const line of g.slice(hasHead ? 1 : 0)) {
+      const r = Object.fromEntries(SCHEMA[kind].map(c => [c, '']));
+      line.forEach((c, i) => { if (cols[i]) r[cols[i]] = c; });
+      if (kind === 'materiel' && /^total/.test(norm(line.find(c => c) || ''))) { const v = line.map(num).filter(n => n != null); if (v.length) sum = v[v.length - 1]; continue; }
+      if (kind === 'materiel' && /confirmer|verifier|non reverifie/.test(norm(r.remarque))) r.etat = 'confirmer';
+      if (kind === 'materiel' && [r.lot, r.nom].some(x => /^(licence|fixation|support|cablage)/.test(norm(x)))) r.cable = 'non';
+      if (kind === 'liaisons') for (const [e, pt] of [['de', 'portDe'], ['vers', 'portVers']]) {  // « PC : HDMI OUT 1 »
+        const m = r[e].match(/^(.+?)\s+:\s+(.+)$/) || r[e].match(/^(.+?)\s*:\s+(.+)$/);
+        if (m && !r[pt]) { r[e] = m[1].trim(); r[pt] = m[2].trim(); }
+      }
+      if (kind === 'ports' && FREE.test(norm(r.materiel))) continue;
+      if (Object.values(r).some(Boolean)) rows.push(r);
+    }
+    return { rows, total: sum };
+  }
+
+  /* ---------------- Markdown (Notion) ---------------- */
+  const ETAT = { '': 'OK', confirmer: 'À confirmer', ecart: 'Écart assumé' };
+  const FOURNI = { '': 'Nous', nous: 'Nous', client: 'Client (existant)', prestataire: 'Prestataire' };
+  const cell = v => str(v).replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ') || '—';
+  function markdown(p) {
+    const t = (title, heads, rows) => rows.length ? '\n## ' + title + '\n\n| ' + heads.join(' | ') + ' |\n|' + heads.map(() => ' --- |').join('') + '\n' + rows.map(r => '| ' + r.map(cell).join(' | ') + ' |').join('\n') + '\n' : '';
+    let s = '# ' + p.nom + '\n';
+    if (p.brief.trim()) s += '\n## Besoin\n\n' + p.brief.trim() + '\n';
+    s += t('Réponse au besoin', ['Exigence', 'Solution', 'État'], p.besoins.map(b => [b.exigence, b.solution, ETAT[b.etat] || 'OK']));
+    if (p.fonctionnement.trim()) s += '\n## Fonctionnement\n\n' + p.fonctionnement.trim() + '\n';
+    s += t('Choix et justification', ['Sujet', 'Retenu', 'Écarté', 'Pourquoi'], p.choix.map(c => [c.sujet, c.retenu, c.ecarte, c.pourquoi]));
+    s += t('Liste du matériel', ['Lot', 'Matériel', 'Qté', 'Prix HT (ligne)', 'Fourni par', 'Remarque'], p.materiel.map(r => { const l = linePrice(p, r); return [r.lot, r.nom, qty(r), l == null ? '' : euro(l), FOURNI[r.fourni] || 'Nous', r.remarque]; }));
+    if (p.materiel.some(r => num(r.prix) != null)) s += '\n**Total HT : ' + euro(total(p)) + '**\n';
+    s += t('Ports du switch', ['Switch', 'Port', 'Équipement', 'PoE', 'Usage', 'Emplacement'], p.ports.map(r => [r.sw || (p.switchs[0] || {}).nom, r.port, r.materiel, r.poe, r.usage, r.lieu]));
+    s += t('Liaisons directes', ['De', 'Port', 'Câble', 'Vers', 'Port'], p.liaisons.map(l => [l.de, l.portDe, l.cable, l.vers, l.portVers]));
+    s += t('Points à confirmer', ['Point', 'Avec', 'Échéance'], p.reserves.filter(r => r.etat !== 'clos').map(r => [r.texte, r.avec, r.echeance]));
+    s += t('Risques', ['Risque', 'Criticité', 'Prévention', 'Plan B'], p.risques.map(r => [r.risque, (num(r.proba) || 0) * (num(r.impact) || 0), r.prevention, r.planb]));
+    return s;
+  }
+
+  const api = { SCHEMA, ETAT, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, parseTable, markdown };
+  if (typeof window !== 'undefined') window.DIAGSAV_PROJETS_ENGINE = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})();

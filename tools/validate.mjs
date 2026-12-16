@@ -324,6 +324,21 @@ if (P) {
   });
 }
 
+/* ---------------- projets.json ---------------- */
+const PJ = load('projets.json', false);
+if (PJ) {
+  const F = 'projets.json';
+  if (!Array.isArray(PJ.trames) || !PJ.trames.length) err(F, 'trames', 'au moins une trame attendue');
+  else {
+    uniqueIds(F, 'trames', PJ.trames);
+    PJ.trames.forEach((t, i) => {
+      need(F, `trames[${i}]`, t, 'label');
+      if (!Array.isArray(t.questions)) err(F, `trames[${i}]`, '« questions » : liste attendue');
+      else t.questions.forEach((q, j) => { need(F, `trames[${i}].questions[${j}]`, q, 'texte'); need(F, `trames[${i}].questions[${j}]`, q, 'avec'); });
+    });
+  }
+}
+
 /* ---------------- demos.json ---------------- */
 const M = load('demos.json', false);
 if (M) {
