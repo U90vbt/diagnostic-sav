@@ -2372,10 +2372,13 @@
             answered.length ? h('a', { class: 'btn btn--ghost', href: recoHash({}) }, '↺ Recommencer') : null)),
         recap ? h('aside', { class: 'reco__aside' }, h('h2', { class: 'reco-aside__title' }, 'Vos réponses'), recap) : null)
     ].filter(Boolean));
-    const heading = box.querySelector('[data-focus]');
+    // après un changement de niveau, le choix garde la position et le clavier
+    const heading = (recoPick && box.querySelector('.' + recoPick + ' [aria-current]')) || box.querySelector('[data-focus]');
+    recoPick = '';
     if (heading) heading.focus({ preventScroll: true });
   }
 
+  let recoPick = '';
   function recoQuestion(data, q, answers, visible, editing) {
     const others = Object.fromEntries(Object.entries(answers).filter(([k]) => k !== q.id));
     const go = v => navigate(recoHash(editing ? Object.assign({}, answers, { [q.id]: v }) : Object.assign(others, { [q.id]: v })));
@@ -2463,98 +2466,63 @@
       q.replaceChildren(h('label', { class: 'reco-item__pick' }, box, h('span', null, q.textContent)));
       return li;
     };
+    /* Une ligne par appareil : quantité, nom, remplacement. Les caractéristiques sont sur la fiche produit. */
     const itemRow = (n, it) => {
-      if (it.inclus && it.original) {
-        const pr = state.products.get(it.product), incl = state.products.get(it.inclus);
-        return h('li', { class: 'reco-item reco-item--extra is-included' },
-          h('span', { class: 'reco-item__qty' }, ''),
-          h('div', { class: 'reco-item__main' },
-            pr ? h('a', { class: 'reco-item__name', href: '#/produits/' + encodeURIComponent(it.product) }, productLabel(pr)) : h('span', { class: 'reco-item__name' }, it.product),
-            h('span', { class: 'reco-item__type' }, 'Inclus dans ' + (incl ? productLabel(incl) : it.inclus), pr && pr.status === 'draft' ? h('span', { class: 'badge badge--draft' }, 'À valider') : null),
-            it.why ? h('span', { class: 'reco-item__why' }, it.why) : null));
-      }
-      if (!it.original) {
-        const incl = it.inclus && state.products.get(it.inclus);
-        return h('li', { class: 'reco-item reco-item--extra' + (it.inclus ? ' is-included' : '') },
-          h('span', { class: 'reco-item__qty' }, it.inclus ? '' : it.qty + ' ×'),
-          h('div', { class: 'reco-item__main' },
-            h('span', { class: 'reco-item__name' }, it.libelle),
-            h('span', { class: 'reco-item__type' }, it.inclus ? 'Inclus dans ' + (incl ? productLabel(incl) : it.inclus) : 'Hors catalogue',
-              it.status === 'draft' ? h('span', { class: 'badge badge--draft' }, 'À valider') : null),
-            it.why ? h('span', { class: 'reco-item__why' }, it.why) : null,
-            it.source ? h('a', { class: 'reco-item__src', href: it.source, rel: 'noopener', target: '_blank' }, 'Fiche constructeur') : null));
-      }
-      const pr = state.products.get(it.product);
-      const alts = recoAlternatives(it.original, brand);
+      const pr = it.product && state.products.get(it.product);
+      const name = pr ? h('a', { class: 'reco-item__name', href: '#/produits/' + encodeURIComponent(it.product) }, productLabel(pr))
+        : h('span', { class: 'reco-item__name' + (it.product ? ' is-bad' : '') }, it.product ? '⚠ Produit inconnu : ' + it.product : it.libelle);
+      const incl = it.inclus && state.products.get(it.inclus);
+      const line = (cls, note, tool) => h('li', { class: 'reco-item' + cls }, h('span', { class: 'reco-item__qty' }, it.inclus ? '' : it.qty + ' ×'),
+        h('div', { class: 'reco-item__main' }, name, note ? h('span', { class: 'reco-item__type' }, note) : null), tool || null);
+      if (it.inclus) return line(' is-included', 'Inclus dans ' + (incl ? productLabel(incl) : it.inclus));
+      if (!it.original) return line('', 'Hors catalogue');
+      const alts = recoAlternatives(it.original, brand), first = productLabel(state.products.get(it.original) || { brand: '', model: it.original });
       const swapKey = n.id + '|' + it.key;
-      const sel = alts.length ? h('select', { class: 'reco-swap', 'aria-label': 'Remplacer ' + (pr ? productLabel(pr) : it.product) + ' par un produit de la même famille',
+      const tool = alts.length ? h('span', { class: 'reco-swap' }, h('span', { 'aria-hidden': 'true' }, 'Remplacer ▾'), h('select', { 'aria-label': 'Remplacer ' + (pr ? productLabel(pr) : it.product) + ' par un produit de la même famille',
         onchange: ev => { if (ev.target.value === it.original) delete recoSwaps[swapKey]; else recoSwaps[swapKey] = ev.target.value; rerender(); } },
-        h('option', { value: it.original, selected: it.product === it.original ? true : null }, 'Proposé : ' + productLabel(state.products.get(it.original) || { brand: '', model: it.original })),
+        h('option', { value: it.original, selected: it.product === it.original ? true : null }, 'Proposé : ' + first),
         [['Même type', alts.filter(a => a[2])], ['Même famille', alts.filter(a => !a[2])]].filter(g => g[1].length).map(([lbl, list]) =>
-          h('optgroup', { label: lbl }, list.map(([id, p]) => h('option', { value: id, selected: id === it.product ? true : null }, productLabel(p)))))) : null;
-      return h('li', { class: 'reco-item' + (it.product !== it.original ? ' is-swapped' : '') },
-        h('span', { class: 'reco-item__qty' }, it.qty + ' ×'),
-        h('div', { class: 'reco-item__main' },
-          pr ? h('a', { class: 'reco-item__name', href: '#/produits/' + encodeURIComponent(it.product) }, productLabel(pr))
-             : h('span', { class: 'reco-item__name is-bad' }, '⚠ Produit inconnu : ' + it.product),
-          pr ? h('span', { class: 'reco-item__type' }, pr.type + (productSourceLabel(pr) ? ' · ' + productSourceLabel(pr) : '')) : null,
-          it.product === it.original && it.why ? h('span', { class: 'reco-item__why' }, it.why) : null,
-          it.auto && it.product === it.original ? h('span', { class: 'reco-item__why' }, 'Remplace ' + productLabel(state.products.get(it.auto) || { brand: '', model: it.auto }) + ' : marque de préférence ' + brand + '.') : null,
-          it.product !== it.original ? h('span', { class: 'reco-item__why' }, 'Remplace ' + productLabel(state.products.get(it.original) || { brand: '', model: it.original }) + ' (même famille).') : null,
-          sel ? h('div', { class: 'reco-item__tools' }, sel,
-            h('a', { class: 'btn btn--small btn--ghost', href: '#/comparer?ids=' + [it.original, ...alts.filter(a => a[2]).concat(alts.filter(a => !a[2])).slice(0, 2).map(a => a[0])].map(encodeURIComponent).join(',') }, 'Comparer')) : null));
+          h('optgroup', { label: lbl }, list.map(([id, p]) => h('option', { value: id, selected: id === it.product ? true : null }, productLabel(p))))))) : null;
+      return line('', it.product !== it.original ? 'Remplace ' + first : '', tool);
     };
 
-    // points identiques dans tous les niveaux : affichés une fois, au-dessus des colonnes
-    const common = configs.length > 1 ? configs[0].r.alerts.filter(a => a.niveau !== 'ok' && configs.every(c => c.r.alerts.some(b => b.message === a.message))) : [];
-    const commonMsg = new Set(common.map(a => a.message));
     const alertList = list => h('ul', { class: 'reco-alerts' }, list.map(a => {
       const [sev, icon, word] = ALERT_UI[a.niveau] || ALERT_UI.info;
       return h('li', { class: 'reco-alert reco-alert--' + sev },
         h('span', { class: 'reco-alert__icon', 'aria-hidden': 'true' }, icon),
         h('span', null, h('span', { class: 'visually-hidden' }, word + ' : '), a.message, a.source ? h('span', { class: 'reco-calc__src' }, 'Source : ' + a.source) : null));
     }));
-    const column = ({ n, r }) => {
-      const count = r.modules.reduce((s, m) => s + m.items.reduce((t, it) => t + (it.inclus ? 0 : it.qty), 0), 0);
-      const alerts = r.alerts.filter(a => a.niveau !== 'ok' && !commonMsg.has(a.message));
-      const oks = r.alerts.filter(a => a.niveau === 'ok');
-      return h('section', { class: 'reco-level', id: 'niveau-' + n.id, 'data-level': n.id, 'aria-labelledby': 'niveau-' + n.id + '-t' },
-        h('header', { class: 'reco-level__head' },
-          h('h3', { class: 'reco-level__title', id: 'niveau-' + n.id + '-t' }, n.label),
-          n.description ? h('p', { class: 'reco-level__desc' }, n.description) : null,
-          h('p', { class: 'reco-level__count' }, count + ' équipement' + (count > 1 ? 's' : '') + (alerts.length ? ' · ' + alerts.length + ' point' + (alerts.length > 1 ? 's' : '') + ' propre' + (alerts.length > 1 ? 's' : '') + ' à ce niveau' : ''))),
-        (alerts.length || oks.length) ? alertList([...alerts, ...oks]) : null,
-        r.modules.map(m => h('div', { class: 'reco-module' },
-          h('h4', { class: 'reco-module__title' }, m.titre),
-          m.items.length ? h('ul', { class: 'reco-items' }, m.items.map(it => withCheck(n, m, it))) : null,
-          m.notes.map(t => h('p', { class: 'reco-module__note' }, t)))),
-        h('div', { class: 'reco-level__foot' },
-          addButton({ n, r })));
-    };
-
-    const tabs = h('div', { class: 'reco-tabs', role: 'tablist', 'aria-label': 'Niveau affiché' }, niveaux.map(n =>
-      h('a', { class: 'reco-tab', role: 'tab', href: recoHash(answers, { n: n.id }), 'aria-selected': n.id === nivSel ? 'true' : 'false' }, n.label)));
-    const grid = h('div', { class: 'reco-levels', 'data-show': nivSel }, configs.map(column));
+    /* Un seul niveau affiché : le choix se fait en haut ou dans la barre du bas */
+    const pick = (where, cls, n, ...kids) => h('a', { class: cls, href: recoHash(answers, { n: n.id }), 'aria-current': n.id === nivSel ? 'true' : null, onclick: () => { recoPick = where; } }, ...kids);
+    const size = r => r.modules.reduce((t, m) => t + m.items.reduce((u, it) => u + (it.inclus ? 0 : it.qty), 0), 0);
+    const choice = h('nav', { class: 'reco-choice', 'aria-label': 'Niveau de la configuration' }, configs.map(({ n, r }) => pick('reco-choice', 'reco-choice__item', n,
+      h('span', { class: 'reco-choice__name' }, n.label), n.description ? h('span', { class: 'reco-choice__desc' }, n.description) : null, h('span', { class: 'reco-choice__count' }, size(r) + ' équipements'))));
+    const level = ({ n, r }) => h('section', { class: 'reco-level', 'data-level': n.id, 'aria-label': n.label }, r.modules.map(m => h('div', { class: 'reco-module' },
+      h('h3', { class: 'reco-module__title' }, m.titre),
+      m.items.length ? h('ul', { class: 'reco-items' }, m.items.map(it => withCheck(n, m, it))) : null,
+      m.notes.map(t => h('p', { class: 'reco-module__note' }, t)))));
     const sel = configs.find(c => c.n.id === nivSel) || configs[0];
-    const syn = sel ? recoWiring(data, answers, sel, niveaux, nivSel) : null;
+    const syn = sel ? recoWiring(data, sel) : null;
+    const checks = sel ? sel.r.alerts.filter(a => a.niveau !== 'ok').concat(sel.r.alerts.filter(a => a.niveau === 'ok')) : [];
     const swapped = Object.keys(recoSwaps).length;
 
     return h('article', { class: 'panel reco-result' },
       h('div', { class: 'panel__body' },
         h('h2', { class: 'result__title', tabindex: '-1', 'data-focus': true }, 'Configuration proposée'),
         h('p', { class: 'result__summary' }, 'Décochez ce qui ne vous sert pas, puis ajoutez le reste au projet.'),
-        common.length ? h('section', { class: 'reco-common' }, h('h3', { class: 'block-title' }, 'Points à vérifier, tous niveaux'), alertList(common)) : null,
-        tabs, grid, syn, calcBlock,
+        choice, sel ? level(sel) : null,
+        checks.length ? h('section', { class: 'reco-common' }, h('h3', { class: 'block-title' }, 'Points à vérifier'), alertList(checks)) : null,
+        syn, calcBlock,
         h('div', { class: 'result__footer' },
           swapped ? h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => { for (const k of Object.keys(recoSwaps)) delete recoSwaps[k]; rerender(); } }, 'Annuler les remplacements (' + swapped + ')') : null,
-          lien ? h('a', { class: 'btn btn--ghost', href: '#/projets/' + lien.id + '/materiel' }, 'Revenir au projet') : h('a', { class: 'btn btn--ghost', href: '#/recommander' }, 'Recommencer')),
+          lien ? h('a', { class: 'btn btn--ghost', href: '#/projets/' + lien.id + '/materiel' }, 'Revenir au projet') : null),
         h('div', { class: 'reco-bar' },
-          h('div', { class: 'reco-bar__levels', role: 'group', 'aria-label': 'Niveau à ajouter' }, niveaux.map(x => h('a', { class: 'chip-link', href: recoHash(answers, { n: x.id }), 'aria-current': x.id === nivSel ? 'true' : null }, x.label))),
+          h('div', { class: 'reco-bar__levels', role: 'group', 'aria-label': 'Niveau à ajouter' }, niveaux.map(x => pick('reco-bar', 'chip-link', x, x.label))),
           addButton(sel))));
   }
 
   /** Synoptique + tableau des liaisons du niveau choisi. */
-  function recoWiring(data, answers, { n, r }, niveaux, nivSel) {
+  function recoWiring(data, { n, r }) {
     if (!r.liaisons || !r.liaisons.length) return null;
     const E = RE();
     const syn = buildSynoptic(data, r);
@@ -2565,9 +2533,7 @@
     const over = r.liaisons.filter(l => l.over).length;
     return h('section', { class: 'reco-syn', 'aria-labelledby': 'reco-syn-t' },
       h('div', { class: 'reco-syn__head' },
-        h('h3', { class: 'block-title', id: 'reco-syn-t' }, 'Synoptique et liaisons · ' + n.label),
-        h('div', { class: 'reco-syn__levels', role: 'group', 'aria-label': 'Niveau du synoptique' }, niveaux.map(x =>
-          h('a', { class: 'chip-link', href: recoHash(answers, { n: x.id }), 'aria-current': x.id === nivSel ? 'true' : null }, x.label)))),
+        h('h3', { class: 'block-title', id: 'reco-syn-t' }, 'Synoptique et liaisons · ' + n.label)),
       h('p', { class: 'reco-syn__lead' }, r.liaisons.length + ' liaisons' + (over ? ', dont ' + over + ' trop longue' + (over > 1 ? 's' : '') + ' pour leur type' : ', toutes dans les longueurs admises') + '. Longueurs estimées à partir de vos réponses, à métrer sur place.'),
       syn ? h('div', { class: 'reco-syn__scroll' }, pic) : null,
       h('div', { class: 'reco-syn__actions' },
@@ -3053,7 +3019,7 @@
   /* index.html et app.js doivent être de la même version. Juste après une publication,
      le cache de GitHub Pages peut servir un mélange des deux pendant quelques minutes :
      on recharge une fois, puis on prévient au lieu de planter. */
-  const APP_VERSION = '1.33.0';
+  const APP_VERSION = '1.34.0';
   const pageVersion = (document.querySelector('meta[name="diagsav-version"]') || {}).content;
   if (pageVersion !== APP_VERSION) {
     let retried = false;

@@ -293,7 +293,9 @@
             }
           }
           const swapped = base && ctx.swaps && ctx.swaps[niveau + '|' + key];
-          items.push({ key, product: swapped || base, original: base, auto, qty, why: fill(it.pourquoi, e),
+          // remplacement par un modèle à la couverture différente : quantité recalculée (meta.quantites)
+          const law = swapped && swapped !== base && ((data.meta || {}).quantites || {})[swapped], again = law ? value(law, e) : undefined;
+          items.push({ key, product: swapped || base, original: base, auto, qty: again === undefined ? qty : again, why: fill(it.pourquoi, e),
             libelle: it.libelle ? fill(it.libelle, e) : null, repere: subRoom(it.repere, k, maitre) || null, zone: subRoom(it.zone, k, maitre) || null,
             role: it.role || null, salle: k || null, inclus: it.inclus || null, source: it.source || null, status: it.status || null });
         });
@@ -602,6 +604,10 @@
       known.add(c.id);
       if (c.par_salle) for (let k = 1; k <= roomsMax(data); k++) known.add(c.id + '_' + k);
     });
+    for (const [pid, f] of Object.entries((data.meta || {}).quantites || {})) {
+      if (!hasProduct(pid)) w.push('meta.quantites : produit inconnu du catalogue (« ' + pid + ' »).');
+      checkExpr(f, 'meta.quantites, ' + pid, known);
+    }
     const mIds = new Set();
     const reperes = new Set();
     const zones = new Set((data.zones || []).map(z => z.id));

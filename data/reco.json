@@ -10,6 +10,18 @@
       "nombre": "nb_salles",
       "max": 4,
       "si": "type == \"salles\""
+    },
+    "quantites": {
+      "shure-mxa901": "max(1, arrondi_sup((longueur - 2 * p.marge_mur_m) / p.mxa901_cote_m) * arrondi_sup((largeur - 2 * p.marge_mur_m) / p.mxa901_cote_m))",
+      "shure-mxa920": "max(1, arrondi_sup((longueur - 2 * p.marge_mur_m) / p.mxa920_cote_m) * arrondi_sup((largeur - 2 * p.marge_mur_m) / p.mxa920_cote_m))",
+      "shure-mxa925": "max(1, arrondi_sup((longueur - 2 * p.marge_mur_m) / p.mxa920_cote_m) * arrondi_sup((largeur - 2 * p.marge_mur_m) / p.mxa920_cote_m))",
+      "biamp-parle-tcm-x": "max(1, arrondi_sup((longueur - 2 * p.marge_mur_m) / p.parle_diametre_m) * arrondi_sup((largeur - 2 * p.marge_mur_m) / p.parle_diametre_m))",
+      "biamp-parle-tcm-1": "max(1, arrondi_sup((longueur - 2 * p.marge_mur_m) / p.parle_diametre_m) * arrondi_sup((largeur - 2 * p.marge_mur_m) / p.parle_diametre_m))",
+      "shure-mxa310": "max(1, arrondi_sup(jauge / p.personnes_par_micro_table))",
+      "shure-mxa320": "max(1, arrondi_sup(jauge / p.personnes_par_micro_table))",
+      "biamp-parle-ttm-x": "max(1, arrondi_sup(jauge / p.personnes_par_micro_table))",
+      "yealink-cm50": "max(1, arrondi_sup(longueur * largeur / p.cm50_surface_m2))",
+      "yealink-cm20": "max(1, arrondi_sup(longueur * largeur / p.cm20_surface_m2))"
     }
   },
   "niveaux": [
@@ -221,6 +233,23 @@
       "si": "type == \"conf\""
     },
     {
+      "id": "regie",
+      "label": "Régie",
+      "type": "choix",
+      "texte": "Y a-t-il une régie ?",
+      "options": [
+        {
+          "id": "non",
+          "label": "Non"
+        },
+        {
+          "id": "oui",
+          "label": "Oui, à distance de la scène"
+        }
+      ],
+      "si": "type == \"conf\""
+    },
+    {
       "id": "distance_regie",
       "label": "Distance régie",
       "type": "nombre",
@@ -229,7 +258,7 @@
       "min": 1,
       "max": 500,
       "defaut": 30,
-      "si": "type == \"conf\"",
+      "si": "type == \"conf\" et regie == \"oui\"",
       "aide": "Sert à vérifier les longueurs de liaison."
     },
     {

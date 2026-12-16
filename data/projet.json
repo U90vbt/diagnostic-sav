@@ -166,7 +166,7 @@
           "texte": "Le parcours avant-vente part du type d'événement."
         },
         {
-          "hash": "#/recommander?type=conf&jauge=300&longueur=25&largeur=18&micro_conf=sans_fil&nb_hf=6&captation=oui&distance_regie=40&reseau=oui",
+          "hash": "#/recommander?type=conf&jauge=300&longueur=25&largeur=18&micro_conf=sans_fil&nb_hf=6&captation=oui&regie=oui&distance_regie=40&reseau=oui",
           "texte": "Jauge, dimensions et contraintes donnent un dimensionnement calculé, trois niveaux comparés avec contrôles de cohérence (PoE, réseau, HF, longueurs), et des produits à choisir puis à ajouter au projet."
         },
         {

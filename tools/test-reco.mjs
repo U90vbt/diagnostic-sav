@@ -7,7 +7,7 @@ let ok = 0, ko = 0;
 const eq = (nom, a, b) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else { ko++; console.error('ÉCHEC', nom, '\n  obtenu ', JSON.stringify(a), '\n  attendu', JSON.stringify(b)); } };
 const items = (rep, niveau) => E.compute(data, rep, niveau, {}).modules.flatMap(m => m.items).map(i => [i.product, i.qty]);
 const mics = (rep, n) => items(rep, n).filter(([p]) => /mxa|slxd|parle|a900|cm50|cm20/.test(p || ''));
-const conf = (micro, o = {}) => ({ type: 'conf', jauge: 20, longueur: 15, largeur: 10, micro_conf: micro, captation: 'non', distance_regie: 30, reseau: 'oui', ...(micro === 'sans_fil' ? { nb_hf: 2 } : {}), ...o });
+const conf = (micro, o = {}) => ({ type: 'conf', jauge: 20, longueur: 15, largeur: 10, micro_conf: micro, captation: 'non', regie: 'non', reseau: 'oui', ...(micro === 'sans_fil' ? { nb_hf: 2 } : {}), ...o });
 const reu = (micro, marque, o = {}) => ({ type: 'reunion', jauge: 20, longueur: 10, largeur: 4, ecosysteme: marque, type_micro: micro, visio: 'salle', ...o });
 
 eq('plafond 6 m', mics(conf('plafond'), 'essentiel'), [['shure-mxa901', 6]]);
@@ -15,6 +15,9 @@ eq('plafond 9 m', mics(conf('plafond'), 'confort'), [['shure-mxa920', 2]]);
 eq('plafond premium', mics(conf('plafond'), 'premium'), [['shure-mxa925', 2]]);
 eq('salle longue et étroite', mics(conf('plafond', { longueur: 20, largeur: 4 }), 'confort'), [['shure-mxa920', 3]]);
 eq('suspendu, un kit par micro', mics(conf('suspendu'), 'confort'), [['shure-mxa920', 2], ['shure-a900-r-gm', 2]]);
+const swap = (rep, n, de, vers) => { const cle = E.compute(data, rep, n, {}).modules.flatMap(m => m.items).find(i => i.product === de).key; return E.compute(data, rep, n, { swaps: { [n + '|' + cle]: vers } }).modules.flatMap(m => m.items).filter(i => i.product === vers).map(i => i.qty); };
+eq('remplacer par un micro qui couvre moins', swap(conf('plafond'), 'confort', 'shure-mxa920', 'shure-mxa901'), [6]);
+eq('remplacer par un micro de table', swap(conf('plafond'), 'confort', 'shure-mxa920', 'shure-mxa310'), [5]);
 eq('table', mics(conf('table'), 'confort'), [['shure-mxa310', 5]]);
 eq('sans fil', mics(conf('sans_fil'), 'essentiel'), [['shure-slxd', 2]]);
 for (const n of ['essentiel', 'confort', 'premium']) for (const t of ['plafond', 'suspendu', 'table']) {
@@ -27,6 +30,7 @@ eq('plus de 7 micros : switch 24 ports', items(conf('table', { jauge: 40 }), 'co
 const q = E.questions(data).find(x => x.id === 'nb_hf');
 eq('sans fil proposé', [20, 100, 300].map(jauge => E.proposal(data, q, { jauge })), [2, 2, 4]);
 eq('nombre demandé seulement pour le sans-fil', ['sans_fil', 'plafond', 'suspendu', 'table'].map(m => E.visibleQuestions(data, { type: 'conf', micro_conf: m }).some(x => x.id === 'nb_hf')), [true, false, false, false]);
+eq('distance demandée seulement avec une régie', ['non', 'oui'].map(regie => E.visibleQuestions(data, { type: 'conf', regie }).some(x => x.id === 'distance_regie')), [false, true]);
 eq('réunion', mics(reu('plafond', 'libre'), 'confort'), [['shure-mxa920', 1]]);
 eq('réunion Biamp plafond', mics(reu('plafond', 'biamp'), 'confort').filter(x => /tcm|ttm|mxa/.test(x[0])), [['biamp-parle-tcm-x', 2]]);
 eq('réunion Biamp table', mics(reu('table', 'biamp'), 'premium').filter(x => /tcm|ttm|mxa/.test(x[0])), [['biamp-parle-ttm-x', 5]]);
