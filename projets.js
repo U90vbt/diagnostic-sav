@@ -86,11 +86,6 @@
   /* ---------- menu de recherche ---------- */
   let sources = {};      // listes proposées : produits du catalogue, matériel du projet…
   let synonyms = {};
-  function products() {
-    const { products: P, families: F } = A.data();
-    return [...P.values()].map(p => { const f = F.get(p.family) || {}; return { value: A.productLabel(p), sub: p.type, mots: [f.label, p.ref].join(' '), groupe: f.label || 'Autres', lot: f.group || '' }; })
-      .sort((a, b) => a.groupe.localeCompare(b.groupe, 'fr') || a.value.localeCompare(b.value, 'fr'));
-  }
   /** Champ libre avec propositions filtrées à chaque frappe (souris, doigt ou clavier). */
   function combo(id, f, value, onText, onPick) {
     const listId = id + '-l';
@@ -107,11 +102,10 @@
     };
     const pick = i => { const it = shown[i]; if (!it) return; input.value = it.value; close(); onPick(it); };
     const open = all => {
-      list.classList.remove('is-none');
       const items = sources[f.list] || [], q = all ? '' : input.value.trim();
       shown = E.rank(items, q, synonyms);
       if (q) shown = shown.slice(0, 40);
-      if (!shown.length) { if (f.list === 'pj-products' && q) { fill(list, h('li', { class: 'pj-combo__none', role: 'presentation' }, 'Pas dans le catalogue : le nom saisi est gardé.')); list.classList.add('is-none'); list.hidden = false; active = -1; input.setAttribute('aria-expanded', 'true'); } else close(); return; }
+      if (!shown.length) { close(); return; }
       let group = null;
       fill(list, shown.map((it, i) => {
         const head = !q && it.groupe && it.groupe !== group ? h('li', { class: 'pj-combo__group', role: 'presentation' }, group = it.groupe) : null;
@@ -141,7 +135,7 @@
     let input;
     if (f.options) input = h('select', { class: 'pp-select', id, onchange: set }, f.options.map(([v, l]) => h('option', { value: v, selected: v === (obj[f.key] || f.options[0][0]) }, l)));
     else if (f.long) { input = h('textarea', { class: 'pp-input pj-area', id, rows: f.rows || 3, oninput: set }); input.value = obj[f.key] || ''; }
-    else if (f.list) input = combo(id, f, obj[f.key] || '', v => { obj[f.key] = v; onChange(); }, it => { obj[f.key] = it.value; if (it.lot && 'lot' in obj && !obj.lot) obj.lot = it.lot; onChange(); });
+    else if (f.list) input = combo(id, f, obj[f.key] || '', v => { obj[f.key] = v; onChange(); }, it => { obj[f.key] = it.value; onChange(); });
     else input = h('input', { class: 'pp-input', id, type: f.type || 'text', inputmode: f.num ? 'decimal' : null, autocomplete: 'off', value: obj[f.key] || '', oninput: set });
     return h('div', { class: 'pj-field' + (f.long || f.wide ? ' pj-field--wide' : '') },
       h('label', { class: 'pp-field', for: id }, f.label), input, f.help ? h('p', { class: 'pp-note' }, f.help) : null);
@@ -155,14 +149,14 @@
     return [draw(fields.filter(f => !f.more)), more.length ? h('details', { class: 'pj-more' }, h('summary', null, 'Plus de détails' + (n ? ' (' + n + ')' : '')), draw(more)) : null];
   }
 
+  const CABLING = ['switchs', 'ports', 'liaisons'];
   /** Liste de fiches repliables : une ligne lisible, le formulaire à l'ouverture. */
   function rows(ctx, key, cfg) {
     const box = h('div', { class: 'pj-rows' });
     const remove = (r, i) => {
-      const o = key === 'materiel' ? E.orphans(ctx.p, r) : { ports: [], liaisons: [] }, n = o.ports.length + o.liaisons.length;
-      if (!window.confirm('Supprimer « ' + (cfg.title(r) || 'cette ligne') + ' »' + (n ? ' et ' + (n > 1 ? 'ses ' + n + ' branchements' : 'son branchement') : '') + ' ?')) return;
+      if (!window.confirm('Supprimer « ' + (cfg.title(r) || 'cette ligne') + ' » ?')) return;
       ctx.p[key].splice(i, 1);
-      if (n) { ctx.p.ports = ctx.p.ports.filter(x => !o.ports.includes(x)); ctx.p.liaisons = ctx.p.liaisons.filter(x => !o.liaisons.includes(x)); }
+      if (CABLING.includes(key)) E.dismiss(ctx.p, key, r);
       ctx.changed(); draw();
     };
     const draw = (openIndex = -1) => {
@@ -178,19 +172,14 @@
             h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: () => { list.splice(i + 1, 0, Object.assign({}, r)); ctx.changed(); draw(i + 1); } }, 'Dupliquer'),
             h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: () => remove(r, i) }, 'Supprimer'))); };
         const d = h('details', { class: 'pj-row', open: i === openIndex, ontoggle: e => { if (e.target === d && d.open) build(); } }, h('summary', null, h('span', { class: 'pj-row__main' }, title, sub), meta, h('span', { class: 'pj-row__edit' }, 'Modifier')), body);
-        if (key === 'materiel') {   // un appareil remplacé garde ses branchements
-          let before = r.nom;
-          body.addEventListener('focusin', () => { before = r.nom; });
-          body.addEventListener('focusout', () => { if (E.rename(ctx.p, r, before, r.nom)) { ctx.changed(); toast('Câblage mis à jour'); } before = r.nom; });
-        }
         if (i === openIndex) build();
         return d;
       }) : h('p', { class: 'pp-note pj-empty' }, cfg.empty));
       if (openIndex >= 0) { const el = box.children[openIndex] && box.children[openIndex].querySelector('input, textarea, select'); if (el) el.focus(); }
     };
     draw();
-    const add = h('button', { type: 'button', class: 'btn btn--small', onclick: () => { ctx.p[key].push(Object.fromEntries(E.SCHEMA[key].map(c => [c, '']))); ctx.changed(); draw(ctx.p[key].length - 1); } }, cfg.add);
-    return h('div', null, box, h('div', { class: 'pp-actions pj-tools' }, add), cfg.paste ? paste(ctx, key, cfg) : null);
+    const add = h('button', { type: 'button', class: 'btn btn--small', onclick: () => { if (cfg.onAdd) { cfg.onAdd(); return; } ctx.p[key].push(Object.fromEntries(E.SCHEMA[key].map(c => [c, '']))); ctx.changed(); draw(ctx.p[key].length - 1); } }, cfg.add);
+    return h('div', null, box, h('div', { class: 'pp-actions pj-tools' }, add), cfg.paste && !CABLING.includes(key) ? paste(ctx, key, cfg) : null);
   }
 
   /** Cellules d'un tableau HTML du presse-papiers (Notion, Excel, page web) → texte tabulé. */
@@ -210,6 +199,7 @@
       if (replace && ctx.p[key].length && !window.confirm('Remplacer les ' + ctx.p[key].length + ' lignes actuelles ?')) return;
       ctx.p[key] = replace ? r.rows : ctx.p[key].concat(r.rows);
       if (r.total != null) ctx.p.totalAnnonce = String(r.total).replace('.', ',');
+      if (key === 'materiel') E.autoCable(ctx.p, info, regCable);
       ctx.changed(); toast(plural(r.rows.length, 'ligne ajoutée', 'lignes ajoutées')); ctx.redraw();
     };
     return h('details', { class: 'pj-paste' }, h('summary', null, 'Coller un tableau depuis Notion ou Excel'),
@@ -219,6 +209,178 @@
         h('button', { type: 'button', class: 'btn btn--small', onclick: () => run(true) }, 'Remplacer la liste')));
   }
   const block = (title, lead, ...kids) => h('section', { class: 'pp-section pj-block' }, h('h2', { class: 'pp-h2' }, title), lead ? h('p', { class: 'pp-p' }, lead) : null, ...kids);
+
+  /* ---------- catalogue : icône, descriptif, réseau ---------- */
+  const GROUPS = ['Affichage', 'Visio et collaboration', 'Vidéo et captation', 'Audio', 'Réseau et connectique'];
+  const SVG = {   // dessins internes, jamais issus des données
+    screen: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>',
+    projector: '<rect x="3" y="8" width="18" height="9" rx="2"/><circle cx="15.5" cy="12.5" r="2.6"/><path d="M6 12.5h4M6 17v2M18 17v2M15.5 5V3M10.5 6 9 4.5M20.500 6 22 4.500"/>',
+    ledwall: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M9 5v14M15 5v14M3 12h18"/>',
+    camera: '<rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 11 6-3v8l-6-3"/><circle cx="9" cy="12" r="2"/>',
+    room: '<rect x="3" y="6" width="18" height="6" rx="3"/><circle cx="12" cy="9" r="1.4"/><path d="M6 9h2M16 9h2M7 17h10M9 20h6"/>',
+    touch: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M11 17h2"/>',
+    share: '<rect x="3" y="11" width="18" height="9" rx="1.5"/><path d="M12 8V3M9 5.500 12 3l3 2.500"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21M9 21h6"/>',
+    speaker: '<rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="14" r="3.400"/><circle cx="12" cy="7" r="1.200"/>',
+    rack: '<rect x="3" y="5" width="18" height="6" rx="1.500"/><rect x="3" y="13" width="18" height="6" rx="1.500"/><path d="M7 8h.01M10 8h.01M7 16h.01M10 16h.01M15 8h3M15 16h3"/>',
+    network: '<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',
+    light: '<path d="M8 3h8l2 8H6zM9 11v3h6v-3M7 18l-2 3M12 17v4M17 18l2 3"/>',
+    plug: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
+    box: '<path d="m12 3 8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>'
+  };
+  const FAMILY_ICON = { ecran: 'screen', 'ecran-interactif': 'screen', 'affichage-epaper': 'screen', 'led-caisson': 'ledwall', 'led-tout-en-un': 'ledwall', 'led-controleur': 'rack', videoprojecteur: 'projector', 'processeur-mur': 'rack', 'lecteur-media': 'box',
+    'presentation-sans-fil': 'share', visio: 'room', 'camera-usb': 'camera', 'camera-ptz': 'camera', 'gestion-salle': 'touch', 'pilotage-salle': 'touch', 'regie-captation': 'rack', 'av-ip': 'rack', 'commutateur-video': 'rack', 'logiciel-regie': 'box', 'interface-lumiere': 'light',
+    dsp: 'rack', ampli: 'rack', enceinte: 'speaker', 'enceinte-ip': 'speaker', 'micro-conference': 'mic', 'micro-hf': 'mic', 'diffusion-audio': 'speaker', 'interface-audio-reseau': 'plug', 'switch-reseau': 'network', connectique: 'plug' };
+  function tile(name) { const t = h('span', { class: 'pj-tile', 'aria-hidden': 'true' }); t.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (SVG[name] || SVG.box) + '</svg>'; return t; }
+  const plain = t => A.normalize(t).replace(/[ .]/g, '');
+  const bare = t => A.normalize(t).replace(/\b(de|du|des|la|le|les|a|en)\b/g, '').replace(/[ .]/g, '');   // « Micro de plafond » = « Micro plafond »
+  let book = null, facts = {}, net = { poe: new Map(), sw: new Map(), out: new Set() }, regCable = [];
+  /** Catalogue prêt à chercher : [{ id, value, sub, mots, famille, groupe }] et accès par nom. */
+  function catalogue() {
+    if (book) return book;
+    const { products: P, families: F } = A.data();
+    const list = [...P.entries()].map(([id, p]) => { const f = F.get(p.family) || {}; return { id, p, value: A.productLabel(p), sub: p.type, mots: [f.label, p.ref].join(' '), famille: p.family, groupe: GROUPS.includes(f.group) ? f.group : 'Autres' }; })
+      .sort((a, b) => a.value.localeCompare(b.value, 'fr'));
+    return (book = { list, by: new Map(list.map(x => [plain(x.value), x])) });
+  }
+  const find = row => catalogue().by.get(plain(row.nom));
+  const groupOf = row => { const x = find(row); return x ? x.groupe : 'Autres'; };
+  const iconOf = row => { const x = find(row); return x ? FAMILY_ICON[x.famille] : 'box'; };
+  const describe = row => { const x = find(row); return x ? x.sub : row.remarque; };
+  /** Données du catalogue, du réseau et des raccordements (une seule fois). */
+  async function loadBook() {
+    const get = async f => { try { return await A.loadJson('data/' + f + '.json'); } catch (err) { console.error('[Assistant AV]', err); return {}; } };
+    const [cat, con, out, pj] = await Promise.all(['catalogue', 'connectique', 'outils', 'projets'].map(get));
+    synonyms = cat.synonyms || {}; facts = cat.products || {}; regles = pj.incompatibilites || []; regCable = pj.raccordements || [];
+    const POE = { poe: 'PoE', 'poe+': 'PoE+', 'poe++3': 'PoE++', 'poe++4': 'PoE++ type 4' };
+    const poe = new Map(), sw = new Map(), outs = new Set(), R = pj.reseau || {};
+    for (const x of catalogue().list) {
+      const c = (con.produits || {})[x.id], txt = ((facts[x.id] || {}).facts || []).concat(...((facts[x.id] || {}).extra || []).map(e => e.facts || [])).join(' | ');
+      const ports = c ? Object.fromEntries(c.ports.map(y => [y.type, y.nombre])) : {};
+      if (x.famille === 'switch-reseau') {
+        const o = ((out.poe || {}).switchs || []).find(y => y.product === x.id) || {}, t = txt.match(/(\d+) ports/), b = txt.match(/(\d+) W(?! par| PoE)/g);
+        sw.set(x.id, { ports: c ? (ports.poe_out || 0) + (ports.rj45 || 0) + (ports.sfp || 0) : o.ports || (t ? +t[1] : ''), budget: o.budget || (c && c.poe_budget) || (b ? Math.max(...b.map(y => parseInt(y, 10))) : '') });
+        continue;
+      }
+      if (ports.poe_out) outs.add(x.id);
+      const extra = (R.produits || {})[x.id], norme = ((out.poe || {}).appareils || []).find(y => y.product === x.id);
+      if (extra !== undefined) poe.set(x.id, extra);
+      else if (norme) poe.set(x.id, POE[norme.norme] || '');
+      else if (c) { if (ports.rj45) poe.set(x.id, POE[c.poe] || ''); }
+      else if ((R.familles || []).includes(x.famille)) poe.set(x.id, '');
+    }
+    net = { poe, sw, out: outs };
+  }
+  function info(row) {
+    const x = find(row);
+    return x ? { famille: x.famille, marque: x.p.brand, reseau: net.poe.has(x.id) ? net.poe.get(x.id) : null, sw: net.sw.get(x.id) || null, poeOut: net.out.has(x.id) } : null;
+  }
+
+  /* ---------- quantité, retrait, remplacement ---------- */
+  function stepper(row, done, remove) {
+    const n = h('span', { class: 'pj-step__n', 'aria-live': 'polite' }, String(E.qty(row)));
+    const set = d => { const q = E.qty(row) + d; if (q < 1) { remove(); return; } row.qte = String(q); if (row.origine) row.origine = ''; n.textContent = String(q); done(); };
+    return h('div', { class: 'pj-step', role: 'group', 'aria-label': 'Quantité de ' + row.nom },
+      h('button', { type: 'button', 'aria-label': 'Un de moins', onclick: () => set(-1) }, '−'), n, h('button', { type: 'button', 'aria-label': 'Un de plus', onclick: () => set(1) }, '+'));
+  }
+  function drop(ctx, row) {
+    const o = E.orphans(ctx.p, row), mine = [...o.ports, ...o.liaisons].filter(x => x.origine !== 'auto').length;
+    if (!window.confirm('Retirer « ' + (row.nom || 'cet appareil') + ' »' + (mine ? ' et ' + (mine > 1 ? 'ses ' + mine + ' branchements' : 'son branchement') : '') + ' du projet ?')) return false;
+    ctx.p.ports = ctx.p.ports.filter(x => !o.ports.includes(x)); ctx.p.liaisons = ctx.p.liaisons.filter(x => !o.liaisons.includes(x));
+    ctx.p.materiel = ctx.p.materiel.filter(x => x !== row);
+    ctx.gear();
+    return true;
+  }
+  function swap(ctx, row, name) {
+    const before = row.nom;
+    row.nom = name; row.remarque = ''; row.etat = ''; row.origine = '';
+    const n = E.rename(ctx.p, row, before, name);
+    ctx.gear(); toast(n ? 'Appareil remplacé, câblage mis à jour' : 'Appareil remplacé');
+  }
+
+  /* ---------- fenêtres ---------- */
+  function dialog(cls, label) {
+    const d = h('dialog', { class: 'pj-dialog ' + cls, 'aria-label': label });
+    d.addEventListener('click', e => { if (e.target === d) d.close(); });
+    d.addEventListener('keydown', e => e.stopPropagation());
+    const leave = () => d.close();
+    window.addEventListener('hashchange', leave);
+    d.addEventListener('close', () => { window.removeEventListener('hashchange', leave); d.remove(); });
+    document.body.append(d);
+    return d;
+  }
+  const closer = d => h('button', { type: 'button', class: 'pj-close', 'aria-label': 'Fermer', onclick: () => d.close() }, '✕');
+
+  /** Descriptif d'un appareil du projet. */
+  function sheet(ctx, row) {
+    const x = find(row), d = dialog('pj-sheet', row.nom || 'Appareil');
+    const f = x ? facts[x.id] || {} : {}, more = (f.extra || []).flatMap(e => e.facts || []);
+    const names = [row.nom, ...row.reperes.split(/[,;]/).map(y => y.trim())].filter(Boolean), me = n => names.some(y => plain(y) === plain(n));
+    const wires = [...ctx.p.ports.filter(r => me(r.materiel)).map(r => [((ctx.p.switchs.find(y => y.nom === r.sw) || ctx.p.switchs[0] || {}).nom || 'Réseau') + (r.port ? ', ' + r.port : ''), r.poe]),
+      ...ctx.p.liaisons.filter(l => me(l.de) || me(l.vers)).map(l => [me(l.de) ? l.vers : l.de, l.cable])];
+    const free = x ? null : [
+      field(row, { key: 'nom', label: 'Nom' }, () => { row.origine = ''; ctx.gear(); }),
+      field(row, { key: 'remarque', label: 'Descriptif', long: true, rows: 4 }, () => { row.origine = ''; ctx.gear(); })];
+    if (free) { let before = row.nom; free[0].addEventListener('focusin', () => { before = row.nom; }); free[0].addEventListener('focusout', () => { if (E.rename(ctx.p, row, before, row.nom)) ctx.gear(); before = row.nom; }); }
+    fill(d, h('div', { class: 'pj-sheet__in' },
+      h('header', { class: 'pj-sheet__head' }, tile(iconOf(row)), closer(d)),
+      x ? [h('h2', { class: 'pj-sheet__title' }, row.nom), h('p', { class: 'pj-sheet__type' }, x.sub)] : h('h2', { class: 'pj-sheet__title' }, 'Appareil hors catalogue'),
+      free,
+      x && (f.facts || []).length ? h('ul', { class: 'pj-facts' }, f.facts.concat(more).filter(t => bare(t) !== bare(x.sub)).map(t => h('li', null, t))) : null,
+      wires.length ? h('section', null, h('h3', { class: 'pj-sheet__h' }, 'Branché à'), h('ul', { class: 'pj-wires' }, wires.map(([a, b]) => h('li', null, h('span', null, a), b ? h('span', { class: 'muted' }, b) : null)))) : null,
+      x ? h('p', { class: 'pp-note' }, 'Source : ' + A.productSourceLabel(x.p) + (x.p.status === 'draft' ? ', à valider' : '') + '. ', x.p.url ? h('a', { href: x.p.url, target: '_blank', rel: 'noopener' }, 'Fiche constructeur') : h('a', { href: '#/produits/' + encodeURIComponent(x.id) }, 'Fiche complète')) : null),
+      h('footer', { class: 'pj-sheet__foot' }, stepper(row, () => ctx.gear(), () => { if (drop(ctx, row)) d.close(); }),
+        h('button', { type: 'button', class: 'btn btn--small', onclick: () => { d.close(); picker(ctx, { replace: row }); } }, 'Remplacer'),
+        h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: () => { if (drop(ctx, row)) d.close(); } }, 'Retirer')));
+    d.showModal();
+  }
+
+  /** Choix dans le catalogue : recherche, familles, cartes. replace : ligne à remplacer. */
+  function picker(ctx, { replace = null, famille = '' } = {}) {
+    const d = dialog('pj-picker', replace ? 'Remplacer ' + replace.nom : 'Choisir du matériel');
+    const base = replace ? find(replace) : null;
+    let group = base ? base.groupe : famille ? 'Réseau et connectique' : '', fam = base ? base.famille : famille, max = 48;
+    const input = h('input', { class: 'pj-picker__search', type: 'search', placeholder: 'Marque, modèle ou type d\'appareil', 'aria-label': 'Rechercher un appareil', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search' });
+    const chips = h('div', { class: 'pj-chips', role: 'group', 'aria-label': 'Familles' }), grid = h('ul', { class: 'pj-cards' }), foot = h('footer', { class: 'pj-picker__foot' });
+    const body = h('div', { class: 'pj-picker__body' }, grid);
+    const inProject = v => ctx.p.materiel.find(r => plain(r.nom) === plain(v));
+    const put = (name, lot) => {
+      if (replace) { d.close(); swap(ctx, replace, name); return; }
+      ctx.p.materiel.push(E.create({ materiel: [{ nom: name, qte: '1', lot }] }).materiel[0]);
+      ctx.gear(); draw(false);
+    };
+    const footer = () => { const n = ctx.p.materiel.reduce((t, r) => t + E.qty(r), 0); fill(foot, h('span', { 'aria-live': 'polite' }, replace ? 'Le câblage suivra le nouvel appareil.' : plural(n, 'appareil dans le projet', 'appareils dans le projet')), h('button', { type: 'button', class: 'btn btn--primary', onclick: () => d.close() }, replace ? 'Annuler' : 'Terminer')); };
+    const cardOf = x => {
+      const row = inProject(x.value), f = (facts[x.id] || {}).facts || [];
+      return h('li', { class: 'pj-card' + (row && !replace ? ' is-in' : '') },
+        h('div', { class: 'pj-card__top' }, tile(FAMILY_ICON[x.famille]), h('div', { class: 'pj-card__id' }, h('h3', { class: 'pj-card__name' }, x.value), h('p', { class: 'pj-card__type' }, x.sub))),
+        h('ul', { class: 'pj-card__facts' }, f.filter(t => bare(t) !== bare(x.sub)).slice(0, 3).map(t => h('li', null, t))),
+        h('div', { class: 'pj-card__act' }, row && !replace ? stepper(row, () => { ctx.gear(); footer(); }, () => { if (drop(ctx, row)) draw(false); })
+          : h('button', { type: 'button', class: 'btn btn--small', 'aria-label': (replace ? 'Choisir ' : 'Ajouter ') + x.value, disabled: replace && plain(replace.nom) === plain(x.value), onclick: () => put(x.value, x.groupe) }, replace ? 'Choisir' : 'Ajouter')));
+    };
+    function draw(top = true) {
+      const q = input.value.trim(), all = catalogue().list;
+      const pool = all.filter(x => (q && !fam) || ((!group || x.groupe === group) && (!fam || x.famille === fam)));
+      const hits = E.rank(pool, q, synonyms), F = A.data().families;
+      fill(chips, [['', 'Tout'], ...GROUPS.map(g => [g, g])].map(([g, l]) => h('button', { type: 'button', class: 'pj-chip', 'aria-pressed': String(group === g && !(q && !fam)), onclick: () => { group = g; fam = ''; input.value = ''; max = 48; draw(); } }, l)),
+        group && !q ? h('div', { class: 'pj-chips__sub' }, [...new Set(all.filter(x => x.groupe === group).map(x => x.famille))].map(k => h('button', { type: 'button', class: 'pj-chip pj-chip--sub', 'aria-pressed': String(fam === k), onclick: () => { fam = fam === k ? '' : k; max = 48; draw(); } }, (F.get(k) || {}).label || k))) : null);
+      const exact = q && hits.some(x => plain(x.value) === plain(q));
+      fill(grid, hits.slice(0, max).map(cardOf),
+        hits.length > max ? h('li', { class: 'pj-cards__more' }, h('button', { type: 'button', class: 'btn', onclick: () => { max += 48; draw(false); } }, 'Afficher la suite (' + (hits.length - max) + ')')) : null,
+        q && !exact ? h('li', { class: 'pj-cards__more' }, h('p', null, hits.length ? 'Vous ne le trouvez pas ?' : 'Cet appareil n\'est pas au catalogue.'), h('button', { type: 'button', class: 'btn', onclick: () => { put(q, ''); } }, (replace ? 'Utiliser « ' : 'Ajouter « ') + q + ' » quand même')) : null);
+      footer();
+      if (top) body.scrollTop = 0;
+    }
+    input.addEventListener('input', () => { if (input.value.trim()) fam = ''; max = 48; draw(); });
+    fill(d, h('header', { class: 'pj-picker__head' }, h('div', { class: 'pj-picker__title' }, h('h2', null, replace ? 'Remplacer ' + replace.nom : 'Choisir du matériel'), closer(d)), input, chips), body, foot);
+    d.addEventListener('close', () => ctx.redraw());
+    draw(); d.showModal(); if (window.matchMedia('(pointer: fine)').matches) input.focus();
+  }
+  function needSwitch(ctx) {
+    const s = E.switchStats(ctx.p)[0] || { used: 0, watts: 0 };
+    return h('section', { class: 'pj-need' }, tile('network'), h('div', null, h('strong', null, 'Il faut un switch'), h('p', null, plural(s.used, 'port', 'ports') + ' au moins' + (s.watts ? ', ' + s.watts.toLocaleString('fr-FR') + ' W de PoE' : '') + (s.unknown && s.unknown.length ? ', plus les appareils dont le PoE reste à préciser' : '') + '.')),
+      h('button', { type: 'button', class: 'btn btn--primary', onclick: () => picker(ctx, { famille: 'switch-reseau' }) }, 'Choisir un switch'));
+  }
 
   /* ---------- onglets d'un projet ---------- */
   const TABS = [['besoin', 'Besoin'], ['materiel', 'Matériel'], ['cablage', 'Câblage'], ...(E.options.suivi ? [['suivi', 'Suivi']] : []), ['dossier', 'Dossier']];
@@ -237,30 +399,27 @@
         fields: [{ key: 'sujet', label: 'Sujet', wide: true }, { key: 'retenu', label: 'Retenu' }, { more: true, key: 'ecarte', label: 'Écarté', help: 'Séparez les produits par des virgules.' }, { key: 'pourquoi', label: 'Pourquoi', long: true }, { more: true, key: 'date', label: 'Date de la décision', type: 'date' }] })),],
 
     materiel: ctx => {
-      const sum = h('p', { class: 'pj-total', 'aria-live': 'polite' });
-      const cmp = h('details', { class: 'pj-more' });
-      ctx.onChange = () => { const any = E.options.prix && ctx.p.materiel.some(r => E.num(r.prix) != null); sum.hidden = !any; cmp.hidden = !any; sum.textContent = 'Total HT : ' + E.euro(E.total(ctx.p)); };
-      ctx.onChange();
-      fill(cmp, h('summary', null, 'Comparer avec un devis'), h('div', { class: 'pj-fields' },
-        field(ctx.p, { key: 'totalAnnonce', label: 'Total du devis (HT)', num: true }, ctx.changed),
-        field(ctx.p, { key: 'prixMode', label: 'Les prix saisis sont', options: [['ligne', 'Le total de la ligne'], ['unite', 'À l\'unité']] }, () => { ctx.changed(); ctx.redraw(); })));
-      const seen = ctx.p.reco || ctx.p.materiel.some(r => r.origine === 'reco');
-      return [h('section', { class: 'pj-find' }, h('div', null, h('strong', null, seen ? 'Matériel proposé' : ctx.p.materiel.length ? 'Compléter la liste' : 'Pas encore de matériel en tête ?'),
-        null),
-        h('a', { class: 'btn' + (ctx.p.materiel.length ? '' : ' btn--primary'), href: recoLink(ctx.p) }, seen ? 'Revoir la proposition' : 'Trouver le matériel')),
-      block('Liste du matériel', '',
-        rows(ctx, 'materiel', { add: 'Ajouter un matériel', empty: 'Aucun matériel pour l\'instant.', paste: 'Lot ou Catégorie, Matériel, Qté, Remarque', title: r => r.nom,
-          sub: r => [r.lot, r.fourni && r.fourni !== 'nous' ? 'fourni par : ' + E.FOURNI[r.fourni] : '', r.etat ? 'à confirmer' : '', r.origine === 'reco' ? 'proposé' : ''].filter(Boolean).join(' · '),
-          meta: r => { const l = E.linePrice(ctx.p, r); return E.qty(r) + ' ×' + (l == null || !E.options.prix ? '' : '  ' + E.euro(l)); },
-          fields: [{ key: 'nom', label: 'Matériel', placeholder: 'Marque, modèle ou type d\'appareil', list: 'pj-products', wide: true }, { more: true, key: 'lot', label: 'Lot' }, { key: 'qte', label: 'Quantité', num: true }, ...(E.options.prix ? [{ key: 'prix', label: 'Prix HT', num: true }] : []),
-            { more: true, key: 'reperes', label: 'Repères sur le plan', help: 'Un nom par exemplaire, séparés par des virgules.' },
-            { more: true, key: 'fourni', label: 'Fourni par', options: [['nous', 'Nous'], ['client', 'Client (existant)'], ['prestataire', 'Prestataire']] },
-            { more: true, key: 'cable', label: 'À câbler', options: [['', 'Oui'], ['non', 'Non (licence, support…)']] },
-            { more: true, key: 'etat', label: 'État', options: [['', 'OK'], ['confirmer', 'À confirmer']] }, { more: true, key: 'remarque', label: 'Remarque', long: true, rows: 2 }] }), sum,
-        cmp)];
+      const list = ctx.p.materiel;
+      const reco = label => h('a', { class: 'btn', href: recoLink(ctx.p) }, label);
+      const add = h('button', { type: 'button', class: 'btn btn--primary', onclick: () => picker(ctx) }, 'Choisir du matériel');
+      const bring = paste(ctx, 'materiel', { paste: 'Lot ou Catégorie, Matériel, Qté, Remarque' });
+      if (!list.length) return [h('section', { class: 'pj-start' }, tile('network'),
+        h('h2', { class: 'pj-start__title' }, 'Composez votre installation'),
+        h('p', { class: 'pj-start__text' }, 'Choisissez dans le catalogue, ou partez de votre besoin. Le câblage se prépare tout seul.'),
+        h('div', { class: 'pj-start__actions' }, add, reco('Partir du besoin'))), bring];
+      const groups = new Map();
+      for (const row of list) { const g = groupOf(row); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(row); }
+      const n = list.reduce((t, x) => t + E.qty(x), 0);
+      return [h('div', { class: 'pj-bar' }, h('p', { class: 'pj-bar__count' }, plural(n, 'appareil', 'appareils')), h('div', { class: 'pj-bar__actions' }, reco(ctx.p.reco ? 'Revoir la proposition' : 'Partir du besoin'), add)),
+        GROUPS.concat('Autres').filter(g => groups.has(g)).map(g => h('section', { class: 'pj-group' }, h('h2', { class: 'pj-group__title' }, g),
+          h('ul', { class: 'pj-gear' }, groups.get(g).map(row => h('li', { class: 'pj-item' },
+            h('button', { type: 'button', class: 'pj-item__open', onclick: () => sheet(ctx, row) }, tile(iconOf(row)),
+              h('span', { class: 'pj-item__main' }, h('span', { class: 'pj-item__name' }, row.nom || 'Sans nom'), h('span', { class: 'pj-item__type' }, describe(row) || 'Hors catalogue'))),
+            stepper(row, () => ctx.gear(), () => drop(ctx, row))))))), bring];
     },
 
     cablage: ctx => {
+      const tag = r => r.origine === 'auto' ? 'proposé' : '';
       const stats = h('div', { class: 'pj-stats', 'aria-live': 'polite' });
       ctx.onChange = () => fill(stats, E.switchStats(ctx.p).filter(s => s.used).map(s => {
         const pct = s.budget ? Math.round(s.watts / s.budget * 100) : 0;
@@ -269,12 +428,14 @@
       }));
       ctx.onChange();
       return [
-        block('Switch', '', rows(ctx, 'switchs', { add: 'Ajouter un switch', empty: 'Aucun switch déclaré.', title: r => r.nom, meta: r => [r.ports && r.ports + ' ports', r.budget && r.budget + ' W'].filter(Boolean).join(', '),
+        ctx.p.materiel.length ? null : h('p', { class: 'pj-hint' }, 'Ajoutez du matériel : le switch, les ports et les liaisons connues se rempliront ici. ', h('a', { href: href(ctx.p, 'materiel') }, 'Choisir du matériel')),
+        ctx.p.materiel.length && !ctx.p.switchs.length && ctx.p.ports.length ? needSwitch(ctx) : block('Switch', '', rows(ctx, 'switchs', { add: 'Ajouter un switch', onAdd: () => picker(ctx, { famille: 'switch-reseau' }), empty: 'Aucun switch dans le matériel.', title: r => r.nom, sub: tag, meta: r => [r.ports && r.ports + ' ports', r.budget && r.budget + ' W'].filter(Boolean).join(', '),
           fields: [{ key: 'nom', label: 'Nom', list: 'pj-names' }, { key: 'ports', label: 'Nombre de ports', num: true }, { key: 'budget', label: 'Budget PoE (W)', num: true }] }), stats),
-        block('Ports', '', rows(ctx, 'ports', { add: 'Ajouter un port', empty: 'Aucun port affecté.', paste: 'Port, Équipement ou Relié à, PoE, Emplacement', title: r => [r.port, r.materiel].filter(Boolean).join('  '), sub: r => [r.sw, r.usage, r.lieu].filter(Boolean).join(' · '), meta: r => r.poe,
-          fields: [{ key: 'port', label: 'Port', help: 'Un port ou une série : P1 à P3.' }, { key: 'materiel', label: 'Équipement', list: 'pj-names' }, { key: 'poe', label: 'PoE par port', list: 'pj-poe' }, { more: true, key: 'sw', label: 'Switch (si plusieurs)', list: 'pj-switchs' }, { more: true, key: 'usage', label: 'Usage' }, { more: true, key: 'lieu', label: 'Emplacement' }] })),
-        block('Liaisons directes', '', rows(ctx, 'liaisons', { add: 'Ajouter une liaison', empty: 'Aucune liaison directe.', paste: 'De, Port, Câble, Vers, Port', title: r => r.de || r.vers ? (r.de || '?') + ' → ' + (r.vers || '?') : '', sub: r => [r.portDe, r.portVers].filter(Boolean).join(' → '), meta: r => r.cable,
-          fields: [{ key: 'de', label: 'De', list: 'pj-names' }, { more: true, key: 'portDe', label: 'Port de départ' }, { key: 'vers', label: 'Vers', list: 'pj-names' }, { more: true, key: 'portVers', label: 'Port d\'arrivée' }, { key: 'cable', label: 'Câble' }, { more: true, key: 'note', label: 'Remarque' }] }))];
+        block('Ports', '', rows(ctx, 'ports', { add: 'Ajouter un port', empty: 'Aucun appareil à brancher au réseau.', title: r => r.materiel, sub: r => [r.sw, r.usage, r.lieu, tag(r)].filter(Boolean).join(' · '), meta: r => [r.port || 'Port à choisir', r.poe].filter(Boolean).join('\n'),
+          fields: [{ key: 'materiel', label: 'Équipement', list: 'pj-names' }, { key: 'port', label: 'Port', help: 'Un port ou une série : P1 à P3.' }, { key: 'poe', label: 'PoE par port', list: 'pj-poe' }, { more: true, key: 'sw', label: 'Switch (si plusieurs)', list: 'pj-switchs' }, { more: true, key: 'usage', label: 'Usage' }, { more: true, key: 'lieu', label: 'Emplacement' }] })),
+        block('Liaisons directes', '', rows(ctx, 'liaisons', { add: 'Ajouter une liaison', empty: 'Aucune liaison connue entre ces appareils.', title: r => r.de || r.vers ? (r.de || '?') + ' → ' + (r.vers || '?') : '', sub: r => [[r.portDe, r.portVers].filter(Boolean).join(' → '), tag(r)].filter(Boolean).join(' · '), meta: r => r.cable,
+          fields: [{ key: 'de', label: 'De', list: 'pj-names' }, { key: 'vers', label: 'Vers', list: 'pj-names' }, { key: 'cable', label: 'Câble' }, { more: true, key: 'portDe', label: 'Port de départ' }, { more: true, key: 'portVers', label: 'Port d\'arrivée' }, { more: true, key: 'note', label: 'Remarque' }] })),
+        ctx.p.ignore ? h('p', { class: 'pj-hint' }, 'Des propositions ont été supprimées. ', h('button', { type: 'button', class: 'footer__link', onclick: () => { ctx.p.ignore = ''; ctx.gear(); } }, 'Les proposer à nouveau')) : null];
     },
 
     reserves: ctx => [
@@ -297,7 +458,7 @@
         out('Pour le client', 'Besoin, réponses, fonctionnement et matériel.', 'PDF client', () => exportPdf(ctx.p, true)),
         out('Pour l\'installateur', 'Dossier complet, avec le câblage.', 'PDF complet', () => exportPdf(ctx.p, false)),
         out('Pour Excel', 'Une feuille par rubrique.', 'Tableur .xlsx', () => exportXlsx(ctx.p)),
-        out('Pour Notion', 'Copie tout le dossier : collez-le dans une page.', 'Copier', () => A.copyText(E.markdown(ctx.p), 'Dossier copié')))),
+        out('Pour Notion', 'Copie tout le dossier : collez-le dans une page.', 'Copier', () => A.copyText(E.markdown(ctx.p, describe), 'Dossier copié')))),
       block('Sauvegarde', ctx.p.sauve ? 'Dernière sauvegarde le ' + fmtDate(ctx.p.sauve) + '.' : 'Ce projet n\'existe que dans ce navigateur.', h('div', { class: 'pp-actions' },
         h('button', { type: 'button', class: 'btn btn--primary', onclick: () => { ctx.p.sauve = today(); save(ctx.p, false); A.downloadFile(slug(ctx.p.nom) + '.json', JSON.stringify(ctx.p, null, 2), 'application/json'); ctx.redraw(); } }, 'Télécharger la sauvegarde'),
         h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => { const c = E.create(Object.assign({}, ctx.p, { id: null, nom: ctx.p.nom + ' (copie)', sauve: '' })); if (save(c)) { toast('Copie créée'); navigate(href(c)); } } }, 'Dupliquer en nouvelle version'),
@@ -328,9 +489,10 @@
     t('Réponse au besoin', [['Exigence', .34], ['Solution', .5], ['État', .16]], p.besoins.map(b => [b.exigence, b.solution || '—', b.solution ? E.ETAT[b.etat] || 'OK' : 'Sans réponse']));
     if (p.fonctionnement.trim()) { doc.heading('Le fonctionnement'); paras(p.fonctionnement); }
     t('Les choix et leur justification', client ? [['Sujet', .24], ['Retenu', .28], ['Pourquoi', .48]] : [['Sujet', .18], ['Retenu', .22], ['Écarté', .2], ['Pourquoi', .4]], p.choix.map(c => client ? [c.sujet, c.retenu, c.pourquoi] : [c.sujet, c.retenu, c.ecarte, c.pourquoi]));
-    if (client) t('Le matériel', [['Lot', .2], ['Matériel', .56], ['Qté', .08], ['Fourni par', .16]], p.materiel.map(r => [r.lot, r.nom, E.qty(r), E.FOURNI[r.fourni] || 'Nous']));
+    if (client || !E.options.details) t(client ? 'Le matériel' : 'Liste du matériel', [['Matériel', .38], ['Descriptif', .54], ['Qté', .08]], p.materiel.map(r => [r.nom, describe(r), E.qty(r)]));
+    if (client) { /* le câblage ne concerne que l'installateur */ }
     else {
-      t('Liste du matériel', E.options.prix ? [['Lot', .11], ['Matériel', .33], ['Qté', .06], ['Prix HT', .12], ['Fourni par', .12], ['Remarque', .26]] : [['Lot', .12], ['Matériel', .38], ['Qté', .07], ['Fourni par', .13], ['Remarque', .3]], p.materiel.map(r => { const l = E.linePrice(p, r); return [r.lot, r.nom + (r.reperes ? ' [' + r.reperes + ']' : ''), E.qty(r), ...(E.options.prix ? [l == null ? '—' : E.euro(l)] : []), E.FOURNI[r.fourni] || 'Nous', r.remarque]; }));
+      if (E.options.details) t('Liste du matériel', E.options.prix ? [['Lot', .11], ['Matériel', .33], ['Qté', .06], ['Prix HT', .12], ['Fourni par', .12], ['Remarque', .26]] : [['Lot', .12], ['Matériel', .38], ['Qté', .07], ['Fourni par', .13], ['Remarque', .3]], p.materiel.map(r => { const l = E.linePrice(p, r); return [r.lot, r.nom + (r.reperes ? ' [' + r.reperes + ']' : ''), E.qty(r), ...(E.options.prix ? [l == null ? '—' : E.euro(l)] : []), E.FOURNI[r.fourni] || 'Nous', r.remarque]; }));
       if (E.options.prix && p.materiel.some(r => E.num(r.prix) != null)) doc.text('Total HT : ' + E.euro(E.total(p)), { bold: true });
       for (const s of E.switchStats(p)) if (s.used) { doc.heading('Ports : ' + s.nom, { keep: 60 }); doc.text(s.used + ' ports utilisés' + (s.ports ? ' sur ' + s.ports : '') + ', ' + s.watts.toLocaleString('fr-FR') + ' W de PoE' + (s.budget ? ' sur ' + s.budget + ' W' : ''), { size: 9.5, color: '#555555', after: 4 });
         const first = !p.switchs.length || p.switchs[0].nom === s.nom;
@@ -349,7 +511,8 @@
     const sheets = [
       { name: 'Besoin', widths: [44, 70, 16], rows: [['Exigence', 'Solution', 'État'], ...p.besoins.map(b => [b.exigence, b.solution, E.ETAT[b.etat] || 'OK'])] },
       { name: 'Choix', widths: [30, 34, 34, 60, 12], rows: [['Sujet', 'Retenu', 'Écarté', 'Pourquoi', 'Date'], ...p.choix.map(c => [c.sujet, c.retenu, c.ecarte, c.pourquoi, fmtDate(c.date)])] },
-      { name: 'Matériel', widths: [16, 46, 30, 7, 18, 60, 14], rows: [['Lot', 'Matériel', 'Repères', 'Qté', 'Fourni par', 'Remarque', ...(E.options.prix ? ['Prix HT (ligne)'] : [])], ...p.materiel.map(r => [r.lot, r.nom, r.reperes, E.qty(r), E.FOURNI[r.fourni] || 'Nous', r.remarque, ...(E.options.prix ? [E.linePrice(p, r)] : [])]), ...(E.options.prix ? [['', 'Total HT', '', '', '', '', E.total(p)]] : [])] },
+      E.options.details ? { name: 'Matériel', widths: [16, 46, 30, 7, 18, 60, 14], rows: [['Lot', 'Matériel', 'Repères', 'Qté', 'Fourni par', 'Remarque', ...(E.options.prix ? ['Prix HT (ligne)'] : [])], ...p.materiel.map(r => [r.lot, r.nom, r.reperes, E.qty(r), E.FOURNI[r.fourni] || 'Nous', r.remarque, ...(E.options.prix ? [E.linePrice(p, r)] : [])]), ...(E.options.prix ? [['', 'Total HT', '', '', '', '', E.total(p)]] : [])] }
+        : { name: 'Matériel', widths: [44, 60, 8], rows: [['Matériel', 'Descriptif', 'Qté'], ...p.materiel.map(r => [r.nom, describe(r), E.qty(r)])] },
       { name: 'Ports', widths: [24, 12, 40, 12, 24, 24], rows: [['Switch', 'Port', 'Équipement', 'PoE', 'Usage', 'Emplacement'], ...p.ports.map(r => [r.sw || (p.switchs[0] || {}).nom, r.port, r.materiel, r.poe, r.usage, r.lieu])] },
       { name: 'Liaisons', widths: [34, 20, 26, 34, 20, 30], rows: [['De', 'Port', 'Câble', 'Vers', 'Port', 'Remarque'], ...p.liaisons.map(l => [l.de, l.portDe, l.cable, l.vers, l.portVers, l.note])] },
       { name: 'Points à confirmer', widths: [80, 18, 14, 10], rows: [['Point', 'Avec', 'Pour le', 'État'], ...p.reserves.map(r => [r.texte, r.avec, fmtDate(r.echeance), r.etat === 'clos' ? 'Réglé' : 'Ouvert'])] },
@@ -378,12 +541,15 @@
         sources = {
           'pj-names': opts(p.materiel.flatMap(r => r.reperes ? r.reperes.split(/[,;]/).map(x => x.trim()) : [r.nom])),
           'pj-switchs': opts(p.switchs.map(x => x.nom)), 'pj-poe': opts(['Non', 'PoE', 'PoE+', 'PoE++', 'PoE++ type 4']),
-          'pj-avec': opts(['Client', 'DSI', 'Prestataire', 'Fabricant', 'Interne']), 'pj-products': sources['pj-products'] || products()
+          'pj-avec': opts(['Client', 'DSI', 'Prestataire', 'Fabricant', 'Interne'])
         };
       },
       changed() { save(p); ctx.refresh(); if (ctx.onChange) ctx.onChange(); },
+      /** Le matériel a changé : le câblage proposé est recalculé. */
+      gear() { E.autoCable(p, info, regCable); ctx.changed(); if (!document.querySelector('.pj-picker[open]')) ctx.redraw(); },
       redraw() { ctx.onChange = null; fill(body, VIEWS[tab](ctx)); }
     };
+    if (tab === 'cablage') { E.autoCable(p, info, regCable); save(p, false); }
     ctx.title(); ctx.refresh();
     fill(root, h('header', { class: 'pj-head' }, title, badge),
       h('nav', { class: 'filters filters--text pp-tabs pj-tabs', 'aria-label': 'Rubriques du projet' }, TABS.map(([t, l]) => h('a', { class: 'ftext', href: href(p, t), 'aria-current': t === tab ? 'true' : null }, l))),
@@ -403,22 +569,20 @@
     if (!base) { toast('Ce projet n\'est plus sur cet appareil'); return; }
     if (base.materiel.some(r => r.origine === 'reco') && !window.confirm('Remplacer le matériel et les liaisons proposés la dernière fois ? Ce que vous avez modifié ou saisi est gardé.')) return;
     const r = E.applyReco(base, d, hash, today());
+    E.autoCable(r.projet, info, regCable);
     if (!save(r.projet)) return;
     toast(plural(r.ajoutes, 'matériel proposé', 'matériels proposés') + (r.gardes.length ? ', ' + plural(r.gardes.length, 'déjà présent', 'déjà présents') : ''));
     navigate(href(r.projet, lien ? 'materiel' : 'besoin'));
   }
 
-  async function loadRules() {
-    try { regles = (await A.loadJson('data/projets.json')).incompatibilites || []; } catch (err) { console.error('[Assistant AV]', err); }
-  }
+  let ready = null;
   async function render(route, root) {
-    await loadRules();
-    try { synonyms = (await A.loadJson('data/catalogue.json')).synonyms || {}; } catch (err) { console.error('[Assistant AV]', err); }
+    await (ready = ready || loadBook());
     const [id, tab] = route.sub || [];
     if (id) pageProject(root, id, tab); else await pageList(root);
   }
   /** Derniers projets, pour l'accueil. */
-  const recent = async n => { await loadRules(); return all().sort((a, b) => b.maj.localeCompare(a.maj)).slice(0, n).map(card); };
+  const recent = async n => { await (ready = ready || loadBook()); return all().sort((a, b) => b.maj.localeCompare(a.maj)).slice(0, n).map(card); };
   const get = id => all().find(x => x.id === id) || null;
 
   window.DIAGSAV_PROJETS = { render, recent, get, fromReco };

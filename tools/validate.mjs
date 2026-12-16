@@ -336,6 +336,17 @@ if (PJ) {
       if (!Array.isArray(r.materiels) || r.materiels.length < 2 || !r.materiels.every(isStr)) err(F, p, '« materiels » : au moins deux noms attendus');
       need(F, p, r, 'texte'); need(F, p, r, 'source'); need(F, p, r, 'url', v => /^https:\/\//.test(v), 'adresse https');
     });
+    if (D) {
+      const R = PJ.reseau || {}, fams = D.families || {};
+      Object.keys(R.produits || {}).forEach(id => { if (!productIds.has(id)) err(F, 'reseau.produits', `produit « ${id} » introuvable`); });
+      (R.familles || []).forEach(f => { if (!fams[f]) err(F, 'reseau.familles', `famille « ${f} » inconnue`); });
+      (PJ.raccordements || []).forEach((r, i) => {
+        const p = `raccordements[${i}]`;
+        need(F, p, r, 'cable');
+        ['de', 'vers'].forEach(k => { if (!Array.isArray(r[k]) || !r[k].length) err(F, p, `« ${k} » : liste de familles attendue`); });
+        [...(r.de || []), ...(r.vers || []), ...(r.sauf || [])].forEach(f => { if (!fams[f]) err(F, p, `famille « ${f} » inconnue`); });
+      });
+    }
     PJ.trames.forEach((t, i) => {
       need(F, `trames[${i}]`, t, 'label');
       if (!Array.isArray(t.questions)) err(F, `trames[${i}]`, '« questions » : liste attendue');

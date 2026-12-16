@@ -174,7 +174,7 @@
           "texte": "Chaque produit renvoie à sa fiche : caractéristiques, page du catalogue, symptômes et actualités liés."
         },
         {
-          "hash": "#/outils",
+          "hash": "#/outils/poe",
           "texte": "Les outils réseau vérifient la faisabilité : budget PoE du switch, débit vidéo, longueurs de câble."
         }
       ]

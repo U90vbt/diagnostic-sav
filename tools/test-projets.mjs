@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 const module = { exports: {} };
 new Function('module', readFileSync(new URL('../projets-engine.js', import.meta.url), 'utf8'))(module);
 const E = module.exports;
-E.options.prix = E.options.suivi = true;   // masqués sur le site, mais leur contrôle reste testé
+E.options.prix = E.options.suivi = E.options.details = true;   // masqués sur le site, mais leur contrôle reste testé
 let ko = 0, n = 0;
 const ok = (label, cond, got) => { n++; if (!cond) { ko++; console.log('ÉCHEC · ' + label, got === undefined ? '' : JSON.stringify(got)); } };
 const has = (p, re, niveau) => E.check(E.create(p), '2026-01-15').some(x => re.test(x.texte) && (!niveau || x.niveau === niveau));
@@ -72,6 +72,21 @@ const pr = E.create({ materiel: [{ nom: 'A 1' }, { nom: 'C' }], ports: [{ port: 
 ok('suppression : branchements repérés', E.orphans(pr, pr.materiel[0]).ports.length === 1 && E.orphans(pr, pr.materiel[0]).liaisons.length === 1);
 pr.materiel[0].nom = 'B 2';
 ok('appareil remplacé : câblage suivi', E.rename(pr, pr.materiel[0], 'A 1', 'B 2') === 2 && pr.ports[0].materiel === 'B 2' && pr.liaisons[0].de === 'B 2' && E.rename(pr, pr.materiel[0], 'B 2', '') === 0);
+const FI = { Visio: { famille: 'visio', reseau: '' }, Mur: { famille: 'ecran' }, Cam: { famille: 'camera-usb' }, Mic: { famille: 'micro-conference', reseau: 'PoE+' }, Sw: { famille: 'switch-reseau', sw: { ports: 8, budget: 60 } }, Sw2: { famille: 'switch-reseau', sw: { ports: 8, budget: 60 } }, Mur2: { famille: 'ecran' }, Visio2: { famille: 'visio', reseau: '' }, Flou: { famille: 'x', reseau: 'PoE à préciser' } };
+const RG = [{ de: ['camera-usb'], vers: ['visio'], cable: 'USB' }, { de: ['visio'], vers: ['ecran'], cable: 'HDMI' }];
+const ac = (noms, more = {}) => E.autoCable(E.create(Object.assign({ nom: 'N', materiel: noms.map(n => Array.isArray(n) ? { nom: n[0], qte: String(n[1]) } : { nom: n }) }, more)), r => FI[r.nom], RG);
+let au = ac(['Visio', 'Mur', 'Cam', ['Mic', 3], 'Sw']);
+ok('câblage préparé', au.switchs[0].nom === 'Sw' && au.switchs[0].budget === '60' && au.ports.map(r => r.port + r.materiel).join() === 'P1Visio,P2 à P4Mic' && au.liaisons.map(l => l.de + l.vers + l.cable).join() === 'CamVisioUSB,VisioMurHDMI', au);
+ok('câblage préparé : PoE contrôlé', E.check(au).some(x => /90 W de PoE pour un budget de 60/.test(x.texte)));
+ok('recalcul stable', JSON.stringify(E.autoCable(E.clean(JSON.parse(JSON.stringify(au))), r => FI[r.nom], RG).ports) === JSON.stringify(au.ports));
+au.ports[1].port = 'P7'; au.ports[1].origine = ''; E.dismiss(au, 'liaisons', au.liaisons[0]); au = E.create(Object.assign({}, au, { materiel: [...au.materiel, { nom: 'Flou' }] }));
+au = E.autoCable(au, r => FI[r.nom], RG);
+ok('ligne modifiée gardée, supprimée oubliée, nouvelle ajoutée', au.ports.length === 3 && au.ports.some(r => r.port === 'P7' && r.materiel === 'Mic') && au.liaisons.length === 1 && au.ports.some(r => r.materiel === 'Flou' && r.port === 'P2'), au.ports);
+ok('PoE inconnu signalé', E.check(au).some(x => /à préciser pour Flou/.test(x.texte)));
+ok('sans switch : besoin annoncé', E.check(ac(['Visio', ['Mic', 2]])).some(x => /il en faut un de 3 ports au moins, avec 60 W/.test(x.texte)), E.check(ac(['Visio', ['Mic', 2]])));
+ok('appareil déjà câblé sous un autre nom', E.autoCable(E.create({ materiel: [{ nom: 'Marque NC-20x60' }, { nom: 'Kit Q1', cable: 'non' }], ports: [{ port: 'P7', materiel: 'Caméra NC-20x60' }] }), () => ({ famille: 'x', reseau: 'PoE' }), RG).ports.length === 1);
+ok('choix multiple : rien de deviné', ac(['Visio', 'Visio2', 'Mur', 'Mur2']).liaisons.length === 0);
+ok('deuxième switch quand le premier est plein', (x => x.ports[1].sw === 'Sw2' && x.ports[1].port === 'P1 à P6')(ac(['Sw', 'Sw2', ['Mic', 6], ['Visio', 6]])));
 const ms = E.applyReco(E.create({ nom: 'N' }), { niveau: 'X', besoin: [], points: [], nomenclature: [1, 2].map(i => ({ bloc: 'V', marque: 'M', modele: 'A', qte: 1, repere: 'M A · salle ' + i })).concat({ bloc: 'V', marque: 'M', modele: 'S', qte: 1, repere: 'M S' }), liaisons: [1, 2].map(i => ({ de: 'M A · salle ' + i, vers: 'M S', portVers: 'P' + i, type: 'RJ45' })) }, '', '').projet;
 ok('plusieurs salles : une ligne, un repère par salle, câblage reconnu', ms.materiel.length === 2 && ms.materiel[0].qte === '2' && ms.materiel[0].reperes === 'M A · salle 1, M A · salle 2' && !E.check(ms).some(x => /câblage|repères|relié/.test(x.texte)), ms.materiel);
 ms.materiel[0].nom = 'Z 9';

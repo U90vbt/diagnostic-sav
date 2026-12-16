@@ -14,13 +14,13 @@
     besoins:   ['exigence', 'solution', 'etat'],
     choix:     ['sujet', 'retenu', 'ecarte', 'pourquoi', 'date', 'origine'],
     materiel:  ['lot', 'nom', 'reperes', 'qte', 'prix', 'fourni', 'cable', 'etat', 'remarque', 'origine'],
-    switchs:   ['nom', 'ports', 'budget'],
-    ports:     ['sw', 'port', 'materiel', 'poe', 'usage', 'lieu'],
+    switchs:   ['nom', 'ports', 'budget', 'origine'],
+    ports:     ['sw', 'port', 'materiel', 'poe', 'usage', 'lieu', 'origine'],
     liaisons:  ['de', 'portDe', 'cable', 'vers', 'portVers', 'lot', 'note', 'origine'],
     reserves:  ['texte', 'avec', 'echeance', 'etat'],
     risques:   ['risque', 'proba', 'impact', 'prevention', 'planb']
   };
-  const FIELDS = ['nom', 'client', 'echeance', 'brief', 'fonctionnement', 'prixMode', 'totalAnnonce', 'reco'];
+  const FIELDS = ['nom', 'client', 'echeance', 'brief', 'fonctionnement', 'prixMode', 'totalAnnonce', 'reco', 'ignore'];
   const str = v => v == null ? '' : typeof v === 'object' ? '' : String(v);
 
   function create(values = {}) {
@@ -42,7 +42,7 @@
 
   /* Prix et suivi (points à confirmer, risques, choix) masqués pour le moment : les valeurs déjà
      saisies sont conservées, mais ni affichées, ni contrôlées, ni exportées. true pour les réactiver. */
-  const options = { prix: false, suivi: false };
+  const options = { prix: false, suivi: false, details: false };   // details : fourni par, état, à câbler, repères
   /** Le projet sans ses rubriques masquées, pour le contrôle et les exports. */
   const visible = p => options.suivi ? p : Object.assign({}, p, { choix: [], reserves: [], risques: [] });
 
@@ -67,6 +67,7 @@
   function watts(text) {
     const t = str(text).toLowerCase().replace(/\s/g, '');
     if (!t || /^(non|-|—|0w?)$/.test(t)) return 0;
+    if (/préciser/.test(t)) return null;
     const w = t.match(/(\d+(?:[.,]\d+)?)w?$/);
     if (w && !/type|classe|802/.test(t)) return Number(w[1].replace(',', '.'));
     if (/type4|classe[78]/.test(t)) return 90;
@@ -224,7 +225,7 @@
       if (seen.has(n)) add('alerte', 'materiel', 'Matériel saisi deux fois : ' + q(r.nom) + '.');
       seen.set(n, r);
       const reps = reperes(r);
-      if (reps.length > qty(r)) add('erreur', 'materiel', q(r.nom) + ' : ' + reps.length + ' repères pour une quantité de ' + qty(r) + '.');
+      if (options.details && reps.length > qty(r)) add('erreur', 'materiel', q(r.nom) + ' : ' + reps.length + ' repères pour une quantité de ' + qty(r) + '.');
       const ttc = r.remarque.match(/(\d[\d\s  .,]*)\s*€\s*TTC/i), u = unitPrice(p, r);
       if (options.prix && ttc && u != null) {
         const ht = num(ttc[1]) / 1.2;
@@ -233,7 +234,7 @@
     }
 
     const doubt = p.materiel.filter(r => r.nom.trim() && r.etat === 'confirmer').map(r => r.nom);
-    if (doubt.length) add('alerte', 'materiel', 'À confirmer : ' + some(doubt) + '.');
+    if (options.details && doubt.length) add('alerte', 'materiel', 'À confirmer : ' + some(doubt) + '.');
 
     // Câblage
     const ends = [...p.ports.map(r => r.materiel), ...p.liaisons.flatMap(l => [l.de, l.vers])].filter(x => !FREE.test(norm(x)));
@@ -249,7 +250,7 @@
     }
     for (const s of p.switchs) if (s.nom.trim()) resolve(p, s.nom).forEach(r => wired.add(r));
     if (ends.length) for (const r of p.materiel) {
-      if (r.nom.trim() && r.cable !== 'non' && !wired.has(r)) add('alerte', 'cablage', q(r.nom) + ' est dans la liste, mais n\'est relié à rien.');
+      if (r.nom.trim() && r.cable !== 'non' && !wired.has(r)) add(options.details ? 'alerte' : 'info', 'cablage', q(r.nom) + ' est dans la liste, mais n\'est relié à rien.');
     }
     const portUse = new Map();
     for (const r of p.ports) for (const x of expandPorts(r.port)) {
@@ -274,6 +275,7 @@
     for (const s of switchStats(p)) {
       if (s.unknown.length) add('alerte', 'cablage', s.nom + ' : puissance PoE à préciser pour ' + some(s.unknown.map(r => r.materiel)) + '.');
       if (s.ports != null && s.used > s.ports) add('erreur', 'cablage', s.nom + ' : ' + s.used + ' ports utilisés pour ' + s.ports + ' disponibles.');
+      if (!p.switchs.length) { if (s.used) add('alerte', 'cablage', 'Aucun switch dans le projet : il en faut un de ' + s.used + (s.used > 1 ? ' ports' : ' port') + ' au moins' + (s.watts ? ', avec ' + w(s) + ' W de PoE' : '') + '.'); continue; }
       if (s.watts > 0 && s.budget == null) add('alerte', 'cablage', s.nom + ' : ' + w(s) + ' W de PoE à fournir, budget du switch non renseigné.');
       if (s.budget != null && s.watts > s.budget) add('erreur', 'cablage', s.nom + ' : ' + w(s) + ' W de PoE pour un budget de ' + s.budget + ' W.');
       else if (s.budget != null && s.watts > s.budget * 0.8) add('alerte', 'cablage', s.nom + ' : ' + w(s) + ' W de PoE sur ' + s.budget + ' W, moins de 20 % de marge.');
@@ -310,7 +312,7 @@
     const reps = reperes(row).map(x => { const y = x.startsWith(before) ? after + x.slice(before.length) : x; map.set(norm(x), y); return y; });
     row.reperes = reps.join(', ');
     let n = 0;
-    const move = (o, k) => { const y = map.get(norm(o[k])); if (y && y !== o[k]) { o[k] = y; if (o.origine) o.origine = ''; n++; } };
+    const move = (o, k) => { const y = map.get(norm(o[k])); if (y && y !== o[k]) { o[k] = y; if (o.origine === 'reco') o.origine = ''; n++; } };
     p.ports.forEach(r => move(r, 'materiel'));
     p.liaisons.forEach(l => { move(l, 'de'); move(l, 'vers'); });
     return n;
@@ -343,6 +345,67 @@
       .filter(l => !p.liaisons.some(x => x.origine !== 'reco' && linkKey(x) === linkKey(l)));
     const next = create(Object.assign({}, p, { reco: hash, materiel: [...mine, ...added], liaisons: [...p.liaisons.filter(l => l.origine !== 'reco'), ...links], choix: options.suivi ? [...p.choix.filter(c => c.origine !== 'reco'), choix] : p.choix, reserves: options.suivi ? [...p.reserves, ...points] : p.reserves }));
     return { projet: next, ajoutes: added.length, gardes: kept };
+  }
+
+  /* ---------------- Câblage préparé d'après le matériel ---------------- */
+  const ignoreKey = (kind, r) => kind + '|' + (kind === 'liaisons' ? norm(r.de) + '|' + norm(r.vers) : norm(kind === 'ports' ? r.materiel : r.nom));
+  const ignored = p => new Set(p.ignore.split('\n').filter(Boolean));
+  /** Une proposition supprimée ne revient pas. */
+  function dismiss(p, kind, r) { p.ignore = [...ignored(p).add(ignoreKey(kind, r))].join('\n'); }
+  /** Recalcule les lignes proposées (origine « auto ») ; celles saisies, modifiées ou issues d'une recommandation restent.
+      info(ligne) → { famille, marque, reseau: alimentation PoE ou null, sw: { ports, budget }, poeOut } ou null si inconnu. */
+  function autoCable(p, info, regles = []) {
+    const no = ignored(p), same = (a, b) => norm(a) === norm(b);
+    for (const k of ['switchs', 'ports', 'liaisons']) p[k] = p[k].filter(r => r.origine !== 'auto');
+    const rows = p.materiel.filter(r => norm(r.nom) && r.cable !== 'non').map(r => ({ r, i: info(r) || {}, noms: aliases(r) }));
+    const isSw = x => !!x.i.sw;
+    for (const x of rows.filter(isSw)) for (let n = 1; n <= Math.min(8, Math.max(1, qty(x.r))); n++) {
+      const s = { nom: qty(x.r) > 1 ? x.r.nom + ' n°' + n : x.r.nom, ports: str(x.i.sw.ports), budget: str(x.i.sw.budget), origine: 'auto' };
+      if (!no.has(ignoreKey('switchs', s)) && !p.switchs.some(y => same(y.nom, s.nom) || same(y.nom, x.r.nom))) p.switchs.push(s);
+    }
+    // noms déjà câblés à la main, même écrits autrement (« Caméra NC-20x60 » pour « Q-SYS NC-20x60 »)
+    const handmade = new Set();
+    for (const n of [...p.ports.map(r => r.materiel), ...p.liaisons.flatMap(l => [l.de, l.vers])]) if (!rows.some(x => x.noms.some(y => same(y, n)))) resolve(p, n).forEach(r => handmade.add(r));
+    const linked = x => handmade.has(x.r) || p.liaisons.some(l => x.noms.some(n => same(n, l.de) || same(n, l.vers)));
+    const direct = new Set();
+    for (const g of regles) {
+      const pick = list => rows.filter(x => list.includes(x.i.famille) && (!g.marque || x.i.marque === g.marque));
+      if (g.sauf && pick(g.sauf).length) continue;
+      const A = pick(g.de), B = pick(g.vers).filter(x => !g.poe_out || x.i.poeOut);
+      if (!A.length || !B.length || (A.length > 1 && B.length > 1)) continue;     // plusieurs choix possibles : on ne devine pas
+      for (const a of A) for (const b of B) {
+        if (linked(a) && linked(b) && (handmade.has(a.r) || handmade.has(b.r) || p.liaisons.some(l => l.origine !== 'auto' && a.noms.concat(b.noms).some(n => same(n, l.de) || same(n, l.vers))))) continue;
+        if (g.hors_reseau && a.i.reseau != null && b.i.reseau != null) continue;
+        const l = { de: a.r.nom, portDe: '', cable: g.cable, vers: b.r.nom, portVers: '', lot: '', note: '', origine: 'auto' };
+        if (no.has(ignoreKey('liaisons', l)) || p.liaisons.some(y => (same(y.de, l.de) && same(y.vers, l.vers)) || (same(y.de, l.vers) && same(y.vers, l.de)))) continue;
+        p.liaisons.push(l);
+        if (g.poe_out) direct.add(a);
+      }
+    }
+    // ports : numéros libres, switch après switch
+    const taken = p.switchs.map((s, i) => {
+      const set = new Set(p.ports.filter(r => same(r.sw, s.nom) || (!norm(r.sw) && i === 0)).flatMap(r => expandPorts(r.port)));
+      const busy = p.liaisons.filter(l => l.origine !== 'auto' && (same(l.de, s.nom) || same(l.vers, s.nom))).length;
+      for (let n = 1; n <= busy; n++) set.add('P' + n);
+      return set;
+    });
+    const label = list => { const c = list.every((n, i) => !i || n === list[i - 1] + 1); return list.length > 1 && c ? 'P' + list[0] + ' à P' + list[list.length - 1] : list.map(n => 'P' + n).join(', '); };
+    for (const x of rows) {
+      if (isSw(x) || x.i.reseau == null || direct.has(x) || handmade.has(x.r)) continue;
+      const wired = n => p.ports.some(r => same(r.materiel, n)) || p.liaisons.some(l => l.origine !== 'auto' && (same(l.de, n) || same(l.vers, n)));
+      const reps = reperes(x.r), names = reps.length ? reps : [x.r.nom], each = Math.max(1, Math.round(qty(x.r) / names.length));
+      for (const nom of names) {
+        if (wired(nom) || (reps.length && wired(x.r.nom))) continue;
+        const row = { sw: '', port: '', materiel: nom, poe: x.i.reseau, usage: '', lieu: '', origine: 'auto' };
+        if (no.has(ignoreKey('ports', row))) continue;
+        const free = (set, max) => { const out = []; for (let n = 1; n <= max && out.length < each; n++) if (!set.has('P' + n)) out.push(n); return out.length === each ? out : null; };
+        const sets = p.switchs.length ? p.switchs : [null];
+        if (!p.switchs.length && !taken.length) taken.push(new Set());
+        sets.some((s, i) => { const f = free(taken[i], s ? num(s.ports) || 999 : 999); if (!f) return false; f.forEach(n => taken[i].add('P' + n)); row.port = label(f); row.sw = p.switchs.length > 1 ? s.nom : ''; return true; });
+        p.ports.push(row);
+      }
+    }
+    return p;
   }
 
   /* ---------------- Tableau collé ---------------- */
@@ -399,7 +462,7 @@
   const ETAT = { '': 'OK', confirmer: 'À confirmer', ecart: 'Écart assumé' };
   const FOURNI = { '': 'Nous', nous: 'Nous', client: 'Client (existant)', prestataire: 'Prestataire' };
   const cell = v => str(v).replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ') || '—';
-  function markdown(p) {
+  function markdown(p, describe = r => r.remarque) {
     p = visible(p);
     const t = (title, heads, rows) => rows.length ? '\n## ' + title + '\n\n| ' + heads.join(' | ') + ' |\n|' + heads.map(() => ' --- |').join('') + '\n' + rows.map(r => '| ' + r.map(cell).join(' | ') + ' |').join('\n') + '\n' : '';
     let s = '# ' + p.nom + '\n';
@@ -407,7 +470,7 @@
     s += t('Réponse au besoin', ['Exigence', 'Solution', 'État'], p.besoins.map(b => [b.exigence, b.solution, ETAT[b.etat] || 'OK']));
     if (p.fonctionnement.trim()) s += '\n## Fonctionnement\n\n' + p.fonctionnement.trim() + '\n';
     s += t('Choix et justification', ['Sujet', 'Retenu', 'Écarté', 'Pourquoi'], p.choix.map(c => [c.sujet, c.retenu, c.ecarte, c.pourquoi]));
-    s += t('Liste du matériel', ['Lot', 'Matériel', 'Qté', ...(options.prix ? ['Prix HT (ligne)'] : []), 'Fourni par', 'Remarque'], p.materiel.map(r => { const l = linePrice(p, r); return [r.lot, r.nom, qty(r), ...(options.prix ? [l == null ? '' : euro(l)] : []), FOURNI[r.fourni] || 'Nous', r.remarque]; }));
+    s += t('Liste du matériel', ['Lot', 'Matériel', 'Qté', ...(options.prix ? ['Prix HT (ligne)'] : []), ...(options.details ? ['Fourni par'] : []), 'Descriptif'], p.materiel.map(r => { const l = linePrice(p, r); return [r.lot, r.nom, qty(r), ...(options.prix ? [l == null ? '' : euro(l)] : []), ...(options.details ? [FOURNI[r.fourni] || 'Nous'] : []), describe(r)]; }));
     if (options.prix && p.materiel.some(r => num(r.prix) != null)) s += '\n**Total HT : ' + euro(total(p)) + '**\n';
     s += t('Ports du switch', ['Switch', 'Port', 'Équipement', 'PoE', 'Usage', 'Emplacement'], p.ports.map(r => [r.sw || (p.switchs[0] || {}).nom, r.port, r.materiel, r.poe, r.usage, r.lieu]));
     s += t('Liaisons directes', ['De', 'Port', 'Câble', 'Vers', 'Port'], p.liaisons.map(l => [l.de, l.portDe, l.cable, l.vers, l.portVers]));
@@ -416,7 +479,7 @@
     return s;
   }
 
-  const api = { options, visible, rank, SCHEMA, ETAT, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, rename, orphans, parseTable, markdown };
+  const api = { options, visible, rank, SCHEMA, ETAT, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, autoCable, dismiss, rename, orphans, parseTable, markdown };
   if (typeof window !== 'undefined') window.DIAGSAV_PROJETS_ENGINE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

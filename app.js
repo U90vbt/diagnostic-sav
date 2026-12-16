@@ -629,7 +629,7 @@
     if (!state.data) return;
     const route = parseHash();
 
-    setActiveTab({ hub: 'home', home: 'diag', diag: 'diag', reco: 'projets', news: 'news', products: 'produits' }[route.view] || (route.page === 'projets' ? 'projets' : null));
+    setActiveTab({ hub: 'home', home: 'diag', diag: 'diag', reco: 'projets', news: 'news', products: 'produits' }[route.view] || ({ projets: 'projets', outils: 'outils', comparer: 'outils', formation: 'outils', demos: 'outils' }[route.page] || null));
     if (route.view === 'hub') {
       trackNav();
       renderHub();
@@ -3053,7 +3053,7 @@
   /* index.html et app.js doivent être de la même version. Juste après une publication,
      le cache de GitHub Pages peut servir un mélange des deux pendant quelques minutes :
      on recharge une fois, puis on prévient au lieu de planter. */
-  const APP_VERSION = '1.29.0';
+  const APP_VERSION = '1.30.0';
   const pageVersion = (document.querySelector('meta[name="diagsav-version"]') || {}).content;
   if (pageVersion !== APP_VERSION) {
     let retried = false;

@@ -332,7 +332,8 @@ Onglet **Projets** (`#/projets`) : le cœur du site. Un projet se remplit en qua
 - **PoE** : une norme saisie compte pour son maximum (PoE 15,4 W, PoE+ 30 W, PoE++ 60 W, type 4 90 W) ; saisir des watts pour une valeur exacte.
 - **Exports** : PDF client (sans risques ni produits écartés), PDF complet, `.xlsx`, Markdown pour Notion.
 - **Prix et suivi** (points à confirmer, risques, choix) : masqués pour le moment (`projets-engine.js › options`). Les valeurs déjà saisies sont conservées dans le projet.
-- **Recherche du matériel** : menu déroulant filtré à chaque frappe (marque, modèle, type, synonymes, une faute de frappe tolérée) ; un nom hors catalogue reste accepté.
+- **Choix du matériel** : fenêtre de recherche par familles, en cartes (marque, modèle, type, synonymes, une faute de frappe tolérée). Un appareil hors catalogue s'ajoute avec un nom et un descriptif. Un clic sur un appareil du projet ouvre son descriptif, sa source et ses branchements.
+- **Câblage proposé** : recalculé à chaque changement de matériel (`autoCable` dans `projets-engine.js`). Les switchs, les ports réseau et les liaisons connues sont marqués « proposé » ; une ligne modifiée n'est plus recalculée, une ligne supprimée ne revient pas (sauf « Les proposer à nouveau »). Sources : `outils.json` (PoE, budgets), `connectique.json` (ports) et `projets.json` (`reseau` : autres appareils réseau ; `raccordements` : liaisons par famille). Si plusieurs appareils pourraient convenir, rien n'est proposé ; si la fiche ne donne pas la classe PoE, la ligne indique « PoE à préciser ».
 - **Trames** : questions de départ de `data/projets.json`, non utilisées tant que le suivi est masqué.
 
 `node tools/test-projets.mjs` teste le contrôle et la lecture des tableaux.

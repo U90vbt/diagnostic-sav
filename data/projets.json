@@ -100,5 +100,138 @@
       "source": "Logitech, page Tap IP",
       "url": "https://www.logitech.com/en-us/products/video-conferencing/room-solutions/tap-ip.952-000085.html"
     }
+  ],
+  "reseau": {
+    "note": "Appareils à brancher au réseau, d'après leur fiche, en plus de outils.json et connectique.json. Valeur : alimentation PoE (norme, watts côté switch, « PoE à préciser » si la fiche ne donne pas la classe, vide si elle n'en parle pas).",
+    "familles": [
+      "visio"
+    ],
+    "produits": {
+      "q-sys-nv-21-hu": "45 W",
+      "visionary-e5100-d5100": "PoE",
+      "visionary-d5000": "PoE",
+      "visionary-duet5": "",
+      "visionary-duete5-wp-c": "",
+      "visionary-xb5": "",
+      "yealink-roompanel-e2": "PoE à préciser",
+      "yealink-roompanel-plus-e2": "PoE à préciser",
+      "panasonic-aw-rp60": "PoE",
+      "panasonic-aw-ue4": "",
+      "aver-ptz310uv2": "PoE+",
+      "aver-tr615": "",
+      "aver-mt500": "",
+      "shure-mxa320": "PoE à préciser",
+      "shure-mxa925": "PoE à préciser",
+      "shure-mxa710": "PoE à préciser",
+      "shure-mxa310": "PoE à préciser",
+      "shure-mxn5-c": "PoE+",
+      "shure-mxw-next-2": "",
+      "soundtube-ipd-rs62-ez": "PoE+",
+      "powersoft-unica": "PoE à préciser",
+      "biamp-voltera-d": "",
+      "biamp-tesiraforte": "",
+      "biamp-bma360d-i": "PoE à préciser",
+      "sonos-port": "",
+      "philips-32bdl5150i": "",
+      "q-sys-core-8-flex": "",
+      "q-sys-spa-qf-60x4": "",
+      "q-sys-nc-20x60": "PoE à préciser"
+    }
+  },
+  "raccordements": [
+    {
+      "de": [
+        "micro-conference"
+      ],
+      "vers": [
+        "dsp"
+      ],
+      "marque": "Biamp",
+      "poe_out": true,
+      "cable": "Cat 6 (PoE du processeur)"
+    },
+    {
+      "de": [
+        "camera-usb"
+      ],
+      "vers": [
+        "visio"
+      ],
+      "cable": "USB"
+    },
+    {
+      "de": [
+        "dsp"
+      ],
+      "vers": [
+        "visio"
+      ],
+      "cable": "USB"
+    },
+    {
+      "de": [
+        "visio"
+      ],
+      "vers": [
+        "ecran",
+        "videoprojecteur",
+        "ecran-interactif",
+        "led-tout-en-un"
+      ],
+      "cable": "HDMI"
+    },
+    {
+      "de": [
+        "presentation-sans-fil",
+        "lecteur-media"
+      ],
+      "vers": [
+        "ecran",
+        "videoprojecteur",
+        "ecran-interactif",
+        "led-tout-en-un"
+      ],
+      "sauf": [
+        "visio"
+      ],
+      "cable": "HDMI"
+    },
+    {
+      "de": [
+        "micro-hf"
+      ],
+      "vers": [
+        "dsp"
+      ],
+      "cable": "XLR"
+    },
+    {
+      "de": [
+        "interface-audio-reseau"
+      ],
+      "vers": [
+        "ampli"
+      ],
+      "cable": "Audio ligne"
+    },
+    {
+      "de": [
+        "dsp"
+      ],
+      "vers": [
+        "ampli"
+      ],
+      "hors_reseau": true,
+      "cable": "Audio ligne"
+    },
+    {
+      "de": [
+        "ampli"
+      ],
+      "vers": [
+        "enceinte"
+      ],
+      "cable": "Câble haut-parleur"
+    }
   ]
 }

@@ -194,9 +194,19 @@
      Outils réseau AV
      ======================================================================= */
   async function pageOutils(root, sub) {
-    const tool = ['poe', 'video', 'longueurs'].includes(sub[0]) ? sub[0] : 'poe';
+    if (!['poe', 'video', 'longueurs'].includes(sub[0])) {
+      A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Outils' }]);
+      const card = ([href, title, text]) => h('li', null, h('a', { class: 'pp-card pp-card--link', href }, h('h3', { class: 'pp-card__title' }, title), h('p', { class: 'pp-card__text' }, text)));
+      const set = (title, items) => h('section', { class: 'pp-section' }, h('h2', { class: 'pp-h2' }, title), h('ul', { class: 'pp-grid pp-grid--3' }, items.map(card)));
+      fill(root, h('div', { class: 'phead pp-head' }, h('h1', { class: 'phead__title', tabindex: '-1', 'data-focus': true }, 'Outils')),
+        set('Calculer', [['#/outils/poe', 'Budget PoE', 'Le switch alimente-t-il tout ?'], ['#/outils/video', 'Débit vidéo', 'Faut-il compresser, ou passer en 10 Gbit/s ?'], ['#/outils/longueurs', 'Longueurs de liaison', 'Ce câble est-il trop long ?']]),
+        set('Préparer', [['#/comparer', 'Comparer', 'Deux ou trois produits côte à côte.'], ['#/formation', 'Formation', 'Tutoriels courts et quiz.'], ['#/demos', 'Démos et prêt', 'Préparer une démonstration, suivre le matériel prêté.']]));
+      focusTitle(root);
+      return;
+    }
+    const tool = sub[0];
     const names = { poe: 'Budget PoE', video: 'Débit vidéo', longueurs: 'Longueurs de liaison' };
-    A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Outils réseau', href: '#/outils' }, { label: names[tool] }]);
+    A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Outils', href: '#/outils' }, { label: names[tool] }]);
     let O;
     try { O = await A.loadJson('data/outils.json'); } catch (err) { fill(root, errorBox(err)); return; }
     const body = h('div', { class: 'pp-tool' });
@@ -345,7 +355,7 @@
     const tuto = sub[0] && F.tutoriels.find(t => t.id === sub[0]);
     if (sub[0] === 'suivi') return formationSuivi(root, F);
     if (tuto) return formationTuto(root, F, tuto);
-    A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Formation' }]);
+    A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Outils', href: '#/outils' }, { label: 'Formation' }]);
     const trained = store.get(TRAINED_KEY, []);
     fill(root, 
       header('Formation', 'Tutoriels courts et ciblés', 'Une étape par écran, un quiz pour vérifier, et le suivi des techniciens formés.'),
@@ -360,7 +370,7 @@
   }
 
   function formationTuto(root, F, t) {
-    A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Formation', href: '#/formation' }, { label: t.titre }]);
+    A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Outils', href: '#/outils' }, { label: 'Formation', href: '#/formation' }, { label: t.titre }]);
     const d = A.data();
     const sym = t.liens && d.symptoms.get(t.liens.symptome);
     const answers = new Array(t.quiz.length).fill(null);
@@ -406,7 +416,7 @@
   }
 
   function formationSuivi(root) {
-    A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Formation', href: '#/formation' }, { label: 'Techniciens formés' }]);
+    A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Outils', href: '#/outils' }, { label: 'Formation', href: '#/formation' }, { label: 'Techniciens formés' }]);
     const draw = () => {
       const list = store.get(TRAINED_KEY, []);
       fill(root, 
@@ -432,7 +442,7 @@
      Comparer 2 ou 3 produits
      ======================================================================= */
   async function pageComparer(root, params) {
-    A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Assistant produit', href: '#/produits' }, { label: 'Comparer' }]);
+    A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Outils', href: '#/outils' }, { label: 'Comparer' }]);
     let cat;
     try { cat = await A.loadCatalogue(); } catch (err) { fill(root, errorBox(err)); return; }
     let news = null;
@@ -486,7 +496,7 @@
 
   async function pageDemos(root, sub) {
     const tab = sub[0] === 'pret' ? 'pret' : 'checklist';
-    A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Démos et prêt', href: '#/demos' }, { label: tab === 'pret' ? 'Parc de prêt' : 'Préparer une démo' }]);
+    A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Outils', href: '#/outils' }, { label: 'Démos et prêt', href: '#/demos' }, { label: tab === 'pret' ? 'Parc de prêt' : 'Préparer une démo' }]);
     let D;
     try { D = await A.loadJson('data/demos.json'); } catch (err) { fill(root, errorBox(err)); return; }
     const body = h('div');
