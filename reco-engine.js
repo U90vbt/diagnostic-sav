@@ -6,7 +6,7 @@
 
    Formules et conditions (texte simple, modifiable dans l'éditeur) :
      nombres 12 · 2.5 (point décimal) · textes "conf" · réponses jauge, type… ·
-     paramètres p.micro_zone_m2 · calculs déjà faits surface…
+     paramètres p.enceinte_m2 · calculs déjà faits surface…
      + - * /  ( )  ==  !=  <  <=  >  >=  et  ou  non  dans ["a","b"]
      fonctions : arrondi_sup(x) arrondi_inf(x) arrondi(x) min(a,b) max(a,b)
    Exemple : type == "conf" et jauge > 100 et niveau dans ["confort","premium"]
@@ -224,6 +224,13 @@
   function visibleQuestions(data, answers) {
     const env = { values: answers, params: data.parametres || {}, niveau: undefined };
     return questions(data).filter(q => test(q.si, env));
+  }
+
+  /** Valeur proposée d'une question « nombre » : formule « propose » si elle se calcule, sinon « defaut ». */
+  function proposal(data, q, answers) {
+    const v = q.propose ? value(q.propose, { values: answers, params: data.parametres || {} }) : undefined;
+    if (v === undefined) return q.defaut != null ? q.defaut : '';
+    return Math.min(q.max != null ? q.max : Infinity, Math.max(q.min != null ? q.min : -Infinity, v));
   }
 
   /* ---------------- calcul d'une configuration ---------------- */
@@ -574,6 +581,7 @@
         });
       } else if (q.type === 'nombre') {
         if (q.min != null && q.max != null && Number(q.min) > Number(q.max)) w.push(where + ' : minimum supérieur au maximum.');
+        checkExpr(q.propose, where + ' (valeur proposée)', known);
       } else w.push(where + ' : type « ' + q.type + ' » inconnu (choix ou nombre).');
       checkExpr(q.si, where + ' (condition d\'affichage)', known);
       qIds.add(q.id); known.add(q.id);
@@ -651,7 +659,7 @@
     return w;
   }
 
-  const API = { questions, roomsCount, expandZones, brandOf, suggest, parse: compile, evaluate, refs, test, value, fill, cleanAnswers, visibleQuestions, compute, validate, fmtNum };
+  const API = { questions, roomsCount, expandZones, brandOf, suggest, parse: compile, evaluate, refs, test, value, fill, cleanAnswers, visibleQuestions, proposal, compute, validate, fmtNum };
   root.DIAGSAV_RECO = API;
   if (typeof module === 'object' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

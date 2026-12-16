@@ -165,15 +165,43 @@
       "si": "type == \"stand\""
     },
     {
+      "id": "micro_conf",
+      "label": "Type de micros",
+      "type": "choix",
+      "texte": "Comment capter les voix ?",
+      "options": [
+        {
+          "id": "sans_fil",
+          "label": "Micros sans fil (main, cravate, serre-tête)"
+        },
+        {
+          "id": "plafond",
+          "label": "Micros de plafond (encastrés ou en dalle)"
+        },
+        {
+          "id": "suspendu",
+          "label": "Micros suspendus (plafond haut ou non démontable)"
+        },
+        {
+          "id": "table",
+          "label": "Micros de table"
+        }
+      ],
+      "si": "type == \"conf\"",
+      "aide": "Le nombre de micros est calculé : selon la taille de la salle pour le plafond, selon le nombre de personnes pour la table et le sans-fil."
+    },
+    {
       "id": "nb_hf",
       "label": "Micros sans fil",
       "type": "nombre",
-      "texte": "Combien de micros sans fil faut-il (orateurs, questions de la salle) ?",
+      "texte": "Combien de micros sans fil ?",
       "unite": "micros",
       "min": 0,
       "max": 64,
       "defaut": 2,
-      "si": "type == \"conf\""
+      "si": "type == \"conf\" et micro_conf == \"sans_fil\"",
+      "propose": "1 + arrondi_sup(jauge / p.hf_public)",
+      "aide": "Calculé pour {jauge} personnes : un pour l'orateur, plus un pour les questions par tranche de {p.hf_public} personnes. Ajoutez un micro par orateur supplémentaire."
     },
     {
       "id": "captation",
@@ -336,11 +364,53 @@
     }
   ],
   "parametres": {
-    "micro_zone_m2": {
-      "label": "Surface couverte par un micro de plafond",
-      "valeur": 36,
-      "unite": "m²",
+    "mxa901_cote_m": {
+      "label": "Côté de la zone couverte par un Shure MXA901",
+      "valeur": 6,
+      "unite": "m",
       "source": "Guide de l'audio 2025, p. 178 (zone dynamique de 6 x 6 m)",
+      "status": "draft"
+    },
+    "mxa920_cote_m": {
+      "label": "Côté de la zone couverte par un Shure MXA920 ou MXA925",
+      "valeur": 9,
+      "unite": "m",
+      "source": "Shure, « How Do MXA920 Coverage Areas Work? » (9 x 9 m) ; MXA925 : catalogue Focus été 2026, p. 65 (30 x 30 pieds)",
+      "status": "draft"
+    },
+    "parle_diametre_m": {
+      "label": "Diamètre couvert par un micro de plafond Biamp Parlé",
+      "valeur": 5,
+      "unite": "m",
+      "source": "Biamp, « Parlé-series Beamtracking Microphones » (micro à 2,5 m de haut)",
+      "status": "draft"
+    },
+    "marge_mur_m": {
+      "label": "Bande sans personne assise le long des murs",
+      "valeur": 0.5,
+      "unite": "m",
+      "source": "Valeur provisoire, à définir par l'équipe",
+      "status": "draft"
+    },
+    "personnes_par_micro_table": {
+      "label": "Personnes par micro de table (une voie par personne)",
+      "valeur": 4,
+      "unite": "",
+      "source": "4 voies par Shure MXA310 (Guide de l'audio 2025, p. 182). La notice Shure va jusqu'à 4 micros pour 10 personnes",
+      "status": "draft"
+    },
+    "micro_table_m2": {
+      "label": "Surface couverte par un micro de table (personnes à 3 m au plus)",
+      "valeur": 28,
+      "unite": "m²",
+      "source": "Biamp, « Positioning Parlé microphones with Devio » (1 à 3 m entre la personne et le micro)",
+      "status": "draft"
+    },
+    "hf_public": {
+      "label": "Personnes par micro sans fil réservé aux questions",
+      "valeur": 100,
+      "unite": "",
+      "source": "Valeur provisoire, à définir par l'équipe",
       "status": "draft"
     },
     "ratio_ecran": {
@@ -439,13 +509,43 @@
       "status": "draft"
     },
     {
-      "id": "nb_micros_plafond",
-      "label": "Micros de plafond",
-      "formule": "max(1, arrondi_sup(surface_salle / p.micro_zone_m2))",
+      "id": "nb_mxa901",
+      "label": "Micros de plafond MXA901",
+      "formule": "max(1, arrondi_sup((longueur - 2 * p.marge_mur_m) / p.mxa901_cote_m) * arrondi_sup((largeur - 2 * p.marge_mur_m) / p.mxa901_cote_m))",
       "unite": "",
       "decimales": 0,
-      "si": "type == \"reunion\" et jauge > 8",
-      "source": "Un micro pour 36 m² (Guide de l'audio 2025, p. 178)",
+      "si": "(type == \"conf\" et micro_conf == \"plafond\") ou (type == \"reunion\" et jauge > 8 et type_micro == \"plafond\" et non (ecosysteme == \"biamp\") et non (ecosysteme == \"yealink\"))",
+      "source": "Zones de 6 x 6 m côte à côte (niveau essentiel)",
+      "status": "draft"
+    },
+    {
+      "id": "nb_mxa920",
+      "label": "Micros de plafond MXA920 ou MXA925",
+      "formule": "max(1, arrondi_sup((longueur - 2 * p.marge_mur_m) / p.mxa920_cote_m) * arrondi_sup((largeur - 2 * p.marge_mur_m) / p.mxa920_cote_m))",
+      "unite": "",
+      "decimales": 0,
+      "si": "(type == \"conf\" et micro_conf dans [\"plafond\", \"suspendu\"]) ou (type == \"reunion\" et jauge > 8 et type_micro dans [\"plafond\", \"suspendu\"] et non (ecosysteme == \"biamp\"))",
+      "source": "Zones de 9 x 9 m côte à côte",
+      "status": "draft"
+    },
+    {
+      "id": "nb_parle",
+      "label": "Micros de plafond Biamp Parlé",
+      "formule": "max(1, arrondi_sup((longueur - 2 * p.marge_mur_m) / p.parle_diametre_m) * arrondi_sup((largeur - 2 * p.marge_mur_m) / p.parle_diametre_m))",
+      "unite": "",
+      "decimales": 0,
+      "si": "type == \"reunion\" et jauge > 8 et type_micro dans [\"plafond\", \"suspendu\"] et ecosysteme == \"biamp\"",
+      "source": "Cercles de 5 m côte à côte",
+      "status": "draft"
+    },
+    {
+      "id": "nb_micros_table",
+      "label": "Micros de table",
+      "formule": "max(1, arrondi_sup(jauge / p.personnes_par_micro_table))",
+      "unite": "",
+      "decimales": 0,
+      "si": "(type == \"conf\" et micro_conf == \"table\") ou (type == \"reunion\" et jauge > 8 et type_micro == \"table\")",
+      "source": "Un micro pour 4 personnes",
       "status": "draft"
     },
     {
@@ -491,6 +591,28 @@
       "status": "draft"
     },
     {
+      "id": "mic_parle",
+      "label": "Micros Biamp Parlé",
+      "formule": "max(1, arrondi_sup(superficie / (p.parle_diametre_m * p.parle_diametre_m)))",
+      "unite": "",
+      "decimales": 0,
+      "si": "type == \"salles\" et ecosysteme == \"biamp\" et type_micro dans [\"plafond\", \"suspendu\"]",
+      "par_salle": true,
+      "source": "Cercles de 5 m côte à côte (25 m² par micro)",
+      "status": "draft"
+    },
+    {
+      "id": "mic_table",
+      "label": "Micros de table",
+      "formule": "max(1, arrondi_sup(superficie / p.micro_table_m2))",
+      "unite": "",
+      "decimales": 0,
+      "si": "type == \"salles\" et type_micro == \"table\"",
+      "par_salle": true,
+      "source": "Un micro pour 28 m²",
+      "status": "draft"
+    },
+    {
       "id": "hp",
       "label": "Enceintes de plafond",
       "formule": "max(2, arrondi_sup(superficie / p.hp_plafond_m2))",
@@ -505,10 +627,10 @@
   "modules": [
     {
       "id": "micros_hf",
-      "titre": "Micros sans fil",
+      "titre": "Micros",
       "regles": [
         {
-          "si": "type == \"conf\" et nb_hf > 0",
+          "si": "type == \"conf\" et micro_conf == \"sans_fil\" et nb_hf > 0",
           "niveaux": [
             "essentiel"
           ],
@@ -521,7 +643,7 @@
           ]
         },
         {
-          "si": "type == \"conf\" et nb_hf > 0",
+          "si": "type == \"conf\" et micro_conf == \"sans_fil\" et nb_hf > 0",
           "niveaux": [
             "confort",
             "premium"
@@ -533,8 +655,90 @@
               "pourquoi": "Bande large, réglages à distance (ShowLink Ease), anti-larsen automatique."
             }
           ]
+        },
+        {
+          "si": "type == \"conf\" et micro_conf == \"plafond\"",
+          "niveaux": [
+            "essentiel"
+          ],
+          "items": [
+            {
+              "produit": "shure-mxa901",
+              "qte": "nb_mxa901",
+              "pourquoi": "{nb_mxa901} zone(s) de 6 x 6 m pour une salle de {longueur} x {largeur} m."
+            }
+          ]
+        },
+        {
+          "si": "type == \"conf\" et micro_conf == \"plafond\"",
+          "niveaux": [
+            "confort"
+          ],
+          "items": [
+            {
+              "produit": "shure-mxa920",
+              "qte": "nb_mxa920",
+              "pourquoi": "{nb_mxa920} zone(s) de 9 x 9 m pour une salle de {longueur} x {largeur} m."
+            }
+          ]
+        },
+        {
+          "si": "type == \"conf\" et micro_conf == \"plafond\"",
+          "niveaux": [
+            "premium"
+          ],
+          "items": [
+            {
+              "produit": "shure-mxa925",
+              "qte": "nb_mxa920",
+              "pourquoi": "{nb_mxa920} zone(s) de 9 x 9 m pour une salle de {longueur} x {largeur} m."
+            }
+          ]
+        },
+        {
+          "si": "type == \"conf\" et micro_conf == \"suspendu\"",
+          "items": [
+            {
+              "produit": "shure-mxa920",
+              "qte": "nb_mxa920",
+              "pourquoi": "{nb_mxa920} zone(s) de 9 x 9 m pour une salle de {longueur} x {largeur} m."
+            },
+            {
+              "produit": "shure-a900-r-gm",
+              "qte": "nb_mxa920",
+              "pourquoi": "Kit de suspension Gripple, un par micro."
+            }
+          ]
+        },
+        {
+          "si": "type == \"conf\" et micro_conf == \"table\"",
+          "niveaux": [
+            "essentiel",
+            "confort"
+          ],
+          "items": [
+            {
+              "produit": "shure-mxa310",
+              "qte": "nb_micros_table",
+              "pourquoi": "{nb_micros_table} micro(s) pour {jauge} personnes, 4 par micro."
+            }
+          ]
+        },
+        {
+          "si": "type == \"conf\" et micro_conf == \"table\"",
+          "niveaux": [
+            "premium"
+          ],
+          "items": [
+            {
+              "produit": "shure-mxa320",
+              "qte": "nb_micros_table",
+              "pourquoi": "{nb_micros_table} micro(s) pour {jauge} personnes, 4 par micro."
+            }
+          ]
         }
-      ]
+      ],
+      "mode": "toutes"
     },
     {
       "id": "antennes",
@@ -571,7 +775,7 @@
       "titre": "Traitement audio",
       "regles": [
         {
-          "si": "type == \"conf\" et jauge <= 100",
+          "si": "type == \"conf\" et jauge <= 100 et micro_conf == \"sans_fil\"",
           "niveaux": [
             "essentiel"
           ],
@@ -580,6 +784,19 @@
               "produit": "cloud-serie-mpa",
               "qte": 1,
               "pourquoi": "Ampli-mélangeur simple pour une petite salle."
+            }
+          ]
+        },
+        {
+          "si": "type == \"conf\" et micro_conf != \"sans_fil\"",
+          "niveaux": [
+            "essentiel"
+          ],
+          "items": [
+            {
+              "produit": "biamp-tesiraforte",
+              "qte": 1,
+              "pourquoi": "Version Dante : reçoit les micros par le réseau, mixage automatique."
             }
           ]
         },
@@ -618,7 +835,7 @@
       "mode": "toutes",
       "regles": [
         {
-          "si": "type == \"conf\" et niveau != \"essentiel\" ou type == \"conf\" et jauge > 100",
+          "si": "type == \"conf\" et non (jauge <= 100 et niveau == \"essentiel\" et micro_conf == \"sans_fil\")",
           "items": [
             {
               "produit": "biamp-desono-ex",
@@ -628,7 +845,7 @@
           ]
         },
         {
-          "si": "type == \"conf\" et jauge <= 100 et niveau == \"essentiel\"",
+          "si": "type == \"conf\" et jauge <= 100 et niveau == \"essentiel\" et micro_conf == \"sans_fil\"",
           "items": [
             {
               "produit": "biamp-desono-ex",
@@ -638,7 +855,7 @@
           ]
         },
         {
-          "si": "type == \"conf\" et nb_enceintes <= 8 et niveau != \"premium\" et non (jauge <= 100 et niveau == \"essentiel\")",
+          "si": "type == \"conf\" et nb_enceintes <= 8 et niveau != \"premium\" et non (jauge <= 100 et niveau == \"essentiel\" et micro_conf == \"sans_fil\")",
           "items": [
             {
               "produit": "powersoft-mezzo",
@@ -1199,50 +1416,41 @@
       "mode": "toutes",
       "regles": [
         {
-          "si": "type == \"reunion\" et jauge > 8 et non (ecosysteme == \"yealink\") et non (type_micro == \"suspendu\" ou type_micro == \"table\")",
+          "si": "type == \"reunion\" et jauge > 8 et non (ecosysteme == \"yealink\") et non (type_micro == \"suspendu\" ou type_micro == \"table\") et non (ecosysteme == \"biamp\")",
           "niveaux": [
             "essentiel"
           ],
           "items": [
             {
               "produit": "shure-mxa901",
-              "qte": "nb_micros_plafond",
-              "pourquoi": "{nb_micros_plafond} micro(s) pour {surface_salle} m².",
-              "equivalents": {
-                "Biamp": "biamp-parle-tcm-x"
-              }
+              "qte": "nb_mxa901",
+              "pourquoi": "{nb_mxa901} zone(s) de 6 x 6 m pour une salle de {longueur} x {largeur} m."
             }
           ]
         },
         {
-          "si": "type == \"reunion\" et jauge > 8 et non (ecosysteme == \"yealink\") et non (type_micro == \"suspendu\" ou type_micro == \"table\")",
+          "si": "type == \"reunion\" et jauge > 8 et non (ecosysteme == \"yealink\") et non (type_micro == \"suspendu\" ou type_micro == \"table\") et non (ecosysteme == \"biamp\")",
           "niveaux": [
             "confort"
           ],
           "items": [
             {
               "produit": "shure-mxa920",
-              "qte": "nb_micros_plafond",
-              "pourquoi": "{nb_micros_plafond} micro(s) pour {surface_salle} m².",
-              "equivalents": {
-                "Biamp": "biamp-parle-tcm-x"
-              }
+              "qte": "nb_mxa920",
+              "pourquoi": "{nb_mxa920} zone(s) de 9 x 9 m pour une salle de {longueur} x {largeur} m."
             }
           ]
         },
         {
-          "si": "type == \"reunion\" et jauge > 8 et visio == \"salle\" et non (ecosysteme == \"yealink\") et non (type_micro == \"suspendu\" ou type_micro == \"table\")",
+          "si": "type == \"reunion\" et jauge > 8 et visio == \"salle\" et non (ecosysteme == \"yealink\") et non (type_micro == \"suspendu\" ou type_micro == \"table\") et non (ecosysteme == \"biamp\")",
           "niveaux": [
             "premium"
           ],
           "items": [
             {
               "produit": "yealink-cm50",
-              "qte": "nb_micros_plafond",
-              "pourquoi": "Micro plafond Dante intégré à l'écosystème Yealink.",
-              "equivalents": {
-                "Biamp": "biamp-parle-tcm-x"
-              }
+              "qte": "max(1, arrondi_sup(surface_salle / p.cm50_surface_m2))",
+              "pourquoi": "Micro plafond Dante intégré à l'écosystème Yealink."
             },
             {
               "produit": "yealink-ap08",
@@ -1255,18 +1463,15 @@
           ]
         },
         {
-          "si": "type == \"reunion\" et jauge > 8 et visio == \"byod\" et non (ecosysteme == \"yealink\") et non (type_micro == \"suspendu\" ou type_micro == \"table\")",
+          "si": "type == \"reunion\" et jauge > 8 et visio == \"byod\" et non (ecosysteme == \"yealink\") et non (type_micro == \"suspendu\" ou type_micro == \"table\") et non (ecosysteme == \"biamp\")",
           "niveaux": [
             "premium"
           ],
           "items": [
             {
               "produit": "shure-mxa925",
-              "qte": "nb_micros_plafond",
-              "pourquoi": "Couverture automatique, suivi caméra.",
-              "equivalents": {
-                "Biamp": "biamp-parle-tcm-x"
-              }
+              "qte": "nb_mxa920",
+              "pourquoi": "{nb_mxa920} zone(s) de 9 x 9 m pour une salle de {longueur} x {largeur} m."
             }
           ]
         },
@@ -1329,15 +1534,12 @@
           ]
         },
         {
-          "si": "type == \"reunion\" et jauge > 8 et non (ecosysteme == \"yealink\") et type_micro == \"suspendu\"",
+          "si": "type == \"reunion\" et jauge > 8 et non (ecosysteme == \"yealink\") et type_micro == \"suspendu\" et non (ecosysteme == \"biamp\")",
           "items": [
             {
               "produit": "shure-mxa920",
-              "qte": "nb_micros_plafond",
-              "pourquoi": "{nb_micros_plafond} micro(s) suspendu(s) pour {surface_salle} m².",
-              "equivalents": {
-                "Biamp": "biamp-parle-tcm-1"
-              }
+              "qte": "nb_mxa920",
+              "pourquoi": "{nb_mxa920} zone(s) de 9 x 9 m pour une salle de {longueur} x {largeur} m."
             }
           ]
         },
@@ -1346,13 +1548,13 @@
           "items": [
             {
               "produit": "shure-a900-r-gm",
-              "qte": "nb_micros_plafond",
+              "qte": "nb_mxa920",
               "pourquoi": "Kit de suspension Gripple, un par micro."
             }
           ]
         },
         {
-          "si": "type == \"reunion\" et jauge > 8 et non (ecosysteme == \"yealink\") et type_micro == \"table\"",
+          "si": "type == \"reunion\" et jauge > 8 et non (ecosysteme == \"yealink\") et type_micro == \"table\" et non (ecosysteme == \"biamp\")",
           "niveaux": [
             "essentiel",
             "confort"
@@ -1360,27 +1562,21 @@
           "items": [
             {
               "produit": "shure-mxa310",
-              "qte": "nb_micros_plafond",
-              "pourquoi": "{nb_micros_plafond} micro(s) de table pour {surface_salle} m², Dante.",
-              "equivalents": {
-                "Biamp": "biamp-parle-ttm-x"
-              }
+              "qte": "nb_micros_table",
+              "pourquoi": "{nb_micros_table} micro(s) pour {jauge} personnes, 4 par micro."
             }
           ]
         },
         {
-          "si": "type == \"reunion\" et jauge > 8 et non (ecosysteme == \"yealink\") et type_micro == \"table\"",
+          "si": "type == \"reunion\" et jauge > 8 et non (ecosysteme == \"yealink\") et type_micro == \"table\" et non (ecosysteme == \"biamp\")",
           "niveaux": [
             "premium"
           ],
           "items": [
             {
               "produit": "shure-mxa320",
-              "qte": "nb_micros_plafond",
-              "pourquoi": "Micros de table à zones orientables, AEC intégré.",
-              "equivalents": {
-                "Biamp": "biamp-parle-ttm-x"
-              }
+              "qte": "nb_micros_table",
+              "pourquoi": "{nb_micros_table} micro(s) pour {jauge} personnes, 4 par micro."
             }
           ]
         },
@@ -1400,13 +1596,13 @@
           "items": [
             {
               "produit": "shure-mxa920",
-              "qte": "max(1, arrondi_sup(surface_salle / p.cm50_surface_m2))",
-              "pourquoi": "Micro suspendu Dante, sur l'AP08.",
+              "qte": "nb_mxa920",
+              "pourquoi": "{nb_mxa920} zone(s) de 9 x 9 m pour une salle de {longueur} x {largeur} m. Dante, sur l'AP08.",
               "hors_marque": true
             },
             {
               "produit": "shure-a900-r-gm",
-              "qte": "max(1, arrondi_sup(surface_salle / p.cm50_surface_m2))",
+              "qte": "nb_mxa920",
               "pourquoi": "Kit de suspension Gripple, un par micro.",
               "hors_marque": true
             }
@@ -1417,9 +1613,52 @@
           "items": [
             {
               "produit": "shure-mxa310",
-              "qte": "nb_micros_plafond",
-              "pourquoi": "Micro de table Dante sans AEC intégré : l'AP08 traite l'écho.",
+              "qte": "nb_micros_table",
+              "pourquoi": "{nb_micros_table} micro(s) pour {jauge} personnes, 4 par micro. Dante, sans AEC intégré : l'AP08 traite l'écho.",
               "hors_marque": true
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et jauge > 8 et visio == \"salle\" et non (ecosysteme == \"yealink\") et non (type_micro == \"suspendu\" ou type_micro == \"table\") et ecosysteme == \"biamp\"",
+          "niveaux": [
+            "premium"
+          ],
+          "items": [
+            {
+              "produit": "biamp-devio-scx",
+              "qte": 1,
+              "pourquoi": "DSP de salle avec AEC, pour micros Parlé."
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et jauge > 8 et ecosysteme == \"biamp\" et type_micro == \"plafond\"",
+          "items": [
+            {
+              "produit": "biamp-parle-tcm-x",
+              "qte": "nb_parle",
+              "pourquoi": "{nb_parle} cercle(s) de 5 m pour une salle de {longueur} x {largeur} m, AVB, PoE+."
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et jauge > 8 et ecosysteme == \"biamp\" et type_micro == \"suspendu\"",
+          "items": [
+            {
+              "produit": "biamp-parle-tcm-1",
+              "qte": "nb_parle",
+              "pourquoi": "{nb_parle} cercle(s) de 5 m pour une salle de {longueur} x {largeur} m, AVB, PoE+."
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et jauge > 8 et ecosysteme == \"biamp\" et type_micro == \"table\"",
+          "items": [
+            {
+              "produit": "biamp-parle-ttm-x",
+              "qte": "nb_micros_table",
+              "pourquoi": "{nb_micros_table} micro(s) pour {jauge} personnes, 4 par micro. AVB, PoE+."
             }
           ]
         }
@@ -1581,6 +1820,30 @@
       "titre": "Réseau",
       "regles": [
         {
+          "si": "(type == \"conf\" ou (type == \"reunion\" et jauge > 8)) et ((niveau == \"essentiel\" et nb_mxa901 > 7) ou (niveau != \"essentiel\" et nb_mxa920 > 7) ou nb_parle > 7 ou nb_micros_table > 7)",
+          "items": [
+            {
+              "produit": "netgear-gsm4328",
+              "qte": 1,
+              "pourquoi": "Switch AV 24 ports PoE+ : plus de 7 micros réseau."
+            }
+          ]
+        },
+        {
+          "si": "type == \"conf\" et micro_conf != \"sans_fil\"",
+          "niveaux": [
+            "essentiel",
+            "confort"
+          ],
+          "items": [
+            {
+              "produit": "netgear-gsm4212px",
+              "qte": 1,
+              "pourquoi": "Switch AV 8 ports PoE+ : alimente les micros et transporte le son (Dante)."
+            }
+          ]
+        },
+        {
           "si": "type == \"conf\" et reseau == \"oui\" et (niveau != \"essentiel\" ou captation == \"oui\")",
           "niveaux": [
             "essentiel",
@@ -1609,7 +1872,7 @@
           ]
         },
         {
-          "si": "(type == \"conf\" et reseau == \"oui\") ou (type == \"reunion\" et jauge > 8)",
+          "si": "(type == \"conf\" et (reseau == \"oui\" ou micro_conf != \"sans_fil\")) ou (type == \"reunion\" et jauge > 8)",
           "niveaux": [
             "premium"
           ],
@@ -1809,8 +2072,8 @@
           "items": [
             {
               "produit": "shure-mxa310",
-              "qte": "mic50",
-              "pourquoi": "{mic50} micro(s) de table Dante pour {superficie} m², sans AEC intégré : l'AP08 traite l'écho.",
+              "qte": "mic_table",
+              "pourquoi": "{mic_table} micro(s) de table Dante pour {superficie} m², sans AEC intégré : l'AP08 traite l'écho.",
               "repere": "s{salle}_mic",
               "zone": "salle{salle}"
             }
@@ -1822,8 +2085,8 @@
           "items": [
             {
               "produit": "biamp-parle-tcm-x",
-              "qte": "mic50",
-              "pourquoi": "{mic50} micro(s) de plafond Parlé pour {superficie} m², AVB, PoE+.",
+              "qte": "mic_parle",
+              "pourquoi": "{mic_parle} micro(s) de plafond Parlé pour {superficie} m², AVB, PoE+.",
               "repere": "s{salle}_mic",
               "zone": "salle{salle}"
             },
@@ -1841,8 +2104,8 @@
           "items": [
             {
               "produit": "biamp-parle-tcm-1",
-              "qte": "mic50",
-              "pourquoi": "{mic50} micro(s) suspendu(s) Parlé pour {superficie} m², AVB, PoE+.",
+              "qte": "mic_parle",
+              "pourquoi": "{mic_parle} micro(s) suspendu(s) Parlé pour {superficie} m², AVB, PoE+.",
               "repere": "s{salle}_mic",
               "zone": "salle{salle}"
             },
@@ -1860,8 +2123,8 @@
           "items": [
             {
               "produit": "biamp-parle-ttm-x",
-              "qte": "mic50",
-              "pourquoi": "{mic50} micro(s) de table Parlé pour {superficie} m², AVB, PoE+.",
+              "qte": "mic_table",
+              "pourquoi": "{mic_table} micro(s) de table Parlé pour {superficie} m², AVB, PoE+.",
               "repere": "s{salle}_mic",
               "zone": "salle{salle}"
             },
@@ -2205,6 +2468,26 @@
       "si": "nb_hf > 8",
       "niveau": "info",
       "message": "Plus de 8 micros HF : scan des fréquences sur place et distribution d'antennes (voir le tutoriel « Plan de fréquences HF »)."
+    },
+    {
+      "type": "regle",
+      "si": "type == \"conf\" et micro_conf != \"sans_fil\"",
+      "niveau": "alerte",
+      "message": "Salle sonorisée : ces micros captent aussi les enceintes, avec un risque de larsen. Régler la sonorisation par zones, ou garder un micro sans fil pour l'orateur.",
+      "source": "Shure, « Voice Lift & Sound Reinforcement »"
+    },
+    {
+      "type": "regle",
+      "si": "nb_mxa901 >= 1 ou nb_mxa920 >= 1",
+      "niveau": "info",
+      "message": "Nombre de micros valable pour un plafond de 2,4 à 3,7 m environ. Plus haut, vérifier la couverture dans Shure Designer.",
+      "source": "Shure, « Voice Lift Technology » (hauteur de pose courante : 8 à 12 pieds)"
+    },
+    {
+      "type": "regle",
+      "si": "type == \"conf\" et nb_micros_table > 8",
+      "niveau": "alerte",
+      "message": "{nb_micros_table} micros de table : ce calcul suppose {jauge} personnes assises à une table. Pour un public, préférer les micros de plafond ou sans fil."
     },
     {
       "type": "regle",

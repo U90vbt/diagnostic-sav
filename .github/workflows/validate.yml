@@ -26,3 +26,5 @@ jobs:
         run: node tools/test-validate.mjs
       - name: Tester le contrôle des projets
         run: node tools/test-projets.mjs
+      - name: Tester le dimensionnement des micros
+        run: node tools/test-reco.mjs

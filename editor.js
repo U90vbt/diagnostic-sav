@@ -1443,7 +1443,8 @@
         field('Unité', textInput(q.unite, v => { setOpt(q, 'unite', v); changed(false); })),
         field('Minimum', textInput(q.min, v => { setOpt(q, 'min', v, true); changed(false); }, { type: 'number', inputmode: 'decimal' })),
         field('Maximum', textInput(q.max, v => { setOpt(q, 'max', v, true); changed(false); }, { type: 'number', inputmode: 'decimal' })),
-        field('Valeur proposée', textInput(q.defaut, v => { setOpt(q, 'defaut', v, true); changed(false); }, { type: 'number', inputmode: 'decimal' })))];
+        field('Valeur proposée', textInput(q.defaut, v => { setOpt(q, 'defaut', v, true); changed(false); }, { type: 'number', inputmode: 'decimal' })),
+        field('Ou formule (facultatif)', exprInput(q.propose, v => { setOpt(q, 'propose', v); changed(false); }, 'ex. arrondi_sup(jauge / 100)')))];
     }
     const users = [];
     const uses = src => { try { return src != null && src !== '' && R().refs(R().parse(src)).includes(id); } catch { return false; } };

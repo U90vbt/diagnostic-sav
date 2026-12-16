@@ -189,8 +189,9 @@ if (R) {
   const qs = engine.questions(R);
   let combos = [{}];
   for (const q of qs) {
-    const vals = q.type === 'choix' ? (q.options || []).map(o => o.id) : [q.defaut != null ? q.defaut : (q.min != null ? q.min : 1)];
-    combos = combos.flatMap(c => vals.map(v => ({ ...c, [q.id]: v })));
+    // une question masquée par les réponses précédentes ne multiplie pas les combinaisons
+    combos = combos.flatMap(c => !engine.test(q.si, { values: c, params: R.parametres || {} }) ? [c]
+      : (q.type === 'choix' ? (q.options || []).map(o => o.id) : [engine.proposal(R, q, c) || 1]).map(v => ({ ...c, [q.id]: v })));
     if (combos.length > 5000) { warn(F, 'questions', 'trop de combinaisons : simulation limitée'); combos = combos.slice(0, 5000); break; }
   }
   const empty = new Set();

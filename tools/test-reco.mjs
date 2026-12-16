@@ -1,0 +1,39 @@
+/* Dimensionnement des micros : type, taille de la salle, nombre de personnes. */
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+const E = createRequire(import.meta.url)('../reco-engine.js');
+const data = JSON.parse(readFileSync(new URL('../data/reco.json', import.meta.url), 'utf8'));
+let ok = 0, ko = 0;
+const eq = (nom, a, b) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else { ko++; console.error('ÉCHEC', nom, '\n  obtenu ', JSON.stringify(a), '\n  attendu', JSON.stringify(b)); } };
+const items = (rep, niveau) => E.compute(data, rep, niveau, {}).modules.flatMap(m => m.items).map(i => [i.product, i.qty]);
+const mics = (rep, n) => items(rep, n).filter(([p]) => /mxa|slxd|parle|a900|cm50|cm20/.test(p || ''));
+const conf = (micro, o = {}) => ({ type: 'conf', jauge: 20, longueur: 15, largeur: 10, micro_conf: micro, captation: 'non', distance_regie: 30, reseau: 'oui', ...(micro === 'sans_fil' ? { nb_hf: 2 } : {}), ...o });
+const reu = (micro, marque, o = {}) => ({ type: 'reunion', jauge: 20, longueur: 10, largeur: 4, ecosysteme: marque, type_micro: micro, visio: 'salle', ...o });
+
+eq('plafond 6 m', mics(conf('plafond'), 'essentiel'), [['shure-mxa901', 6]]);
+eq('plafond 9 m', mics(conf('plafond'), 'confort'), [['shure-mxa920', 2]]);
+eq('plafond premium', mics(conf('plafond'), 'premium'), [['shure-mxa925', 2]]);
+eq('salle longue et étroite', mics(conf('plafond', { longueur: 20, largeur: 4 }), 'confort'), [['shure-mxa920', 3]]);
+eq('suspendu, un kit par micro', mics(conf('suspendu'), 'confort'), [['shure-mxa920', 2], ['shure-a900-r-gm', 2]]);
+eq('table', mics(conf('table'), 'confort'), [['shure-mxa310', 5]]);
+eq('sans fil', mics(conf('sans_fil'), 'essentiel'), [['shure-slxd', 2]]);
+for (const n of ['essentiel', 'confort', 'premium']) for (const t of ['plafond', 'suspendu', 'table']) {
+  const l = items(conf(t), n).map(x => x[0]);
+  eq('switch PoE ' + t + ' ' + n, l.some(p => /^netgear/.test(p)), true);
+  eq('pas d\'ampli-mélangeur sans Dante ' + t + ' ' + n, l.includes('cloud-serie-mpa'), false);
+  eq('ampli ' + t + ' ' + n, l.some(p => /^powersoft/.test(p)), true);
+}
+eq('plus de 7 micros : switch 24 ports', items(conf('table', { jauge: 40 }), 'confort').some(x => x[0] === 'netgear-gsm4328'), true);
+const q = E.questions(data).find(x => x.id === 'nb_hf');
+eq('sans fil proposé', [20, 100, 300].map(jauge => E.proposal(data, q, { jauge })), [2, 2, 4]);
+eq('nombre demandé seulement pour le sans-fil', ['sans_fil', 'plafond', 'suspendu', 'table'].map(m => E.visibleQuestions(data, { type: 'conf', micro_conf: m }).some(x => x.id === 'nb_hf')), [true, false, false, false]);
+eq('réunion', mics(reu('plafond', 'libre'), 'confort'), [['shure-mxa920', 1]]);
+eq('réunion Biamp plafond', mics(reu('plafond', 'biamp'), 'confort').filter(x => /tcm|ttm|mxa/.test(x[0])), [['biamp-parle-tcm-x', 2]]);
+eq('réunion Biamp table', mics(reu('table', 'biamp'), 'premium').filter(x => /tcm|ttm|mxa/.test(x[0])), [['biamp-parle-ttm-x', 5]]);
+for (const n of ['essentiel', 'confort', 'premium']) for (const m of ['libre', 'yealink', 'neat', 'biamp']) for (const t of ['plafond', 'suspendu', 'table']) for (const visio of ['byod', 'salle']) {
+  const l = mics(reu(t, m, { visio }), n).filter(x => !/vbc|a900/.test(x[0]));
+  eq('un seul modèle de micro : ' + [n, m, t, visio], l.length === 1 && l[0][1] > 0, true);
+  eq('un seul DSP : ' + [n, m, t, visio], items(reu(t, m, { visio }), n).filter(x => /p300|ap08|devio/.test(x[0])).length <= 1, true);
+}
+console.log(ok + '/' + (ok + ko) + ' tests réussis');
+process.exit(ko ? 1 : 0);

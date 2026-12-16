@@ -2382,7 +2382,7 @@
     const idx = visible.indexOf(q) + 1;
     let body;
     if (q.type === 'nombre') {
-      const val = q.id in answers ? answers[q.id] : (q.defaut != null ? q.defaut : '');
+      const val = q.id in answers ? answers[q.id] : RE().proposal(data, q, answers);
       const input = h('input', { class: 'reco-num__input', type: 'number', inputmode: 'decimal', id: 'reco-num', step: 'any',
         min: q.min != null ? String(q.min) : null, max: q.max != null ? String(q.max) : null, value: String(val), required: true });
       const err = h('p', { class: 'reco-num__err', role: 'alert' });
@@ -2415,7 +2415,7 @@
       h('header', { class: 'panel__head' }, h('span', { class: 'panel__tag' }, 'Étape ' + idx + '/' + visible.length), h('span', null, q.label || 'Question')),
       h('div', { class: 'panel__body' },
         h('h2', { class: 'question__text', tabindex: '-1', 'data-focus': true }, q.texte),
-        q.aide ? h('p', { class: 'question__help' }, q.aide) : null,
+        q.aide ? h('p', { class: 'question__help' }, RE().fill(q.aide, { values: answers, params: data.parametres || {} })) : null,
         body));
   }
 
@@ -3053,7 +3053,7 @@
   /* index.html et app.js doivent être de la même version. Juste après une publication,
      le cache de GitHub Pages peut servir un mélange des deux pendant quelques minutes :
      on recharge une fois, puis on prévient au lieu de planter. */
-  const APP_VERSION = '1.32.0';
+  const APP_VERSION = '1.33.0';
   const pageVersion = (document.querySelector('meta[name="diagsav-version"]') || {}).content;
   if (pageVersion !== APP_VERSION) {
     let retried = false;
