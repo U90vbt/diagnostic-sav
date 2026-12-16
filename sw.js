@@ -1,10 +1,10 @@
-/* DIAG·SAV — service worker : fonctionnement hors ligne après le premier chargement.
-   - Fichiers de l'application : servis depuis le cache, mis à jour en arrière-plan.
-   - Données (data/decisions.json, data/catalogue.json) : réseau d'abord, cache en secours,
-     pour que les modifications SAV soient visibles dès que le réseau est disponible.
-   Incrémenter CACHE_VERSION à chaque modification de index.html / styles.css / app.js. */
+/* Assistant AV — service worker : fonctionnement hors ligne après le premier chargement.
+   - Fichiers de l'application (SHELL) : toujours ceux d'une même version, gardés ensemble à l'installation.
+     Une nouvelle version se télécharge en entier, puis attend : l'application la propose ou l'applique à l'ouverture.
+   - Données (data/*.json) : réseau d'abord, cache en secours, pour que les modifications soient visibles aussitôt.
+   Incrémenter CACHE_VERSION à chaque modification, avec APP_VERSION (app.js) et index.html. */
 
-const CACHE_VERSION = 'diagsav-v1.41.1';
+const CACHE_VERSION = 'diagsav-v1.42.0';
 const DATA_PATH = 'data/decisions.json';
 const CATALOGUE_PATH = 'data/catalogue.json';
 const SHELL = [
@@ -35,13 +35,16 @@ const SHELL = [
   'icon.svg'
 ];
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_VERSION)
-      .then(cache => cache.addAll(SHELL.map(url => new Request(url, { cache: 'no-cache' }))))   // jamais un ancien fichier gardé par le navigateur
-      .then(() => self.skipWaiting())
-  );
-});
+self.addEventListener('install', (event) => { event.waitUntil(install()); });
+async function install() {
+  const cache = await caches.open(CACHE_VERSION);
+  await cache.addAll(SHELL.map(url => new Request(url, { cache: 'no-cache' })));   // jamais un ancien fichier gardé par le navigateur
+  // publication en cours : page et script de versions différentes → on renonce, le navigateur réessaiera
+  const text = async url => (await cache.match(url)).text(), find = (t, re) => (t.match(re) || [])[1];
+  const page = find(await text('index.html'), /diagsav-version" content="([^"]+)/), root = find(await text('./'), /diagsav-version" content="([^"]+)/), app = find(await text('app.js'), /APP_VERSION = '([^']+)/);
+  if (page !== app || root !== app) { await caches.delete(CACHE_VERSION); throw new Error('versions différentes : ' + [page, root, app].join(', ')); }
+}
+self.addEventListener('message', (event) => { if (event.data === 'activer') self.skipWaiting(); });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
@@ -61,11 +64,20 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.includes('/data/') && url.pathname.endsWith('.json')) {
     event.respondWith(networkFirst(req));
   } else if (req.mode === 'navigate') {
-    event.respondWith(networkFirst(req, 'index.html'));
+    event.respondWith(shell('index.html', req));
+  } else if (SHELL_URLS.has(url.origin + url.pathname)) {
+    event.respondWith(shell(req, req));
   } else {
     event.respondWith(staleWhileRevalidate(req, event));
   }
 });
+
+/** Fichier de l'application : celui de cette version, sinon le réseau. */
+const SHELL_URLS = new Set(SHELL.map(u => new URL(u, self.location.href).href));
+async function shell(key, req) {
+  const cached = await (await caches.open(CACHE_VERSION)).match(key, { ignoreSearch: true });
+  return cached || fetch(req);
+}
 
 async function networkFirst(req, fallbackPath) {
   const cache = await caches.open(CACHE_VERSION);

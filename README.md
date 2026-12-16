@@ -496,9 +496,9 @@ Le chemin du fichier est calculé à partir de `app.js`, et une adresse sans `/`
 Au premier chargement, `sw.js` met en cache tous les fichiers. Ensuite :
 
 - **Données** (`decisions.json`, `catalogue.json`) : le réseau est interrogé en premier, le cache sert de secours. Une modification publiée est donc visible dès que l'appareil a du réseau.
-- **Code** (HTML, CSS, JS) : servi depuis le cache, mis à jour en arrière-plan.
+- **Code** (HTML, CSS, JS) : toujours d'une même version, gardée en entier. Une nouvelle version se télécharge en arrière-plan ; le site la propose (« Recharger ») ou l'applique à l'ouverture suivante.
 
-Après une modification de `index.html`, `styles.css` ou `app.js`, changez `CACHE_VERSION` dans `sw.js` (ex. `diagsav-v1.0.1`) pour forcer la mise à jour chez tous les utilisateurs. Changez aussi, **avec la même valeur**, `APP_VERSION` dans `app.js` et la balise `<meta name="diagsav-version">` de `index.html` : si le serveur sert brièvement des fichiers de versions différentes (cache de GitHub Pages juste après une publication), la page se recharge une fois puis affiche « Mise à jour en cours » au lieu de planter.
+Après une modification du code, changez `CACHE_VERSION` dans `sw.js`, puis mettez **la même valeur** dans `APP_VERSION` (`app.js`), dans la balise `<meta name="diagsav-version">` et dans les adresses `?v=` de `index.html` (`tools/validate.mjs` le vérifie). Si un ancien fichier est quand même servi, la page vide ses fichiers gardés et se recharge seule ; les projets ne sont pas touchés.
 
 Sur tablette, utilisez « Ajouter à l'écran d'accueil » pour lancer l'outil comme une application.
 

@@ -2020,7 +2020,7 @@
     if (!scriptPromises[file]) {
       scriptPromises[file] = new Promise((resolve, reject) => {
         const sc = document.createElement('script');
-        sc.src = new URL(file, SCRIPT_URL).href;
+        sc.src = new URL(file + '?v=' + APP_VERSION, SCRIPT_URL).href;
         sc.onload = () => window[globalName] ? resolve(window[globalName]) : reject(new Error(file + ' chargé mais inactif'));
         sc.onerror = () => reject(new Error(file + ' introuvable (' + sc.src + ')'));
         document.head.append(sc);
@@ -2900,7 +2900,7 @@
       }
     });
     document.querySelector('.menu').addEventListener('focusout', e => { if (e.relatedTarget && !e.relatedTarget.closest('.menu')) menu(false); });
-    $('#btn-update').addEventListener('click', () => location.reload());
+    $('#btn-update').addEventListener('click', () => applyUpdate());
     $('#lightbox-close').addEventListener('click', closeLightbox);
     $('#lightbox').addEventListener('click', (e) => { if (e.target.id === 'lightbox') closeLightbox(); });
     $('#btn-prepare-offline').addEventListener('click', prepareOffline);
@@ -3024,13 +3024,26 @@
   /* ---------------------------------------------------------------------
      Mode hors ligne (service worker, uniquement en http/https)
      --------------------------------------------------------------------- */
+  let waiting = null;
+  /** Passe à la version déjà téléchargée, puis recharge. */
+  function applyUpdate() {
+    if (!waiting) { location.reload(); return; }
+    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+    waiting.postMessage('activer');
+  }
   function registerServiceWorker() {
     if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
     window.addEventListener('load', () => {
-      const had = !!navigator.serviceWorker.controller;
-      // une version publiée pendant que le site est ouvert : on le propose, sans recharger d'office
-      navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) $('#update-bar').hidden = false; });
       navigator.serviceWorker.register('sw.js').then(reg => {
+        // nouvelle version déjà prête à l'ouverture : appliquée tout de suite ; trouvée pendant l'utilisation : proposée
+        const ready = (sw, now) => {
+          if (!sw || !navigator.serviceWorker.controller) return;
+          waiting = sw;
+          let once = false; if (now) try { once = !sessionStorage.getItem('diagsav.auto'); sessionStorage.setItem('diagsav.auto', '1'); } catch { /* ignoré */ }
+          if (once) applyUpdate(); else $('#update-bar').hidden = false;
+        };
+        ready(reg.waiting, true);
+        reg.addEventListener('updatefound', () => { const sw = reg.installing; if (sw) sw.addEventListener('statechange', () => { if (sw.state === 'installed') ready(sw, false); }); });
         let last = Date.now();
         document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 10 * 60000) { last = Date.now(); reg.update().catch(() => {}); } });
       }).catch(err => console.warn('[DIAG·SAV] Service worker non enregistré :', err));
@@ -3042,20 +3055,17 @@
      --------------------------------------------------------------------- */
   window.DIAGSAV_STARTED = true;
 
-  /* index.html et app.js doivent être de la même version. Juste après une publication,
-     le cache de GitHub Pages peut servir un mélange des deux pendant quelques minutes :
-     on recharge une fois, puis on prévient au lieu de planter. */
-  const APP_VERSION = '1.35.1';
+  /* index.html et app.js doivent être de la même version. Sinon index.html reprend les bons fichiers (DIAGSAV_HEAL). */
+  const APP_VERSION = '1.35.2';
+  window.DIAGSAV_VERSION = APP_VERSION;
   const pageVersion = (document.querySelector('meta[name="diagsav-version"]') || {}).content;
   if (pageVersion !== APP_VERSION) {
-    let retried = false;
-    try { retried = sessionStorage.getItem('diagsav.reload') === APP_VERSION; sessionStorage.setItem('diagsav.reload', APP_VERSION); } catch { /* ignoré */ }
-    const v = document.getElementById('view-loading');
-    if (v) v.innerHTML = retried
-      ? '<p><strong>Mise à jour du site en cours.</strong></p><p>Le serveur publie une nouvelle version : réessayez dans quelques minutes.</p>'
-      : '<p>Mise à jour du site…</p>';
     console.warn('[DIAG·SAV] Versions différentes : page ' + pageVersion + ', script ' + APP_VERSION);
-    if (!retried) setTimeout(() => location.reload(), 1200);
+    if (!window.DIAGSAV_HEAL) {   // ancienne page : un seul rechargement
+      let retried = true;
+      try { retried = sessionStorage.getItem('diagsav.reload') === APP_VERSION; sessionStorage.setItem('diagsav.reload', APP_VERSION); } catch { /* ignoré */ }
+      if (!retried) setTimeout(() => location.reload(), 1200);
+    }
     return;
   }
   try { sessionStorage.removeItem('diagsav.reload'); } catch { /* ignoré */ }

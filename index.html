@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#171b20">
-  <meta name="diagsav-version" content="1.35.1">
+  <meta name="diagsav-version" content="1.35.2">
   <meta name="description" content="Du brief au dossier technique : besoin, matériel, câblage et contrôle de cohérence.">
   <title>Assistant AV — Dossiers de projet audiovisuel</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -34,7 +34,7 @@
       }
     }, 8000);
   </script>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=1.35.2">
 </head>
 <body>
   <a class="skip-link" href="#app">Aller au contenu</a>
@@ -336,7 +336,27 @@
     <div class="noscript">JavaScript est nécessaire pour utiliser l'assistant de diagnostic.</div>
   </noscript>
 
-  <script src="reco-engine.js" defer></script>
-  <script src="app.js" defer></script>
+  <script src="reco-engine.js?v=1.35.2" defer></script>
+  <script src="app.js?v=1.35.2" defer></script>
+  <script>
+    /* Si un ancien app.js est servi avec cette page (cache du navigateur, ancien service worker) : on vide les
+       fichiers gardés, on reprend les nouveaux et on recharge. Les projets (localStorage, IndexedDB) ne sont pas touchés. */
+    window.DIAGSAV_HEAL = async function () {
+      var v = document.querySelector('meta[name="diagsav-version"]').content, key = 'diagsav.maj.' + v, n = 0, box = document.getElementById('view-loading');
+      try { n = Number(sessionStorage.getItem(key)) || 0; sessionStorage.setItem(key, n + 1); } catch (e) { n = 3; }
+      if (box) box.innerHTML = n < 3 ? '<p>Mise à jour du site…</p>' : '<p><strong>Mise à jour du site en cours.</strong></p><p><button type="button" class="btn btn--primary" onclick="sessionStorage.clear(); location.reload()">Réessayer</button></p>';
+      if (n >= 3) return;
+      try {
+        var regs = navigator.serviceWorker ? await navigator.serviceWorker.getRegistrations() : [];
+        for (var r of regs) if (new URL('./', document.baseURI).href === r.scope) await r.unregister();
+        if (window.caches) for (var k of await caches.keys()) if (k.indexOf('diagsav-') === 0) await caches.delete(k);
+        await Promise.all(['./', 'index.html', 'app.js?v=' + v, 'styles.css?v=' + v].map(function (u) { return fetch(u, { cache: 'reload' }); }));
+      } catch (e) { console.warn('[DIAG·SAV] Mise à jour :', e); }
+      location.reload();
+    };
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.DIAGSAV_STARTED && window.DIAGSAV_VERSION !== document.querySelector('meta[name="diagsav-version"]').content) window.DIAGSAV_HEAL();
+    });
+  </script>
 </body>
 </html>

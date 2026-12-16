@@ -325,6 +325,13 @@ if (P) {
   });
 }
 
+/* ---------------- versions : index.html, app.js et les adresses ?v= ---------------- */
+try {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..'), page = readFileSync(join(root, 'index.html'), 'utf8'), app = (readFileSync(join(root, 'app.js'), 'utf8').match(/APP_VERSION = '([^']+)/) || [])[1];
+  const seen = [(page.match(/diagsav-version" content="([^"]+)/) || [])[1], ...[...page.matchAll(/\?v=([\d.]+)"/g)].map(x => x[1])];
+  if (!app || seen.some(x => x !== app)) err('index.html', 'versions', `app.js ${app}, page ${[...new Set(seen)].join(', ')} : même valeur attendue partout`);
+} catch (e) { warn('index.html', 'versions', 'contrôle impossible : ' + e.message); }
+
 /* ---------------- projets.json ---------------- */
 const PJ = load('projets.json', false);
 if (PJ) {
