@@ -62,7 +62,11 @@
       "produit": "yealink-mvc-s90",
       "avec": [
         "yealink-uvc86",
-        "yealink-roomsensor"
+        "yealink-roomsensor",
+        "yealink-mcore-4",
+        "yealink-mtouch-plus",
+        "yealink-avhub",
+        "yealink-vch51-pro"
       ],
       "lien": "compris"
     },
@@ -81,7 +85,8 @@
       "avec": [
         "yealink-meetingbar-a50",
         "yealink-mcore-4",
-        "yealink-mtouch-plus"
+        "yealink-mtouch-plus",
+        "yealink-roomsensor"
       ],
       "lien": "compris"
     },
@@ -100,7 +105,11 @@
       "avec": [
         "yealink-smartvision-80",
         "yealink-mcore-4",
-        "yealink-mtouch-plus"
+        "yealink-mtouch-plus",
+        "yealink-roomsensor",
+        "yealink-avhub",
+        "yealink-rch40-e2",
+        "yealink-vch51-pro"
       ],
       "lien": "compris"
     },
@@ -254,6 +263,25 @@
       "produit": "neat-neat-bar-pro",
       "avec": [
         "neat-neat-center"
+      ]
+    },
+    {
+      "produit": "yealink-meetingdisplay",
+      "avec": [
+        "yealink-meetingbar-a25",
+        "yealink-a40",
+        "yealink-meetingbar-a50",
+        "yealink-smartvision-40",
+        "yealink-smartvision-80",
+        "yealink-uvc86",
+        "yealink-mcore-4"
+      ]
+    },
+    {
+      "produit": "yealink-cm20",
+      "avec": [
+        "yealink-rch80",
+        "yealink-rch240"
       ]
     }
   ],
@@ -1157,12 +1185,38 @@
       "facts": [
         "Barre de visioconférence double optique",
         "Android 13"
+      ],
+      "extra": [
+        {
+          "source": "yealink-fiche",
+          "url": "https://support.yealink.com/docs/a25/yealink-meetingbar-specification-comparison-list/c8406ad04d7a42dfaba7228f1f029fe4",
+          "verifie": "2026-12-17",
+          "facts": [
+            "Double caméra 48 MP, 120° en diagonale, zoom numérique 6x",
+            "8 micros, captation à 6 m",
+            "2 sorties HDMI, USB-A, USB-C pour le partage, 1 port VCH",
+            "650 x 80 x 62 mm, 37 W au maximum"
+          ]
+        }
       ]
     },
     "yealink-smartvision-40": {
       "facts": [
         "Caméra de visioconférence tout-en-un",
         "Certifiée Microsoft Teams"
+      ],
+      "extra": [
+        {
+          "source": "yealink-fiche",
+          "url": "https://support.yealink.com/document-detail/42300bb287a249868a0f943d57072458",
+          "verifie": "2026-12-17",
+          "facts": [
+            "2 objectifs 48 MP, 120° en diagonale, zoom numérique 6x",
+            "8 micros, captation à 6 m ; 2 micros d'extension possibles",
+            "2 haut-parleurs de 10 W, cache automatique",
+            "650 x 62 x 80 mm, 5,5 kg"
+          ]
+        }
       ]
     },
     "yealink-meetingbar-a10": {
@@ -1171,6 +1225,19 @@
         "Micros MEMS et haut-parleurs intégrés",
         "Wi-Fi et Bluetooth",
         "Option CTP18 et WPP30"
+      ],
+      "extra": [
+        {
+          "source": "yealink-fiche",
+          "url": "https://support.yealink.com/docs/a25/yealink-meetingbar-specification-comparison-list/c8406ad04d7a42dfaba7228f1f029fe4",
+          "verifie": "2026-12-17",
+          "facts": [
+            "Caméra 4K, 120° en diagonale, zoom numérique 4x",
+            "8 micros, captation à 4,5 m",
+            "1 sortie HDMI, USB-A, USB-C pour le partage, 1 port VCH",
+            "380 x 57 x 57 mm"
+          ]
+        }
       ]
     },
     "yealink-mvc-s90": {
@@ -1178,8 +1245,20 @@
         "Système Microsoft Teams Rooms",
         "Caméra 4K UVC86",
         "Console tactile 11,6\"",
-        "Mini-PC Core i5 11e gén., 8 Go",
+        "Mini-PC Core i5 11e gén., 8 Go dans la version du catalogue 2025",
         "Capteur de salle (occupation, température)"
+      ],
+      "extra": [
+        {
+          "source": "yealink-fiche",
+          "url": "https://support.yealink.com/docs/mvc-s90-c5u/yealink-mvc-s90-c5u-datasheet/c2173e5fafb84d25846872f45c4fb654",
+          "verifie": "2026-12-17",
+          "facts": [
+            "Version C5U : MCore 4, MTouch Plus, RoomSensor, 2 caméras UVC86, AVHub et VCH51 Pro",
+            "Intel Core Ultra 5 125H, 16 Go, 256 Go",
+            "Très grandes salles ; partage par câble en USB-C ou HDMI"
+          ]
+        }
       ]
     },
     "yealink-meetingboard-pro-65": {
@@ -1196,6 +1275,19 @@
             "Gamme en 65\", 75\" et 86\"",
             "Modes Teams, Zoom et général (BYOD, H.323, SIP)",
             "4 stylets fournis, garantie annoncée 2 ans"
+          ]
+        },
+        {
+          "source": "yealink-fiche",
+          "url": "https://support.yealink.com/docs/meetingboard-pro/yealink-meetingboard-pro-datasheet/edf13ea685e94e379eeae850ff210a70",
+          "verifie": "2026-12-17",
+          "facts": [
+            "Gamme 65\", 75\" et 86\", écran tactile 4K, 400 cd/m²",
+            "Triple caméra 50 MP, 98° en horizontal ; caméra PTZ 12x en option",
+            "16 micros, captation à 12 m ; haut-parleurs 30 W",
+            "1 entrée et 1 sortie HDMI, 3 USB-A, USB-B tactile, 2 ports réseau, 2 ports VCH, emplacement OPS",
+            "4 stylets fournis, fixation murale vendue séparément",
+            "65\" : 40 kg, 243 W au maximum"
           ]
         }
       ]
@@ -2604,62 +2696,130 @@
     },
     "yealink-rch40-e2": {
       "facts": [
-        "4 ports Gigabit PoE (802.3af)",
-        "Budget PoE total annoncé : 90 W",
-        "Compatible Yealink CM20, CS10 et systèmes Microsoft Teams Rooms",
-        "Voyants d'alimentation et de budget PoE",
-        "Format compact pour plafond ou mur"
+        "4 ports Gigabit PoE+ et 1 port Gigabit vers le réseau",
+        "Jusqu'à 30 W par port, 90 W au total",
+        "EEE désactivé et QoS : nécessaire pour CM20, CS10 et Dante (le RCH40 simple ne convient pas)",
+        "Suffit pour 3 enceintes CS10, ou 2 CM20 et 2 CS10",
+        "Yealink conseille le RCH80 ou le RCH240 pour CM50, CM20, CS10 et AP08"
+      ],
+      "extra": [
+        {
+          "source": "cata-uc-2026",
+          "page": 20,
+          "status": "draft",
+          "facts": [
+            "Voyants d'alimentation et de budget PoE",
+            "Format compact pour plafond ou mur"
+          ]
+        }
       ]
     },
     "yealink-cm20": {
       "facts": [
-        "16 microphones omnidirectionnels, 8 zones de captation indépendantes",
-        "Rayon de captation annoncé : 3 à 4,5 m",
-        "Indice STIPA annoncé jusqu'à 0,78",
-        "Format discret (80 mm annoncés), couvercle magnétique amovible",
-        "Réduction du bruit et de la réverbération par IA"
+        "16 micros omnidirectionnels, traitement audio intégré",
+        "Branchement direct sur les systèmes MVC, sans processeur audio",
+        "1 port réseau, PoE 802.3af, 9 W au maximum",
+        "Diamètre 223 mm, hauteur 83 mm, 615 g",
+        "Demande un switch avec EEE désactivé : RCH40 E2, RCH80 ou RCH240"
+      ],
+      "extra": [
+        {
+          "source": "cata-uc-2026",
+          "page": 36,
+          "status": "draft",
+          "facts": [
+            "16 microphones omnidirectionnels, 8 zones de captation indépendantes",
+            "Rayon de captation annoncé : 3 à 4,5 m"
+          ]
+        }
       ]
     },
     "yealink-cm50": {
       "facts": [
-        "127 micros, rayon de captation annoncé : 5 m",
-        "Zones de prise personnalisables, clôture acoustique",
-        "Compatible Dante",
-        "Suivi des intervenants, Auto EQ",
-        "Compatible systèmes multi-caméras Yealink (MVC S90)"
+        "127 micros, rayon de captation de 5 m",
+        "Jusqu'à 8 zones de captation, clôture acoustique",
+        "Dante et AES67 : 10 sorties, compatible Q-SYS Core",
+        "1 port réseau PoE+, 1 sortie analogique",
+        "PoE+ : 19,3 W au maximum",
+        "592 x 592 x 56 mm, 5,2 kg : en dalle, suspendu ou en saillie",
+        "Localisation de la voix pour le suivi caméra"
       ]
     },
     "yealink-ap08": {
       "facts": [
-        "16 x 16 canaux Dante, dont 8 avec AEC dynamique",
-        "4 x 4 canaux analogiques, 2 ports USB 3.0 Type-B",
-        "Alimentation PoE+ pour jusqu'à 3 périphériques audio",
-        "Réduction du bruit et de la réverbération",
-        "Configuration automatique avec Yealink Room Designer"
+        "16 entrées et 16 sorties Dante, 8 canaux avec AEC",
+        "Analogique : 2 entrées et 2 sorties sur bornier, 2 entrées et 2 sorties RCA",
+        "2 USB-B vers les PC, 8 entrées et 8 sorties GPIO, RS-232",
+        "3 ports réseau Dante PoE+, 90 W au total, et 1 port de gestion",
+        "Alimentation secteur, 360 x 189 x 44 mm"
+      ],
+      "extra": [
+        {
+          "source": "cata-uc-2026",
+          "page": 35,
+          "status": "draft",
+          "facts": [
+            "Configuration automatique avec Yealink Room Designer"
+          ]
+        }
       ]
     },
     "yealink-mvc-s40": {
       "facts": [
-        "Caméra SmartVision 40, mini-PC MCore 4, écran tactile MTouch Plus",
-        "Audio intégré annoncé jusqu'à 6 m (micros MEMS, haut-parleurs stéréo)",
-        "MCore 4 : processeur Intel Core Ultra 5 avec NPU",
-        "Fonctions IntelliFocus, Video Fence, arrière-plan virtuel",
-        "Gestion centralisée YMCS / YDMP, partage sans fil via PA20"
+        "MCore 4, MTouch Plus, RoomSensor et SmartVision 40",
+        "Intel Core Ultra 5 125H avec NPU",
+        "Captation à 6 m, 2 haut-parleurs de 10 W",
+        "IntelliFocus, Video Fence, Multi-Stream IntelliFrame",
+        "Partage par câble en USB-C ou HDMI, sans fil avec le WPP30"
+      ],
+      "extra": [
+        {
+          "source": "cata-uc-2026",
+          "page": 19,
+          "status": "draft",
+          "facts": [
+            "Fonctions IntelliFocus, Video Fence, arrière-plan virtuel",
+            "Gestion centralisée YMCS / YDMP, partage sans fil via PA20"
+          ]
+        }
       ]
     },
     "yealink-mvc-s50": {
       "facts": [
-        "Barre MeetingBar A50 (mode USB), mini-PC MCore 4, écran tactile MTouch Plus",
-        "Système triple caméra 50 MP avec cadrage par IA"
+        "MCore 4, MTouch Plus, RoomSensor et barre MeetingBar A50",
+        "Intel Core Ultra 5 125H, 16 Go, 256 Go",
+        "Salles moyennes à grandes"
+      ],
+      "extra": [
+        {
+          "source": "cata-uc-2026",
+          "page": 19,
+          "status": "draft",
+          "facts": [
+            "Système triple caméra 50 MP avec cadrage par IA"
+          ]
+        }
       ]
     },
     "yealink-mvc-s80": {
       "facts": [
-        "Caméra SmartVision 80 : quad-lens 4K, zoom optique 20x",
-        "Fonctions IntelliFocus, suivi du présentateur, Multi-Stream IntelliFrame",
-        "Mini-PC MCore 4 : Intel Core Ultra 5, NPU 34 TOPS",
-        "Console tactile MTouch Plus 11,6\"",
-        "Compatible audio Yealink CM50, CS10-D, AP08"
+        "MCore 4, MTouch Plus, RoomSensor et SmartVision 80",
+        "Intel Core Ultra 5 125H avec NPU, 16 Go, 256 Go",
+        "4 objectifs dont une PTZ à zoom optique 20x",
+        "IntelliFocus, suivi du présentateur, Multi-Stream IntelliFrame",
+        "Micros compatibles : VCM35, VCM36, CM20, MSpeaker Pro",
+        "Partage par câble en USB-C ou HDMI, sans fil avec le WPP30"
+      ],
+      "extra": [
+        {
+          "source": "cata-uc-2026",
+          "page": 19,
+          "status": "draft",
+          "facts": [
+            "Mini-PC MCore 4 : Intel Core Ultra 5, NPU 34 TOPS",
+            "Compatible audio Yealink CM50, CS10-D, AP08"
+          ]
+        }
       ]
     },
     "barco-clickshare-hub-pro": {
@@ -2701,38 +2861,78 @@
     },
     "yealink-en300": {
       "facts": [
-        "4K 60 Hz 4:4:4, latence annoncée d'environ 16 ms",
-        "Dante AV-A (licence requise)",
-        "USB-C : BYOM, partage 4K, charge PC 60 W",
-        "Entrées HDMI et USB-C, commutation automatique",
-        "Réseau Gigabit, PoE+"
+        "Encodeur 4K 60 Hz 4:4:4 sur réseau Gigabit, HDCP 2.3",
+        "2 entrées HDMI, 1 USB-C, 1 sortie HDMI en recopie, 2 USB-B, 1 USB-A, sortie audio",
+        "Audio AES67, RS-232, infrarouge",
+        "USB-C : partage 4K et charge du portable à 60 W",
+        "PoE+ 802.3at : 11,5 W au maximum, 65,5 W avec la charge du portable (adaptateur 19 V)"
+      ],
+      "extra": [
+        {
+          "source": "cata-uc-2026",
+          "page": 49,
+          "status": "draft",
+          "facts": [
+            "4K 60 Hz 4:4:4, latence annoncée d'environ 16 ms",
+            "Dante AV-A (licence requise)"
+          ]
+        }
       ]
     },
     "yealink-de300": {
       "facts": [
-        "4K 60 Hz 4:4:4, latence annoncée d'environ 16 ms",
+        "Décodeur 4K 60 Hz 4:4:4 sur réseau Gigabit, HDCP 2.3",
+        "1 sortie HDMI, 1 entrée HDMI, 2 USB-A, 1 USB-B pour la capture vidéo, sortie audio",
         "Matrice vidéo 2 x 2 intégrée",
-        "HDCP 2.3",
-        "Interfaces HDMI, USB, RS-232, IR",
-        "Réseau Gigabit, PoE+"
+        "RS-232, infrarouge, CEC",
+        "PoE+ 802.3at : 8,5 W au maximum"
+      ],
+      "extra": [
+        {
+          "source": "cata-uc-2026",
+          "page": 49,
+          "status": "draft",
+          "facts": [
+            "4K 60 Hz 4:4:4, latence annoncée d'environ 16 ms"
+          ]
+        }
       ]
     },
     "yealink-roompanel-e2": {
       "facts": [
-        "Écran tactile 8\" (1280 x 800), Android 13",
-        "Barres LED RGB d'occupation visibles à distance",
-        "Wi-Fi, Bluetooth, NFC/RFID",
-        "Alimentation PoE ou DC ; fixation murale, sur verre ou boîte électrique",
-        "Gestion centralisée Yealink MCS ; compatible Microsoft Teams et Zoom Rooms"
+        "Écran tactile 8\", Wi-Fi, Bluetooth 5.0, NFC/RFID",
+        "PoE 802.3af ou adaptateur 12 V",
+        "Pose au mur, sur verre, sur bois ou sur boîte électrique, en portrait ou paysage"
+      ],
+      "extra": [
+        {
+          "source": "cata-uc-2026",
+          "page": 53,
+          "status": "draft",
+          "facts": [
+            "Écran tactile 8\" (1280 x 800), Android 13",
+            "Barres LED RGB d'occupation visibles à distance",
+            "Gestion centralisée Yealink MCS ; compatible Microsoft Teams et Zoom Rooms"
+          ]
+        }
       ]
     },
     "yealink-roompanel-plus-e2": {
       "facts": [
-        "Écran tactile 10,1\", Android 13",
-        "Barres LED RGB d'occupation visibles à distance",
-        "Fonctions étendues : capteurs, intégrations tierces",
-        "Alimentation PoE ou DC ; fixation murale, sur verre ou boîte électrique",
-        "Gestion centralisée Yealink MCS ; compatible Microsoft Teams et Zoom Rooms"
+        "Écran tactile 10,1\" (1280 x 800), Android 13",
+        "Éclairage LED RGB visible à distance, NFC/RFID, micros et haut-parleurs",
+        "PoE 802.3af ou adaptateur 12 V",
+        "Peut servir de passerelle pour les capteurs de la salle"
+      ],
+      "extra": [
+        {
+          "source": "cata-uc-2026",
+          "page": 53,
+          "status": "draft",
+          "facts": [
+            "Gestion centralisée Yealink MCS ; compatible Microsoft Teams et Zoom Rooms"
+          ]
+        }
       ]
     },
     "samsung-the-wall-mmf": {
@@ -2842,63 +3042,120 @@
     },
     "yealink-meetingbar-a25": {
       "facts": [
-        "Triple objectif 4K, champ de vision 151°",
-        "IntelliFocus, clôture vidéo, réduction du bruit, full duplex",
-        "Un câble Cat5e pour alimentation et réseau ; console CTP25 incluse",
-        "Microsoft Teams Rooms (Android), Zoom",
-        "Garantie annoncée 2 ans"
+        "Triple caméra 4K, 151° en horizontal, zoom numérique 6x",
+        "8 micros, captation à 5 m",
+        "1 sortie HDMI, USB-A, USB-C pour le partage, 1 port VCH",
+        "Android 13 ; 570 x 80 x 65 mm, 22 W au maximum",
+        "Console CTP25 : absente du carton de la barre seule, à commander ou à prendre en kit"
+      ],
+      "extra": [
+        {
+          "source": "focus-ete-2026",
+          "page": 42,
+          "status": "draft",
+          "facts": [
+            "IntelliFocus, clôture vidéo, réduction du bruit, full duplex",
+            "Un câble Cat5e pour alimentation et réseau ; console CTP25 incluse",
+            "Microsoft Teams Rooms (Android), Zoom",
+            "Garantie annoncée 2 ans"
+          ]
+        }
       ]
     },
     "yealink-meetingbar-a50": {
       "facts": [
-        "Caméra 4K, IntelliFocus, clôture vidéo, full duplex",
-        "Console tactile CTP25 incluse",
-        "Microsoft Teams Rooms Android et Windows (MVC S50 en MTR-W)",
-        "Garantie annoncée 2 ans"
+        "Triple caméra 50 MP, 110° en diagonale, zoom numérique 8x",
+        "16 micros, captation à 10 m",
+        "2 sorties HDMI, USB-A, USB-B vers un mini-PC, 2 ports VCH, entrée et sortie ligne",
+        "Android 13 ; 910 x 102 x 88 mm, 27 W au maximum",
+        "Console CTP25 : absente du carton de la barre seule, à commander ou à prendre en kit"
+      ],
+      "extra": [
+        {
+          "source": "focus-ete-2026",
+          "page": 42,
+          "status": "draft",
+          "facts": [
+            "Caméra 4K, IntelliFocus, clôture vidéo, full duplex",
+            "Console tactile CTP25 incluse",
+            "Microsoft Teams Rooms Android et Windows (MVC S50 en MTR-W)",
+            "Garantie annoncée 2 ans"
+          ]
+        }
       ]
     },
     "yealink-meetingboard-c-65-75": {
       "facts": [
-        "Écran 65\" ou 75\", certifié Google EDLA",
-        "Caméra grand angle 50 MP, cadrage automatique",
-        "HDMI IN, boîtier sans fil, Miracast, AirPlay",
-        "Tableau blanc interactif, 2 stylets",
-        "Garantie annoncée 2 ans"
+        "Écran tactile 4K de 65\" ou 75\", 350 cd/m², certifié Google EDLA",
+        "Android 15 ; caméra 50 MP, 98° en horizontal",
+        "8 micros, captation à 8 m ; haut-parleurs 20 W",
+        "1 entrée et 1 sortie HDMI, 3 USB-A, USB-B tactile, 1 port réseau, 1 port VCH, emplacement OPS",
+        "2 stylets fournis ; HDMI, VCH51, AirPlay, Miracast"
+      ],
+      "extra": [
+        {
+          "source": "focus-ete-2026",
+          "page": 42,
+          "status": "draft",
+          "facts": [
+            "Garantie annoncée 2 ans"
+          ]
+        }
       ]
     },
     "yealink-smartvision-80": {
       "facts": [
-        "4 objectifs 4K dont une PTZ à zoom optique 20x",
+        "4 objectifs : PTZ à zoom optique 20x, panoramique 110° en diagonale, 2 téléobjectifs",
         "IntelliFocus, suivi du présentateur, Multi-Stream IntelliFrame",
-        "Volet de confidentialité automatique, micros intégrés",
-        "Certifiée Microsoft Teams"
+        "2 ports VCH, 1 USB-B, 1 USB-A, 1 port réseau, 1 sortie HDMI, entrée et sortie ligne"
       ],
       "extra": [
         {
-          "source": "yealink-fiche",
-          "url": "https://www.ipphone-warehouse.com/content/product-datasheets/MVC_S80-C5U-000.pdf",
-          "verifie": "2026-12-17",
+          "source": "focus-ete-2026",
+          "page": 42,
+          "status": "draft",
           "facts": [
-            "2 ports VCH, 1 USB-B, 1 USB-A, 1 port réseau, 1 sortie HDMI",
-            "Zoom optique 20x ; vue panoramique de 110°",
-            "Entrée et sortie ligne"
+            "Volet de confidentialité automatique, micros intégrés",
+            "Certifiée Microsoft Teams"
           ]
         }
       ]
     },
     "yealink-mvc-s98": {
       "facts": [
-        "Plusieurs caméras SmartVision 80, mini-PC MCore 4, écran MTouch Plus",
-        "IntelliFocus, suivi du présentateur, Multi-Stream IntelliFrame",
-        "Gestion centralisée YMCS / YDMP"
+        "MCore 4, MTouch Plus, RoomSensor, 3 SmartVision 80, AVHub, RCH40 E2 et VCH51 Pro",
+        "Très grandes salles",
+        "Intel Core Ultra 5 125H"
+      ],
+      "extra": [
+        {
+          "source": "focus-ete-2026",
+          "page": 43,
+          "status": "draft",
+          "facts": [
+            "Gestion centralisée YMCS / YDMP"
+          ]
+        }
       ]
     },
     "yealink-meetingdisplay": {
       "facts": [
-        "Tailles 55\", 65\", 75\" et 86\"",
-        "Compatible barres MTR, caméras UVC et unités MCore",
-        "Installation sans perçage",
-        "Gestion YMCS / YDMP ; veille et allumage synchronisés avec les périphériques MTR"
+        "Écran 4K de 55\", 65\", 75\" ou 86\", 500 cd/m²",
+        "Fonctionnement 24 h/24 en 55\", 18 h par jour au-delà",
+        "3 entrées HDMI 2.1, 2 USB-A, 1 USB-B, 2 ports réseau, RS-232",
+        "Compatible MeetingBar A25, A40 et A50, SmartVision 40 et 80, UVC86, MCore 4",
+        "Fixation murale ou pied ; AirPlay et Miracast"
+      ],
+      "extra": [
+        {
+          "source": "focus-ete-2026",
+          "page": 43,
+          "status": "draft",
+          "facts": [
+            "Installation sans perçage",
+            "Gestion YMCS / YDMP ; veille et allumage synchronisés avec les périphériques MTR"
+          ]
+        }
       ]
     },
     "huddly-c1": {
@@ -3254,9 +3511,9 @@
     },
     "yealink-cs10-d": {
       "facts": [
-        "Haut-parleur de plafond 2 voies, Dante",
-        "DAC et alimentation PoE intégrés",
-        "Traitement numérique à faible latence"
+        "Haut-parleur de plafond 2 voies coaxial, Dante",
+        "Faible hauteur : 120 mm",
+        "PoE+ 802.3at : 24 W au maximum, 20 W en usage courant"
       ]
     },
     "aver-hub30": {
@@ -3483,24 +3740,26 @@
     },
     "yealink-avhub": {
       "facts": [
-        "Ports : 2 USB-A, 1 USB-B, 1 Codec, 7 VCH (RJ45)",
-        "Audio : RCA entrée/sortie, ligne 6,35 mm entrée et sortie",
-        "Multi-caméras, IntelliFocus multi-caméras, salle divisible, BYOD",
-        "Caméras, micros et enceintes raccordés en câble réseau avec alimentation PoE"
+        "2 USB-A, 1 USB-B, 1 Codec, 7 ports VCH (RJ45)",
+        "Audio : RCA entrée et sortie, jack 6,35 mm entrée et sortie",
+        "Multi-caméras, salle divisible, BYOD",
+        "Alimente caméras, micros et enceintes en PoE : 75 W au total"
       ]
     },
     "yealink-uvc86": {
       "facts": [
-        "Double optique : PTZ 8 MP (90° en diagonale) et panoramique 8 MP (120° en diagonale)",
-        "Zoom HD 20,4x (12x optique)",
-        "Cadrage automatique, suivi de l'orateur, suivi du présentateur par zone et gestes",
-        "9 préréglages ; sorties USB, HDMI et VCH"
+        "PTZ 8 MP : 90° en diagonale, zoom optique 12x",
+        "Panoramique 8 MP : 120° en diagonale",
+        "Cadrage automatique, suivi de l'orateur et du présentateur, 9 préréglages",
+        "USB, sortie HDMI, port VCH, entrée ligne",
+        "PoE+ ou adaptateur : 28 W au maximum"
       ]
     },
     "yealink-yps20": {
       "facts": [
         "Capteur infrarouge de position de cloison, montage en saillie",
-        "Raccordé au GPIO du processeur AP08 ; préréglages salle divisée / regroupée dans Room Designer",
+        "Distance de détection jusqu'à 1,5 m",
+        "Raccordé au GPIO du processeur AP08 ; salles divisées ou réunies dans Room Designer",
         "Câble de 10 m fourni"
       ]
     },
@@ -3508,13 +3767,24 @@
       "facts": [
         "Partage d'écran Full HD 1080p à 30 i/s, avec le son",
         "Entrées HDMI et USB-C, sortie USB Type-B"
+      ],
+      "extra": [
+        {
+          "source": "yealink-fiche",
+          "url": "https://support.yealink.com/document-detail/cd5cc9616da040a5a332d333649d3d52",
+          "verifie": "2026-12-17",
+          "facts": [
+            "Câbles USB-C, HDMI et USB-A fournis",
+            "116 x 61 x 17 mm, se cache sous la table"
+          ]
+        }
       ]
     },
     "yealink-vch51-pro": {
       "facts": [
-        "1 port RJ45 Gigabit alimenté en PoE (802.3af)",
-        "1 port USB-C (entrée vidéo DisplayPort), 1 port d'alimentation PD pour charger le PC",
-        "Partage jusqu'en 4K à 60 i/s, BYOD",
+        "1 port réseau Gigabit, PoE 802.3af",
+        "1 USB-C : image jusqu'en 4K à 60 i/s, visio depuis le portable (BYOD)",
+        "Charge du portable jusqu'à 65 W avec l'adaptateur PD",
         "Compatible MVC S40, S80, S90 et S98 (Teams Rooms sur Windows)"
       ]
     },
@@ -3526,7 +3796,7 @@
       "extra": [
         {
           "source": "yealink-fiche",
-          "url": "https://www.ipphone-warehouse.com/content/product-datasheets/MVC_S80-C5U-000.pdf",
+          "url": "https://support.yealink.com/docs/mvc-s80-c5u/yealink-mvc-s80-c5u-datasheet/6258bb4db0254f0eb17d025d3997366d",
           "verifie": "2026-12-17",
           "facts": [
             "3 sorties HDMI et 1 entrée HDMI",
@@ -3544,9 +3814,10 @@
       "extra": [
         {
           "source": "yealink-fiche",
-          "url": "https://www.ipphone-warehouse.com/content/product-datasheets/MVC_S80-C5U-000.pdf",
+          "url": "https://support.yealink.com/docs/mvc-s80-c5u/yealink-mvc-s80-c5u-datasheet/6258bb4db0254f0eb17d025d3997366d",
           "verifie": "2026-12-17",
           "facts": [
+            "Écran 11,6\" en 1920 x 1080, posé, fixé à la table ou au mur",
             "Partage par câble en HDMI ou USB-C",
             "Données et alimentation par un seul câble Cat5e vers le MCore 4"
           ]
@@ -3555,46 +3826,46 @@
     },
     "yealink-ct200": {
       "facts": [
-        "Pilote les encodeurs EN300 et décodeurs DE300 : choisit quelle source va vers quel écran",
-        "Aucun flux audio ou vidéo ne le traverse",
-        "Gère aussi DSP et capteurs de la salle (fusion des salles divisibles)",
-        "1 port PoE, 1 port RJ45 et 1 port de gestion ; PoE 802.3af, environ 3,5 W",
-        "Brancher le port LAN1 sur le réseau AV"
+        "Pilote les appareils de la salle : AV sur IP, caméras, audio",
+        "1 port PoE, 1 port RJ45, 1 port de gestion",
+        "2 réseaux séparés : gestion et commande des appareils",
+        "En rack ou à plat ; 10 W à prévoir en PoE"
       ]
     },
     "yealink-rch240": {
       "facts": [
-        "24 ports Gigabit PoE+ et 4 ports SFP Gigabit",
+        "24 ports Gigabit PoE+ et 4 ports fibre Gigabit",
         "Budget PoE 370 W",
-        "IGMP Snooping activé et EEE désactivé d'origine",
-        "Prévu pour les protocoles Yealink AV, Dante et AES67 (MTR, caméras, audio, EN300 / DE300)",
-        "Switchs chaînés : un seul en IGMP Querier"
+        "2 ventilateurs, 440 x 208 x 44 mm",
+        "Compatible Dante, AES67 et AV sur IP Yealink"
       ]
     },
     "yealink-rch80": {
       "facts": [
-        "8 ports Gigabit PoE+ et 2 ports SFP Gigabit",
-        "Budget PoE 130 W (jusqu'à 30 W par port)",
-        "Sans ventilateur, en baie ou à poser",
-        "IGMP Snooping activé et EEE désactivé d'origine : sans configuration pour les produits Yealink",
-        "Compatible Dante et AES67"
+        "8 ports Gigabit PoE+ et 2 ports fibre Gigabit",
+        "Budget PoE 130 W",
+        "Sans ventilateur, 280 x 180 x 44 mm",
+        "Compatible Dante, AES67 et AV sur IP Yealink"
       ]
     },
     "yealink-roomsensor": {
       "facts": [
-        "Détection de présence (réveil du système), température, humidité et lumière",
-        "Angle de détection 120°",
-        "Sur pile, autonomie annoncée de 4 ans : aucun câble",
-        "Appairé depuis la tablette MTouch Plus (Yealink RoomConnect)",
-        "Fourni dans le kit MVC S90"
+        "Détection de présence : réveille le système",
+        "Température et humidité affichées sur la tablette MTouch Plus",
+        "Angle de détection 120°, réglable de 20°",
+        "Bluetooth : aucun câble",
+        "Fourni dans les kits MVC S40, S50, S80, S90 et S98"
       ]
     },
     "yealink-meetingboard-pro-86": {
       "facts": [
         "Écran tactile 4K de 86\"",
-        "Gamme MeetingBoard Pro en 65\", 75\" et 86\" ; 86\" annoncé pour les grandes salles (12 à 20 personnes)",
-        "BYOD filaire par HDMI + USB-B ou par le VCH51",
-        "Modes Teams, Zoom et général"
+        "65,6 kg, 357 W au maximum",
+        "Triple caméra 50 MP, 98° en horizontal ; caméra PTZ 12x en option",
+        "16 micros, captation à 12 m ; haut-parleurs 30 W",
+        "1 entrée et 1 sortie HDMI, 3 USB-A, USB-B tactile, 2 ports réseau, 2 ports VCH, emplacement OPS",
+        "4 stylets fournis, fixation murale vendue séparément",
+        "Partage par câble : HDMI, VCH51 ou VCH51 Pro"
       ]
     },
     "biamp-parle-tcm-x": {

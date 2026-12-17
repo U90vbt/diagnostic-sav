@@ -168,8 +168,8 @@
       "visionary-duet5": "",
       "visionary-duete5-wp-c": "",
       "visionary-xb5": "",
-      "yealink-roompanel-e2": "PoE à préciser",
-      "yealink-roompanel-plus-e2": "PoE à préciser",
+      "yealink-roompanel-e2": "PoE",
+      "yealink-roompanel-plus-e2": "PoE",
       "panasonic-aw-rp60": "PoE",
       "panasonic-aw-ue4": "",
       "aver-ptz310uv2": "PoE+",
@@ -386,9 +386,9 @@
         "option": true
       },
       "yealink-rch40-e2": {
-        "rj45": 4,
+        "rj45": 5,
         "poe": 4,
-        "w": 15.4,
+        "w": 30,
         "budget": 90
       },
       "yealink-rch80": {

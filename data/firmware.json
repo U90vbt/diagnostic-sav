@@ -148,6 +148,66 @@
         "url": "https://www.shure.com/en-US/support/downloads/software-firmware-archive/slxd-digital-wireless-system-transmitters"
       },
       "note": "émetteurs SLXD1, SLXD2 et SLXD3"
+    },
+    "yealink-mcore-4": {
+      "version": "344.435.0.30",
+      "date": "2026-04-08",
+      "verifie": "2026-12-17",
+      "source": {
+        "name": "Yealink, notes de version d'avril 2026 (RoomConnect 2.35.219.0)",
+        "url": "https://support.yealink.com/docs/smartvision-40/smartvision-40-286-414-0-15-firmware-release-note/d456a7d1f08a4b4aafc3357a3023e08c"
+      },
+      "note": "livraison d'avril 2026 : une version plus récente peut exister, vérifier sur la page de l'appareil"
+    },
+    "yealink-mtouch-plus": {
+      "version": "282.435.0.40",
+      "date": "2026-04-08",
+      "verifie": "2026-12-17",
+      "source": {
+        "name": "Yealink, notes de version d'avril 2026 (RoomConnect 2.35.219.0)",
+        "url": "https://support.yealink.com/docs/smartvision-40/smartvision-40-286-414-0-15-firmware-release-note/d456a7d1f08a4b4aafc3357a3023e08c"
+      },
+      "note": "livraison d'avril 2026 : une version plus récente peut exister, vérifier sur la page de l'appareil"
+    },
+    "yealink-avhub": {
+      "version": "153.435.0.76",
+      "date": "2026-04-08",
+      "verifie": "2026-12-17",
+      "source": {
+        "name": "Yealink, notes de version d'avril 2026 (RoomConnect 2.35.219.0)",
+        "url": "https://support.yealink.com/docs/smartvision-40/smartvision-40-286-414-0-15-firmware-release-note/d456a7d1f08a4b4aafc3357a3023e08c"
+      },
+      "note": "livraison d'avril 2026 : une version plus récente peut exister, vérifier sur la page de l'appareil"
+    },
+    "yealink-uvc86": {
+      "version": "151.435.0.66",
+      "date": "2026-04-08",
+      "verifie": "2026-12-17",
+      "source": {
+        "name": "Yealink, notes de version d'avril 2026 (RoomConnect 2.35.219.0)",
+        "url": "https://support.yealink.com/docs/smartvision-40/smartvision-40-286-414-0-15-firmware-release-note/d456a7d1f08a4b4aafc3357a3023e08c"
+      },
+      "note": "livraison d'avril 2026 : une version plus récente peut exister, vérifier sur la page de l'appareil"
+    },
+    "yealink-smartvision-40": {
+      "version": "286.414.0.15",
+      "date": "2026-04-08",
+      "verifie": "2026-12-17",
+      "source": {
+        "name": "Yealink, notes de version d'avril 2026 (RoomConnect 2.35.219.0)",
+        "url": "https://support.yealink.com/docs/smartvision-40/smartvision-40-286-414-0-15-firmware-release-note/d456a7d1f08a4b4aafc3357a3023e08c"
+      },
+      "note": "livraison d'avril 2026 : une version plus récente peut exister, vérifier sur la page de l'appareil"
+    },
+    "yealink-smartvision-80": {
+      "version": "321.435.0.86",
+      "date": "2026-04-08",
+      "verifie": "2026-12-17",
+      "source": {
+        "name": "Yealink, notes de version d'avril 2026 (RoomConnect 2.35.219.0)",
+        "url": "https://support.yealink.com/docs/smartvision-40/smartvision-40-286-414-0-15-firmware-release-note/d456a7d1f08a4b4aafc3357a3023e08c"
+      },
+      "note": "livraison d'avril 2026 : une version plus récente peut exister, vérifier sur la page de l'appareil"
     }
   }
 }

@@ -2355,7 +2355,7 @@
             {
               "produit": "yealink-vch51-pro",
               "qte": 1,
-              "pourquoi": "Un câble USB-C : partage 4K et BYOD ; alimenté en PoE par l'AVHub.",
+              "pourquoi": "Un câble USB-C : partage 4K et BYOD ; alimenté en PoE par l'AVHub. Déjà fourni dans le kit MVC S90 version C5U : vérifier la version commandée.",
               "repere": "s{salle}_vch",
               "zone": "salle{salle}"
             }

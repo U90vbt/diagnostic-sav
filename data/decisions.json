@@ -5433,7 +5433,11 @@
       "family": "visio",
       "ref": "YEALIA4031",
       "source": "focus-ete-2025",
-      "page": 52
+      "page": 52,
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/a25/yealink-meetingbar-specification-comparison-list/c8406ad04d7a42dfaba7228f1f029fe4"
+      }
     },
     "yealink-smartvision-40": {
       "brand": "Yealink",
@@ -5442,7 +5446,11 @@
       "family": "camera-usb",
       "ref": "YEALISMARTVISION40",
       "source": "focus-ete-2025",
-      "page": 52
+      "page": 52,
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/document-detail/42300bb287a249868a0f943d57072458"
+      }
     },
     "yealink-meetingbar-a10": {
       "brand": "Yealink",
@@ -5451,7 +5459,11 @@
       "family": "visio",
       "ref": "YEALIA10010",
       "source": "focus-ete-2025",
-      "page": 52
+      "page": 52,
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/a25/yealink-meetingbar-specification-comparison-list/c8406ad04d7a42dfaba7228f1f029fe4"
+      }
     },
     "yealink-mvc-s90": {
       "brand": "Yealink",
@@ -5460,7 +5472,11 @@
       "family": "visio",
       "ref": "YEALIMVCS90C5U004",
       "source": "focus-ete-2025",
-      "page": 53
+      "page": 53,
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/mvc-s90-c5u/yealink-mvc-s90-c5u-datasheet/c2173e5fafb84d25846872f45c4fb654"
+      }
     },
     "yealink-meetingboard-pro-65": {
       "brand": "Yealink",
@@ -5469,7 +5485,11 @@
       "family": "visio",
       "ref": "YEALIMBFSP650T",
       "source": "focus-ete-2025",
-      "page": 53
+      "page": 53,
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/meetingboard-pro/yealink-meetingboard-pro-datasheet/edf13ea685e94e379eeae850ff210a70"
+      }
     },
     "dten-d7x-55-75": {
       "brand": "DTEN",
@@ -6311,63 +6331,84 @@
       "model": "RCH40 E2",
       "type": "Switch PoE pour salle de réunion",
       "family": "switch-reseau",
-      "source": "cata-uc-2026",
-      "page": 20,
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/document-detail/243bcb17a4fa41fa9de13d3b29895937",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/document-detail/243bcb17a4fa41fa9de13d3b29895937"
+      }
     },
     "yealink-cm20": {
       "brand": "Yealink",
       "model": "CM20",
       "type": "Micro plafond à formation de faisceau",
       "family": "micro-conference",
-      "source": "cata-uc-2026",
-      "page": 36,
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/document-detail/fbc6ce910e774b93b9924a8bb871381a",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/document-detail/fbc6ce910e774b93b9924a8bb871381a"
+      }
     },
     "yealink-cm50": {
       "brand": "Yealink",
       "model": "CM50",
       "type": "Micro plafond à formation de faisceau",
       "family": "micro-conference",
-      "source": "cata-uc-2026",
-      "page": 35,
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/cm50/yealink-cm50-datasheet/e0961b1c09a5447e9e0b3c1c85065ff9",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/cm50/yealink-cm50-datasheet/e0961b1c09a5447e9e0b3c1c85065ff9"
+      }
     },
     "yealink-ap08": {
       "brand": "Yealink",
       "model": "AP08",
       "type": "Processeur audio (DSP) de salle de réunion",
       "family": "dsp",
-      "source": "cata-uc-2026",
-      "page": 35,
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/document-detail/a3da39fff78b402589925ec214df5363",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/document-detail/a3da39fff78b402589925ec214df5363"
+      }
     },
     "yealink-mvc-s40": {
       "brand": "Yealink",
       "model": "MVC S40",
       "type": "Système Microsoft Teams Rooms, petites et moyennes salles",
       "family": "visio",
-      "source": "cata-uc-2026",
-      "page": 19,
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/mvc-s40-c5u/yealink-mvc-s40-c5u-datasheet/75c337922bb146be92d572f0f9f12a66",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/mvc-s40-c5u/yealink-mvc-s40-c5u-datasheet/75c337922bb146be92d572f0f9f12a66"
+      }
     },
     "yealink-mvc-s50": {
       "brand": "Yealink",
       "model": "MVC S50",
       "type": "Système Microsoft Teams Rooms, salles moyennes à grandes",
       "family": "visio",
-      "source": "cata-uc-2026",
-      "page": 19,
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/mvc-s50-c5u/yealink-mvc-s50-c5u-datasheet/583951e4dee945cdacd0ba56ad9d26a7",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/mvc-s50-c5u/yealink-mvc-s50-c5u-datasheet/583951e4dee945cdacd0ba56ad9d26a7"
+      }
     },
     "yealink-mvc-s80": {
       "brand": "Yealink",
       "model": "MVC S80",
       "type": "Système Microsoft Teams Rooms, grandes salles",
       "family": "visio",
-      "source": "cata-uc-2026",
-      "page": 19,
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/mvc-s80-c5u/yealink-mvc-s80-c5u-datasheet/6258bb4db0254f0eb17d025d3997366d",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/mvc-s80-c5u/yealink-mvc-s80-c5u-datasheet/6258bb4db0254f0eb17d025d3997366d"
+      }
     },
     "barco-clickshare-hub-pro": {
       "brand": "Barco",
@@ -6394,36 +6435,48 @@
       "model": "EN300",
       "type": "Encodeur AV sur IP 4K",
       "family": "av-ip",
-      "source": "cata-uc-2026",
-      "page": 49,
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/en300/yealink-en300-datasheet/12356f1b165542b4880bc142e86bd6ac",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/en300/yealink-en300-datasheet/12356f1b165542b4880bc142e86bd6ac"
+      }
     },
     "yealink-de300": {
       "brand": "Yealink",
       "model": "DE300",
       "type": "Décodeur AV sur IP 4K",
       "family": "av-ip",
-      "source": "cata-uc-2026",
-      "page": 49,
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/de300/yealink-de300-datasheet/f5b619a11bce4fe09bf54c1f224b4d6b",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/de300/yealink-de300-datasheet/f5b619a11bce4fe09bf54c1f224b4d6b"
+      }
     },
     "yealink-roompanel-e2": {
       "brand": "Yealink",
       "model": "RoomPanel E2",
       "type": "Panneau de réservation de salle 8\"",
       "family": "gestion-salle",
-      "source": "cata-uc-2026",
-      "page": 53,
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/roompanel-e2/yealink-roompanel-e2-datasheet/695d160c6a944f3aa62de466cdef4c1f",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/roompanel-e2/yealink-roompanel-e2-datasheet/695d160c6a944f3aa62de466cdef4c1f"
+      }
     },
     "yealink-roompanel-plus-e2": {
       "brand": "Yealink",
       "model": "RoomPanel Plus E2",
       "type": "Panneau de réservation de salle 10,1\"",
       "family": "gestion-salle",
-      "source": "cata-uc-2026",
-      "page": 53,
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/roompanel-plus-e2/yealink-roompanel-plus-e2-datasheet/51e856f79d05413bad45458c87899bd0",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/roompanel-plus-e2/yealink-roompanel-plus-e2-datasheet/51e856f79d05413bad45458c87899bd0"
+      }
     },
     "samsung-the-wall-mmf": {
       "brand": "Samsung",
@@ -6529,54 +6582,72 @@
       "model": "MeetingBar A25",
       "type": "Barre vidéo tout-en-un, petites salles",
       "family": "visio",
-      "source": "focus-ete-2026",
-      "page": 42,
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/a25/yealink-meetingbar-specification-comparison-list/c8406ad04d7a42dfaba7228f1f029fe4",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/a25/yealink-meetingbar-specification-comparison-list/c8406ad04d7a42dfaba7228f1f029fe4"
+      }
     },
     "yealink-meetingbar-a50": {
       "brand": "Yealink",
       "model": "MeetingBar A50",
       "type": "Barre de collaboration, salles moyennes à grandes",
       "family": "visio",
-      "source": "focus-ete-2026",
-      "page": 42,
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/a25/yealink-meetingbar-specification-comparison-list/c8406ad04d7a42dfaba7228f1f029fe4",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/a25/yealink-meetingbar-specification-comparison-list/c8406ad04d7a42dfaba7228f1f029fe4"
+      }
     },
     "yealink-meetingboard-c-65-75": {
       "brand": "Yealink",
       "model": "MeetingBoard 65C / 75C",
       "type": "Écran de conférence tout-en-un BYOD",
       "family": "visio",
-      "source": "focus-ete-2026",
-      "page": 42,
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/document-detail/a27f74599fdc4a6aaa6833316c136ca4",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/document-detail/a27f74599fdc4a6aaa6833316c136ca4"
+      }
     },
     "yealink-smartvision-80": {
       "brand": "Yealink",
       "model": "SmartVision 80",
       "type": "Caméra de visioconférence grandes salles",
       "family": "camera-usb",
-      "source": "focus-ete-2026",
-      "page": 42,
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/mvc-s80-c5u/yealink-mvc-s80-c5u-datasheet/6258bb4db0254f0eb17d025d3997366d",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/mvc-s80-c5u/yealink-mvc-s80-c5u-datasheet/6258bb4db0254f0eb17d025d3997366d"
+      }
     },
     "yealink-mvc-s98": {
       "brand": "Yealink",
       "model": "MVC S98",
       "type": "Système Microsoft Teams Rooms, salles ProAV",
       "family": "visio",
-      "source": "focus-ete-2026",
-      "page": 43,
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/mvc-s98-c5u/yealink-mvc-s98-c5u-datasheet/4933677415ad4397a1466803b8a9505d",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/mvc-s98-c5u/yealink-mvc-s98-c5u-datasheet/4933677415ad4397a1466803b8a9505d"
+      }
     },
     "yealink-meetingdisplay": {
       "brand": "Yealink",
       "model": "MeetingDisplay",
       "type": "Écran pour Microsoft Teams Rooms",
       "family": "ecran",
-      "source": "focus-ete-2026",
-      "page": 43,
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/meetingdisplay/yealink-meetingdisplay-datasheet/cf89d0439ebd44198171a84fb831e2b5",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/meetingdisplay/yealink-meetingdisplay-datasheet/cf89d0439ebd44198171a84fb831e2b5"
+      }
     },
     "huddly-c1": {
       "brand": "Huddly",
@@ -6916,9 +6987,12 @@
       "model": "CS10-D",
       "type": "Haut-parleur de plafond Dante",
       "family": "enceinte-ip",
-      "source": "focus-ete-2026",
-      "page": 76,
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/cs10-d/yealink-cs10-d-datasheet/08b889b2428a45108cb874d005c3814d",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/cs10-d/yealink-cs10-d-datasheet/08b889b2428a45108cb874d005c3814d"
+      }
     },
     "aver-hub30": {
       "brand": "AVer",
@@ -7126,27 +7200,36 @@
       "model": "AVHub",
       "type": "Processeur audio-vidéo de salle",
       "family": "visio",
-      "source": "yealink-web",
-      "url": "https://www.yealink.com/en/product-tech-specs/room-system-avhub",
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://www.yealink.com/en/product-campare/smartvision40_microsoft-teams-rooms-meetingbar-a50_room-system-avhub",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://www.yealink.com/en/product-campare/smartvision40_microsoft-teams-rooms-meetingbar-a50_room-system-avhub"
+      }
     },
     "yealink-uvc86": {
       "brand": "Yealink",
       "model": "UVC86",
       "type": "Caméra PTZ 4K double optique",
       "family": "camera-ptz",
-      "source": "yealink-web",
-      "url": "https://www.yealink.com/en/product-campare/compatible-camera-uvc86_microsoft-teams-rooms-mvcs90_zoom-rooms-zvc860-iii",
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/uvc86/yealink-uvc86-datasheet/f3ffe78a81d14cd582c8b03027027125",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/uvc86/yealink-uvc86-datasheet/f3ffe78a81d14cd582c8b03027027125"
+      }
     },
     "yealink-yps20": {
       "brand": "Yealink",
       "model": "YPS20",
       "type": "Capteur de cloison pour salle divisible",
       "family": "gestion-salle",
-      "source": "yealink-web",
-      "url": "https://www.yealink.com/en/product-detail/yps20",
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/yps20/yealink-yps20-datasheet/6a73f72c1ebb4ba099ef7adc54bbb5be",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/yps20/yealink-yps20-datasheet/6a73f72c1ebb4ba099ef7adc54bbb5be"
+      }
     },
     "yealink-mshare-e2": {
       "brand": "Yealink",
@@ -7155,16 +7238,22 @@
       "family": "presentation-sans-fil",
       "source": "yealink-web",
       "url": "https://www.yealink.com/en/product-campare/room-system-avhub_room-system-rch40_room-system-mshare-e2",
-      "status": "draft"
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/document-detail/cd5cc9616da040a5a332d333649d3d52"
+      }
     },
     "yealink-vch51-pro": {
       "brand": "Yealink",
       "model": "VCH51 Pro",
       "type": "Boîtier de partage et BYOD filaire",
       "family": "presentation-sans-fil",
-      "source": "yealink-web",
-      "url": "https://www.yealink.com/en/product-detail/vch51pro",
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/vch51-pro/vch51-pro-datasheet/b39de7a728f54fe6825bfa8e7f312fd5",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/vch51-pro/vch51-pro-datasheet/b39de7a728f54fe6825bfa8e7f312fd5"
+      }
     },
     "yealink-mcore-4": {
       "brand": "Yealink",
@@ -7172,7 +7261,11 @@
       "type": "Mini-PC Microsoft Teams Rooms",
       "family": "visio",
       "source": "cata-uc-2026",
-      "page": 19
+      "page": 19,
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/mvc-s80-c5u/yealink-mvc-s80-c5u-datasheet/6258bb4db0254f0eb17d025d3997366d"
+      }
     },
     "yealink-mtouch-plus": {
       "brand": "Yealink",
@@ -7180,52 +7273,71 @@
       "type": "Console tactile Teams Rooms",
       "family": "visio",
       "source": "cata-uc-2026",
-      "page": 19
+      "page": 19,
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/mvc-s80-c5u/yealink-mvc-s80-c5u-datasheet/6258bb4db0254f0eb17d025d3997366d"
+      }
     },
     "yealink-ct200": {
       "brand": "Yealink",
       "model": "CT200",
       "type": "Gestionnaire de salle AV sur IP (Device Navigator)",
       "family": "av-ip",
-      "source": "yealink-web",
-      "url": "https://www.yealink.com/en/product-detail/room-system-ct200",
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/ct200/yealink-ct200-datasheet/46b78af8010547f88623a4893f56f250",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/ct200/yealink-ct200-datasheet/46b78af8010547f88623a4893f56f250"
+      }
     },
     "yealink-rch240": {
       "brand": "Yealink",
       "model": "RCH240",
       "type": "Switch AV PoE+ 24 ports",
       "family": "switch-reseau",
-      "source": "yealink-web",
-      "url": "https://www.yealink.com/en/product-detail/room-system-rch-240",
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/document-detail/ac2906048c2c4cefa5dafd6475d621fc",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/document-detail/ac2906048c2c4cefa5dafd6475d621fc"
+      }
     },
     "yealink-rch80": {
       "brand": "Yealink",
       "model": "RCH80",
       "type": "Switch AV PoE+ 8 ports",
       "family": "switch-reseau",
-      "source": "yealink-web",
-      "url": "https://www.yealink.com/en/product-detail/room-system-rch-80",
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/document-detail/ac2906048c2c4cefa5dafd6475d621fc",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/document-detail/ac2906048c2c4cefa5dafd6475d621fc"
+      }
     },
     "yealink-roomsensor": {
       "brand": "Yealink",
       "model": "RoomSensor",
       "type": "Capteur de présence de salle",
       "family": "gestion-salle",
-      "source": "yealink-web",
-      "url": "https://www.yealink.com/en/product-campare/roomsensor_room-system-mvc-byod-extender_room-system-avhub",
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/mvc-s80-c5u/yealink-mvc-s80-c5u-datasheet/6258bb4db0254f0eb17d025d3997366d",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/mvc-s80-c5u/yealink-mvc-s80-c5u-datasheet/6258bb4db0254f0eb17d025d3997366d"
+      }
     },
     "yealink-meetingboard-pro-86": {
       "brand": "Yealink",
       "model": "MeetingBoard Pro 86\"",
       "type": "Écran de collaboration",
       "family": "visio",
-      "source": "yealink-web",
-      "url": "https://www.yealink.com/en/product-tech-specs/microsoft-teams-rooms-meetingboard65",
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/meetingboard-pro/yealink-meetingboard-pro-datasheet/edf13ea685e94e379eeae850ff210a70",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.yealink.com/docs/meetingboard-pro/yealink-meetingboard-pro-datasheet/edf13ea685e94e379eeae850ff210a70"
+      }
     },
     "biamp-parle-tcm-x": {
       "brand": "Biamp",

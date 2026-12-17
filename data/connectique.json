@@ -45,27 +45,37 @@
           "nombre": 1
         }
       ],
-      "source": "yealink-web",
-      "url": "https://www.yealink.com/en/product-tech-specs/room-system-avhub",
-      "status": "draft",
+      "source": "yealink-fiche",
+      "url": "https://www.yealink.com/en/product-campare/smartvision40_microsoft-teams-rooms-meetingbar-a50_room-system-avhub",
       "poe_appareils_max": 4,
       "poe_appareils_url": "https://support.yealink.com/docs/avhub/yealink-avhub-quick-start-guide-en-cn-de-fr-es-v1-4-pdf/9069800cac484902a481448fbf9aabba",
-      "poe_appareils_port": "vch"
+      "poe_appareils_port": "vch",
+      "verifie": "2026-12-17"
     },
     "yealink-uvc86": {
       "ports": [
         {
-          "type": "vch",
+          "type": "usb",
           "nombre": 1
         },
         {
           "type": "hdmi_out",
           "nombre": 1
+        },
+        {
+          "type": "vch",
+          "nombre": 1
+        },
+        {
+          "type": "jack",
+          "nombre": 1
         }
       ],
-      "source": "yealink-web",
-      "url": "https://www.yealink.com/en/product-campare/compatible-camera-uvc86_microsoft-teams-rooms-mvcs90_zoom-rooms-zvc860-iii",
-      "status": "draft"
+      "poe": "poe+",
+      "poe_w": 28,
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/uvc86/yealink-uvc86-datasheet/f3ffe78a81d14cd582c8b03027027125",
+      "verifie": "2026-12-17"
     },
     "yealink-vch51-pro": {
       "ports": [
@@ -79,9 +89,9 @@
         }
       ],
       "poe": "poe",
-      "source": "yealink-web",
-      "url": "https://www.yealink.com/en/product-detail/vch51pro",
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/vch51-pro/vch51-pro-datasheet/b39de7a728f54fe6825bfa8e7f312fd5",
+      "verifie": "2026-12-17"
     },
     "yealink-mshare-e2": {
       "ports": [
@@ -98,9 +108,9 @@
           "nombre": 1
         }
       ],
-      "source": "yealink-web",
-      "url": "https://www.yealink.com/en/product-campare/room-system-avhub_room-system-rch40_room-system-mshare-e2",
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/document-detail/cd5cc9616da040a5a332d333649d3d52",
+      "verifie": "2026-12-17"
     },
     "yealink-ap08": {
       "ports": [
@@ -111,32 +121,65 @@
         {
           "type": "poe_out",
           "nombre": 3
+        },
+        {
+          "type": "line_in",
+          "nombre": 4
+        },
+        {
+          "type": "line_out",
+          "nombre": 4
+        },
+        {
+          "type": "gpio",
+          "nombre": 8
         }
       ],
-      "source": "cata-uc-2026",
-      "page": 35,
       "poe_budget": 90,
-      "poe_budget_url": "https://www.ipphone-warehouse.com/content/product-datasheets/AP08.pdf"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/document-detail/a3da39fff78b402589925ec214df5363",
+      "verifie": "2026-12-17"
     },
     "yealink-rch40-e2": {
       "ports": [
         {
           "type": "poe_out",
           "nombre": 4
+        },
+        {
+          "type": "rj45",
+          "nombre": 1
         }
       ],
       "poe_budget": 90,
-      "source": "cata-uc-2026",
-      "page": 20
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/document-detail/243bcb17a4fa41fa9de13d3b29895937",
+      "verifie": "2026-12-17"
     },
     "yealink-en300": {
       "ports": [
         {
           "type": "hdmi_in",
-          "nombre": 1
+          "nombre": 2
         },
         {
           "type": "usb_c",
+          "nombre": 1
+        },
+        {
+          "type": "hdmi_out",
+          "nombre": 1
+        },
+        {
+          "type": "usb_b",
+          "nombre": 2
+        },
+        {
+          "type": "usb_a",
+          "nombre": 1
+        },
+        {
+          "type": "line_out",
           "nombre": 1
         },
         {
@@ -145,10 +188,10 @@
         }
       ],
       "poe": "poe+",
-      "source": "cata-uc-2026",
-      "page": 49,
       "poe_w": 11.5,
-      "poe_w_url": "https://www.ipphone-warehouse.com/content/product-datasheets/EN300.pdf"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/en300/yealink-en300-datasheet/12356f1b165542b4880bc142e86bd6ac",
+      "verifie": "2026-12-17"
     },
     "yealink-de300": {
       "ports": [
@@ -157,15 +200,35 @@
           "nombre": 1
         },
         {
+          "type": "hdmi_in",
+          "nombre": 1
+        },
+        {
+          "type": "usb_a",
+          "nombre": 2
+        },
+        {
+          "type": "usb_b",
+          "nombre": 1
+        },
+        {
+          "type": "usb_c",
+          "nombre": 1
+        },
+        {
+          "type": "line_out",
+          "nombre": 1
+        },
+        {
           "type": "rj45",
           "nombre": 1
         }
       ],
       "poe": "poe+",
-      "source": "cata-uc-2026",
-      "page": 49,
       "poe_w": 8.5,
-      "poe_w_url": "https://selectumllc.com/attachments/yealink-inc/DE300.pdf"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/de300/yealink-de300-datasheet/f5b619a11bce4fe09bf54c1f224b4d6b",
+      "verifie": "2026-12-17"
     },
     "netgear-gsm4212px": {
       "ports": [
@@ -274,12 +337,10 @@
         }
       ],
       "poe": "poe",
-      "poe_w": 3.5,
-      "poe_w_url": "https://www.connection.com/product/yealink-ct200-room-device-navigator/1303168/42126337",
-      "fiche": "https://www.ipphone-warehouse.com/content/product-datasheets/CT200.pdf",
-      "source": "yealink-web",
-      "url": "https://www.yealink.com/en/product-detail/room-system-ct200",
-      "status": "draft"
+      "poe_w": 10,
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/ct200/yealink-ct200-datasheet/46b78af8010547f88623a4893f56f250",
+      "verifie": "2026-12-17"
     },
     "yealink-rch240": {
       "ports": [
@@ -293,10 +354,9 @@
         }
       ],
       "poe_budget": 370,
-      "fiche": "https://www.ipphone-warehouse.com/content/product-datasheets/RCH80.pdf",
-      "source": "yealink-web",
-      "url": "https://www.yealink.com/en/product-detail/room-system-rch-240",
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/document-detail/ac2906048c2c4cefa5dafd6475d621fc",
+      "verifie": "2026-12-17"
     },
     "yealink-rch80": {
       "ports": [
@@ -310,23 +370,26 @@
         }
       ],
       "poe_budget": 130,
-      "fiche": "https://www.ipphone-warehouse.com/content/product-datasheets/RCH80.pdf",
-      "source": "yealink-web",
-      "url": "https://www.yealink.com/en/product-detail/room-system-rch-80",
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/document-detail/ac2906048c2c4cefa5dafd6475d621fc",
+      "verifie": "2026-12-17"
     },
     "yealink-cm50": {
       "ports": [
         {
           "type": "rj45",
           "nombre": 1
+        },
+        {
+          "type": "line_out",
+          "nombre": 1
         }
       ],
       "poe": "poe+",
       "poe_w": 19.3,
-      "source": "yealink-web",
-      "url": "https://ipphone-warehouse.com/content/pdf/yealink/Yealink-CM50-Datasheet.pdf",
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/cm50/yealink-cm50-datasheet/e0961b1c09a5447e9e0b3c1c85065ff9",
+      "verifie": "2026-12-17"
     },
     "yealink-cs10-d": {
       "ports": [
@@ -337,24 +400,40 @@
       ],
       "poe": "poe+",
       "poe_w": 24,
-      "source": "yealink-web",
-      "url": "https://www.ipphone-warehouse.com/content/product-datasheets/CS10-D.pdf",
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/cs10-d/yealink-cs10-d-datasheet/08b889b2428a45108cb874d005c3814d",
+      "verifie": "2026-12-17"
     },
     "yealink-meetingboard-pro-86": {
       "ports": [
+        {
+          "type": "hdmi_out",
+          "nombre": 1
+        },
         {
           "type": "hdmi_in",
           "nombre": 1
         },
         {
+          "type": "usb_a",
+          "nombre": 3
+        },
+        {
           "type": "usb_b",
           "nombre": 1
+        },
+        {
+          "type": "rj45",
+          "nombre": 2
+        },
+        {
+          "type": "vch",
+          "nombre": 2
         }
       ],
-      "source": "yealink-web",
-      "url": "https://www.yealink.com/en/product-tech-specs/microsoft-teams-rooms-meetingboard65",
-      "status": "draft"
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/meetingboard-pro/yealink-meetingboard-pro-datasheet/edf13ea685e94e379eeae850ff210a70",
+      "verifie": "2026-12-17"
     },
     "yealink-cm20": {
       "ports": [
@@ -364,9 +443,10 @@
         }
       ],
       "poe": "poe",
-      "source": "yealink-web",
-      "url": "https://www.yealink.com/en/product-campare/room-system-rch40_accessories-cm20_roomsensor",
-      "status": "draft"
+      "poe_w": 9,
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/document-detail/fbc6ce910e774b93b9924a8bb871381a",
+      "verifie": "2026-12-17"
     },
     "biamp-tesiraforte-x": {
       "ports": [
@@ -931,7 +1011,7 @@
         }
       ],
       "source": "yealink-fiche",
-      "url": "https://www.ipphone-warehouse.com/content/product-datasheets/MVC_S80-C5U-000.pdf",
+      "url": "https://support.yealink.com/docs/mvc-s80-c5u/yealink-mvc-s80-c5u-datasheet/6258bb4db0254f0eb17d025d3997366d",
       "verifie": "2026-12-17"
     },
     "yealink-smartvision-80": {
@@ -967,7 +1047,7 @@
       ],
       "reseau_facultatif": true,
       "source": "yealink-fiche",
-      "url": "https://www.ipphone-warehouse.com/content/product-datasheets/MVC_S80-C5U-000.pdf",
+      "url": "https://support.yealink.com/docs/mvc-s80-c5u/yealink-mvc-s80-c5u-datasheet/6258bb4db0254f0eb17d025d3997366d",
       "verifie": "2026-12-17"
     },
     "sennheiser-ew-dx-em-4-dante": {
@@ -983,6 +1063,263 @@
       ],
       "source": "sennheiser-web",
       "url": "https://www.sennheiser.com/en-us/catalog/products/wireless-systems/ew-dx-em-4-dante/ew-dx-em-4-dante-q1-9-509370",
+      "verifie": "2026-12-17"
+    },
+    "yealink-a40": {
+      "ports": [
+        {
+          "type": "hdmi_out",
+          "nombre": 2
+        },
+        {
+          "type": "usb_a",
+          "nombre": 1
+        },
+        {
+          "type": "usb_c",
+          "nombre": 1
+        },
+        {
+          "type": "rj45",
+          "nombre": 1
+        },
+        {
+          "type": "vch",
+          "nombre": 1
+        }
+      ],
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/a25/yealink-meetingbar-specification-comparison-list/c8406ad04d7a42dfaba7228f1f029fe4",
+      "verifie": "2026-12-17"
+    },
+    "yealink-meetingbar-a10": {
+      "ports": [
+        {
+          "type": "hdmi_out",
+          "nombre": 1
+        },
+        {
+          "type": "usb_a",
+          "nombre": 1
+        },
+        {
+          "type": "usb_c",
+          "nombre": 1
+        },
+        {
+          "type": "rj45",
+          "nombre": 1
+        },
+        {
+          "type": "vch",
+          "nombre": 1
+        }
+      ],
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/a25/yealink-meetingbar-specification-comparison-list/c8406ad04d7a42dfaba7228f1f029fe4",
+      "verifie": "2026-12-17"
+    },
+    "yealink-meetingbar-a25": {
+      "ports": [
+        {
+          "type": "hdmi_out",
+          "nombre": 1
+        },
+        {
+          "type": "usb_a",
+          "nombre": 1
+        },
+        {
+          "type": "usb_c",
+          "nombre": 1
+        },
+        {
+          "type": "rj45",
+          "nombre": 1
+        },
+        {
+          "type": "vch",
+          "nombre": 1
+        }
+      ],
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/a25/yealink-meetingbar-specification-comparison-list/c8406ad04d7a42dfaba7228f1f029fe4",
+      "verifie": "2026-12-17"
+    },
+    "yealink-meetingbar-a50": {
+      "ports": [
+        {
+          "type": "hdmi_out",
+          "nombre": 2
+        },
+        {
+          "type": "usb_a",
+          "nombre": 1
+        },
+        {
+          "type": "usb_b",
+          "nombre": 1
+        },
+        {
+          "type": "rj45",
+          "nombre": 1
+        },
+        {
+          "type": "vch",
+          "nombre": 2
+        }
+      ],
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/a25/yealink-meetingbar-specification-comparison-list/c8406ad04d7a42dfaba7228f1f029fe4",
+      "verifie": "2026-12-17"
+    },
+    "yealink-smartvision-40": {
+      "ports": [
+        {
+          "type": "usb_b",
+          "nombre": 1
+        },
+        {
+          "type": "usb_a",
+          "nombre": 1
+        },
+        {
+          "type": "usb_c",
+          "nombre": 1
+        },
+        {
+          "type": "vch",
+          "nombre": 1
+        },
+        {
+          "type": "hdmi_out",
+          "nombre": 1
+        },
+        {
+          "type": "jack",
+          "nombre": 1
+        }
+      ],
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/document-detail/42300bb287a249868a0f943d57072458",
+      "verifie": "2026-12-17"
+    },
+    "yealink-meetingboard-pro-65": {
+      "ports": [
+        {
+          "type": "hdmi_out",
+          "nombre": 1
+        },
+        {
+          "type": "hdmi_in",
+          "nombre": 1
+        },
+        {
+          "type": "usb_a",
+          "nombre": 3
+        },
+        {
+          "type": "usb_b",
+          "nombre": 1
+        },
+        {
+          "type": "rj45",
+          "nombre": 2
+        },
+        {
+          "type": "vch",
+          "nombre": 2
+        }
+      ],
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/meetingboard-pro/yealink-meetingboard-pro-datasheet/edf13ea685e94e379eeae850ff210a70",
+      "verifie": "2026-12-17"
+    },
+    "yealink-meetingboard-c-65-75": {
+      "ports": [
+        {
+          "type": "hdmi_out",
+          "nombre": 1
+        },
+        {
+          "type": "hdmi_in",
+          "nombre": 1
+        },
+        {
+          "type": "usb_a",
+          "nombre": 3
+        },
+        {
+          "type": "usb_b",
+          "nombre": 1
+        },
+        {
+          "type": "rj45",
+          "nombre": 1
+        },
+        {
+          "type": "vch",
+          "nombre": 1
+        },
+        {
+          "type": "jack",
+          "nombre": 2
+        }
+      ],
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/document-detail/a27f74599fdc4a6aaa6833316c136ca4",
+      "verifie": "2026-12-17"
+    },
+    "yealink-meetingdisplay": {
+      "ports": [
+        {
+          "type": "hdmi_in",
+          "nombre": 3
+        },
+        {
+          "type": "usb_a",
+          "nombre": 2
+        },
+        {
+          "type": "usb_b",
+          "nombre": 1
+        },
+        {
+          "type": "rj45",
+          "nombre": 2
+        },
+        {
+          "type": "jack",
+          "nombre": 1
+        }
+      ],
+      "reseau_facultatif": true,
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/meetingdisplay/yealink-meetingdisplay-datasheet/cf89d0439ebd44198171a84fb831e2b5",
+      "verifie": "2026-12-17"
+    },
+    "yealink-roompanel-e2": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe",
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/roompanel-e2/yealink-roompanel-e2-datasheet/695d160c6a944f3aa62de466cdef4c1f",
+      "verifie": "2026-12-17"
+    },
+    "yealink-roompanel-plus-e2": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe",
+      "source": "yealink-fiche",
+      "url": "https://support.yealink.com/docs/roompanel-plus-e2/yealink-roompanel-plus-e2-datasheet/51e856f79d05413bad45458c87899bd0",
       "verifie": "2026-12-17"
     }
   }
