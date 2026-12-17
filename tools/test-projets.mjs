@@ -35,7 +35,7 @@ ok('PoE sans marge', has(sw('130', 'PoE+'), /moins de 20 %/, 'alerte'));
 ok('PoE correct', !has(sw('240', 'PoE+'), /PoE/));
 ok('trop de ports', has(sw('999', 'Non', 'P1 à P9'), /9 ports utilisés pour 8/, 'erreur'));
 ok('exigence sans réponse', has({ besoins: [{ exigence: 'Voir la salle' }] }, /sans réponse/, 'erreur'));
-ok('exigence validée d\'un clic', !has({ besoins: [{ exigence: 'Voir la salle', etat: 'valide' }] }, /sans réponse/) && /\| Voir \| — \| Validé/.test(E.markdown(E.create({ nom: 'N', besoins: [{ exigence: 'Voir', etat: 'valide' }] }))) && E.parseTable('besoins', 'Exigence\tSolution\tÉtat\nVoir\t—\tValidé').rows[0].etat === 'valide' && E.parseTable('besoins', 'Exigence\tSolution\nVoir\t—').rows[0].solution === '');
+ok('exigence validée d\'un clic', !has({ besoins: [{ exigence: 'Voir la salle', etat: 'valide' }] }, /sans réponse/) && E.parseTable('besoins', 'Exigence\tSolution\tÉtat\nVoir\t—\tValidé').rows[0].etat === 'valide' && E.parseTable('besoins', 'Exigence\tSolution\nVoir\t—').rows[0].solution === '');
 ok('écarté encore présent', has({ materiel: mat, choix: [{ sujet: 'Processeur', retenu: 'Delta', ecarte: 'Gamma' }] }, /Gamma » est écarté.*matériel/, 'erreur'));
 ok('réserve en retard', has({ reserves: [{ texte: 'Débit', avec: 'Client', echeance: '2026-01-10' }] }, /en retard/, 'erreur'));
 ok('réserve close', !has({ reserves: [{ texte: 'Débit', echeance: '2026-01-10', etat: 'clos' }] }, /Débit|ouvert/));
@@ -68,7 +68,7 @@ const cat = [{ value: 'Q-SYS NC-20x60', sub: 'Caméra PTZ réseau' }, { value: '
 for (const [q, v, syn] of [['nc20', 'Q-SYS NC-20x60'], ['NC-20X60', 'Q-SYS NC-20x60'], ['qsys core', 'Q-SYS Core 8 Flex'], ['camera', 'Q-SYS NC-20x60'], ['micro shure', 'Shure MXA920'], ['shrue', 'Shure MXA920'], ['mxa', 'Shure MXA920'], ['avio 2out', 'Audinate AVIO-A-2OUT-EB'], ['projo', 'Epson EB', { projo: 'videoprojecteur' }]]) { const r = E.rank(cat, q, syn); ok('recherche ' + q, r[0] && r[0].value === v, r.map(x => x.value)); }
 ok('recherche sans résultat', E.rank(cat, 'zzzz').length === 0 && E.rank(cat, '').length === 5);
 E.options.prix = false;
-ok('prix masqués : ni contrôle ni export', !has({ materiel: mat, totalAnnonce: '450' }, /prix|Total|€/) && !/€|Prix/.test(E.markdown(E.create({ nom: 'N', materiel: mat }))));
+ok('prix masqués : ni contrôle ni export', !has({ materiel: mat, totalAnnonce: '450' }, /prix|Total|€/));
 const pr = E.create({ materiel: [{ nom: 'A 1' }, { nom: 'C' }], ports: [{ port: 'P1', materiel: 'A 1' }], liaisons: [{ de: 'A 1', vers: 'C' }] });
 ok('suppression : branchements repérés', E.orphans(pr, pr.materiel[0]).ports.length === 1 && E.orphans(pr, pr.materiel[0]).liaisons.length === 1);
 pr.materiel[0].nom = 'B 2';
@@ -129,7 +129,6 @@ let threw = false; try { E.clean({ a: 1 }); } catch { threw = true; } ok('fichie
   ok('contrôle : une seule alerte switch', E.check(mk([[S, 1], [M, 11]]), '2026-01-15', [], E.compat(mk([[S, 1], [M, 11]]), info, C, nom, marque)).filter(x => /port|PoE/.test(x.texte) && x.niveau === 'erreur').length === 1);
 }
 ok('import nettoyé', E.clean({ nom: 'X', id: '<b>', besoins: 'x', materiel: [null, { nom: { a: 1 }, qte: 2 }] }).materiel[0].qte === '2');
-ok('Markdown', /\| A\\\|B \|/.test(E.markdown(E.create({ nom: 'N', besoins: [{ exigence: 'A|B', solution: 's' }] }))));
 {
   const F = [{ label: 'PoE', motif: '\\bPoE' }, { label: 'Zoom', motif: '\\bZoom\\b(?! optique)' }, { label: 'Table', motif: 'table', familles: ['micro'] }];
   ok('caractéristiques', E.traitsOf(['Alimentation PoE', 'Zoom optique 12x', 'Non compatible Zoom', 'Sur table'], 'camera', F).join() === 'PoE', E.traitsOf(['Alimentation PoE', 'Zoom optique 12x', 'Non compatible Zoom', 'Sur table'], 'camera', F));

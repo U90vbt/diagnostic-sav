@@ -1684,3 +1684,48 @@ body:has(.pj-undo) .toast { bottom: 96px; }
 .pj-vs__facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .pj-vs__src { color: var(--muted); font-size: .85rem; }
 @media (max-width: 700px) { .pj-picker { width: 100vw; } }
+
+/* Salle déjà équipée */
+.pj-new { flex-wrap: wrap; }
+.pj-seg { flex-basis: 100%; display: flex; gap: 4px; width: fit-content; margin: 0; padding: 4px; border: 0; }
+.pj-seg__item { position: relative; cursor: pointer; }
+.pj-seg__item input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.pj-seg__item span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: var(--r-pill); color: var(--text-2); }
+.pj-seg__item input:checked + span { background: var(--surface-3); color: var(--text); }
+.pj-seg__item input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: 2px; }
+.pj-here { margin: 2px 0 0; color: var(--blue-ink); font-size: .85rem; }
+.pj-room { margin: 28px 0 0; padding: 22px clamp(16px, 3vw, 26px); border: 1px solid var(--line); border-radius: 22px; }
+.pj-room .pj-panel__head { margin-bottom: 16px; }
+.pj-room__empty { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; color: var(--text-2); }
+.pj-room__empty p { margin: 0; }
+.pj-room__next { margin-top: 24px; }
+.pj-room__go { margin: 16px 0 0; }
+.pj-plus { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 10px 16px; border-radius: 14px; background: var(--surface); }
+.pj-plus .btn { flex: none; min-height: 44px; }
+.pj-brief__room { padding-left: 0; min-height: 44px; }
+.pj-check { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.pj-check input { width: 22px; height: 22px; accent-color: var(--blue); }
+.pj-explain { min-height: 38px; margin: 8px 0 0; display: flex; align-items: center; }
+.pj-explain .pj-filters__more { padding-left: 0; }
+
+/* Comparaisons : les différences ressortent, le reste s'efface */
+.cmp-diff { color: var(--blue-ink); font-weight: 500; }
+.cmp-same { margin-left: 8px; color: var(--muted); font-size: .8rem; font-weight: 400; }
+.pp-cmp th .cmp-same { display: block; margin: 2px 0 0; }
+.is-same td { color: var(--muted); }
+.pp-cmp.is-only .is-same { display: none; }
+.cmp-only { margin-right: auto; }
+.pj-vs .pj-vs__t.is-diff th { color: var(--text); }
+
+/* Recherche d'un produit, ajout à un projet */
+.pj-combo--find .pj-combo__arrow { display: none; }
+.pj-combo--find .pp-input { width: 100%; }
+.pj-combo__clear { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); background: none; }
+.pj-combo__list.is-none .pj-combo__none { line-height: 1.5; }
+.cmp-add { display: flex; width: fit-content; margin: 10px 0 4px; min-height: 40px; }
+.pdetail__acts { display: flex; flex-wrap: wrap; gap: 10px; }
+.pj-to__what { margin: 6px 0 0; color: var(--text-2); }
+.pj-to__new { display: grid; gap: 4px; }
+.pj-to__row { display: flex; flex-wrap: wrap; gap: 10px; }
+.pj-to__row .pp-input { flex: 1 1 220px; min-width: 0; }
+.pj-to__row .btn { min-height: var(--tap); }

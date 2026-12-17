@@ -629,7 +629,7 @@
     if (!state.data) return;
     const route = parseHash();
 
-    setActiveTab({ hub: 'home', home: 'diag', diag: 'diag', journal: 'outils', editor: 'outils', reco: 'projets', news: 'news', products: 'produits' }[route.view] || ({ projets: 'projets', outils: 'outils', comparer: 'outils', formation: 'outils', demos: 'outils' }[route.page] || null));
+    setActiveTab({ hub: 'home', home: 'outils', diag: 'outils', journal: 'outils', editor: 'outils', reco: 'projets', news: 'news', products: 'produits' }[route.view] || ({ projets: 'projets', outils: 'outils', comparer: 'outils', formation: 'outils', demos: 'outils' }[route.page] || null));
     if (route.view === 'hub') {
       trackNav();
       renderHub();
@@ -964,7 +964,7 @@
     renderRecents();
     renderQuickLinks();
     state.lastRenderedHash = null;
-    setActiveTab('diag');
+    setActiveTab('outils');
   }
 
   /* ---------------------------------------------------------------------
@@ -1917,7 +1917,8 @@
     };
 
     box.replaceChildren(h('article', { class: 'pdetail' },
-      h('div', { class: 'pdetail__nav' }, back, h('a', { class: 'btn btn--small btn--ghost', href: '#/comparer?ids=' + encodeURIComponent(pid) }, 'Comparer avec…')),
+      h('div', { class: 'pdetail__nav' }, back, h('div', { class: 'pdetail__acts' }, h('a', { class: 'btn btn--small btn--ghost', href: '#/comparer?ids=' + encodeURIComponent(pid) }, 'Comparer avec…'),
+        h('button', { type: 'button', class: 'btn btn--small btn--primary', onclick: () => loadProjets().then(P => P.ajouterA(pid)) }, 'Ajouter à un projet'))),
       h('header', { class: 'pdetail__head' },
         h('p', { class: 'eyebrow' }, pr.type),
         h('h2', { class: 'pdetail__title', tabindex: '-1', 'data-focus': true }, productLabel(pr)),
@@ -2109,7 +2110,7 @@
     },
     startPreview, stopPreview, navigate,
     // pour pages.js
-    loadJson, loadCatalogue, renderCrumbs, sourceLabel, diagHash, productLabel, productSourceLabel, copyText, downloadFile, loadScript,
+    loadJson, loadCatalogue, renderCrumbs, sourceLabel, diagHash, associatedProducts, loadProjets: () => loadProjets(), productLabel, productSourceLabel, copyText, downloadFile, loadScript,
     data: () => ({ products: state.products, families: state.families, symptoms: state.symptoms, nodes: state.nodes, productsBySymptom: state.productsBySymptom, categories: state.categories }),
     reducedMotion: () => !motionOk()
   };
@@ -2197,6 +2198,10 @@
       .map(([id, p]) => [id, p, typeKey(p.type) === typeKey(pr.type)])
       .sort((a, b) => (b[2] - a[2]) || productLabel(a[1]).localeCompare(productLabel(b[1]), 'fr'));
   }
+  const recoKeep = new Set();   // appareils recochés alors que la salle a déjà l'équivalent
+  /** Ligne décochée : à la main, ou parce que la salle a déjà l'équivalent. */
+  const recoOff = (key, it) => it.couvert ? !recoKeep.has(key) : recoSkip.has(key);
+  const recoSet = (key, it, on) => { const s = it.couvert ? recoKeep : recoSkip; if (on === !!it.couvert) s.add(key); else s.delete(key); };
   const recoSkip = new Set();   // appareils décochés (le temps de la session)
   const recoSkipKey = (answers, n, m, it) => [recoProjet, JSON.stringify(answers), n.id, m.titre, it.key || it.libelle || it.product].join('|');
   const recoQty = {};     // réponses → { niveau|bloc:règle:ligne → quantité choisie } (le temps de la session)
@@ -2378,7 +2383,7 @@
         h('span', { class: 'reco-recap__q' }, q.label || q.texte), h('span', { class: 'reco-recap__a' }, recoAnswerLabel(q, answers[q.id])))))) : null;
 
     let stage;
-    if (current) stage = recoQuestion(data, current, answers, visible, !!editing);
+    if (current) stage = recoQuestion(data, current, answers, visible, !!editing, lien ? projets.existants(lien) : []);
     else stage = await recoResult(data, answers, { outils, cat, connectique, niveaux, nivSel, projets, lien });
 
     box.replaceChildren(...[
@@ -2403,7 +2408,7 @@
   }
 
   let recoPick = '';
-  function recoQuestion(data, q, answers, visible, editing) {
+  function recoQuestion(data, q, answers, visible, editing, place = []) {
     const others = Object.fromEntries(Object.entries(answers).filter(([k]) => k !== q.id));
     const go = v => navigate(recoHash(editing ? Object.assign({}, answers, { [q.id]: v }) : Object.assign(others, { [q.id]: v })));
     const idx = visible.indexOf(q) + 1;
@@ -2426,7 +2431,10 @@
           h('button', { type: 'submit', class: 'btn btn--primary' }, 'Valider →')),
         err);
     } else {
-      const sug = RE().suggest ? RE().suggest(data, q, answers) : null;
+      let sug = RE().suggest ? RE().suggest(data, q, answers) : null;
+      // salle déjà équipée : la marque en place passe d'abord
+      const own = (q.options || []).map(o => [o, place.filter(x => o.marque && x.marque === o.marque)]).filter(x => x[1].length).sort((a, b) => b[1].length - a[1].length)[0];
+      if (own) sug = { option: own[0].id, label: own[0].label, raison: 'La salle a déjà ' + own[1].map(x => x.nom).join(', ') + '.' };
       body = h('ul', { class: 'options', role: 'list' }, (q.options || []).map((o, i) => h('li', null,
         h('button', { type: 'button', class: 'option', dataset: { index: String(i) }, 'aria-pressed': answers[q.id] === o.id ? 'true' : null, onclick: () => go(o.id) },
           h('span', { class: 'option__key', 'aria-hidden': 'true' }, String(i + 1)),
@@ -2458,6 +2466,23 @@
     const sig = JSON.stringify(answers), quantites = recoQty[sig] || (recoQty[sig] = {});
     const ctx = { products: state.products, catalogue: cat, outils, connectique, swaps: recoSwaps, quantites };
     const configs = niveaux.map(n => ({ n, r: E.compute(data, answers, n.id, ctx) }));
+    /* Salle déjà équipée : ce qui est en place est déduit, ou décoche l'équivalent proposé. court : fonctions en place qui ne suffisent pas. */
+    const place = projets && lien ? projets.existants(lien) : [];
+    const deduire = ({ n, r }, court = new Set()) => {
+      for (const m of r.modules) for (const it of m.items) {
+        if (it.inclus || !it.product) continue;
+        const roles = projets.rolesDe(it.product), here = place.filter(x => !x.accessoire && x.roles.some(y => roles.includes(y)));
+        it.voulu = it.voulu || it.qty; it.couvert = false; it.deja = '';
+        if (!here.length) continue;
+        const same = here.find(x => x.id === it.product), noms = [...new Set(here.map(x => (x.qte > 1 ? x.qte + ' ' : '') + x.nom))].join(', ');
+        if (same && same.qte < it.voulu) {
+          it.deja = same.qte + ' déjà sur place, ' + it.voulu + ' conseillés';
+          if (!((n.id + '|' + it.key) in quantites)) it.qty = it.voulu - same.qte;
+        } else if (roles.some(x => court.has(x))) it.deja = 'En plus de ' + noms + ', insuffisant seul';
+        else { it.couvert = true; it.deja = 'Déjà sur place : ' + noms; }
+      }
+    };
+    if (place.length) configs.forEach(c => deduire(c));
     const calc = (configs[0] || { r: { calculs: [] } }).r.calculs;
     const params = data.parametres || {};
     const rerender = () => onRoute();
@@ -2478,7 +2503,7 @@
     const brand = E.brandOf(data, answers);
     let simu = null;
     /* Choix des appareils à garder : case par ligne, décompte et ajout au projet */
-    const kept = ({ n, r }) => r.modules.reduce((t, m) => t + m.items.filter(it => !it.inclus && !recoSkip.has(recoSkipKey(answers, n, m, it))).length, 0);
+    const kept = ({ n, r }) => r.modules.reduce((t, m) => t + m.items.filter(it => !it.inclus && !recoOff(recoSkipKey(answers, n, m, it), it)).length, 0);
     const addButton = cfg => {
       const b = h('button', { type: 'button', class: 'btn btn--primary', onclick: () => projets.fromReco(recoDossier(data, answers, cfg), recoHash(answers, { n: cfg.n.id }), lien) });
       const upd = () => { const c = kept(cfg); b.textContent = (lien ? 'Ajouter au projet' : 'Créer un projet') + ' (' + c + ')'; b.disabled = !projets || !c; };
@@ -2490,13 +2515,13 @@
       const li = itemRow(n, it);
       if (it.inclus) return li;
       const key = it.skip, name = recoItemName(it);
-      const box = h('input', { type: 'checkbox', checked: !recoSkip.has(key), 'aria-label': 'Garder ' + name, onchange: () => { if (box.checked) recoSkip.delete(key); else recoSkip.add(key); recoFocus = 'garder|' + key; rerender(); }, 'data-step': 'garder|' + key });
-      li.classList.toggle('is-off', recoSkip.has(key));
+      const box = h('input', { type: 'checkbox', checked: !recoOff(key, it), 'aria-label': 'Garder ' + name, onchange: () => { recoSet(key, it, box.checked); recoFocus = 'garder|' + key; rerender(); }, 'data-step': 'garder|' + key });
+      li.classList.toggle('is-off', recoOff(key, it));
       li.querySelector('.reco-item__qty').replaceChildren(h('label', { class: 'reco-item__pick' }, box));
       const id = n.id + '|' + it.key, set = (d, sign) => {
         const v = it.qty + d;
-        if (v < 1) { recoSkip.add(key); recoFocus = 'garder|' + key; rerender(); return; }
-        quantites[id] = v; recoSkip.delete(key); recoFocus = id + '|' + sign; rerender();
+        if (v < 1) { recoSet(key, it, false); recoFocus = 'garder|' + key; rerender(); return; }
+        quantites[id] = v; recoSet(key, it, true); recoFocus = id + '|' + sign; rerender();
       };
       const step = (d, sign, label) => h('button', { type: 'button', 'data-step': id + '|' + sign, 'aria-label': label, onclick: () => set(d, sign) }, sign);
       li.querySelector('.reco-item__main').after(h('div', { class: 'pj-step', role: 'group', 'aria-label': 'Quantité de ' + name }, step(-1, '−', 'Un de moins'), h('span', { class: 'pj-step__n' }, String(it.qty)), step(1, '+', 'Un de plus')));
@@ -2519,8 +2544,8 @@
         h('option', { value: it.original, selected: it.product === it.original ? true : null }, 'Proposé : ' + first),
         [['Même type', alts.filter(a => a[2])], ['Même famille', alts.filter(a => !a[2])]].filter(g => g[1].length).map(([lbl, list]) =>
           h('optgroup', { label: lbl }, list.map(([id, p]) => h('option', { value: id, selected: id === it.product ? true : null }, productLabel(p) + (projets && projets.capacite(id, true) ? ' (' + projets.capacite(id, true) + ')' : ''))))))) : null;
-      const cap = projets && projets.capacite(it.product), left = cap && simu && !recoSkip.has(it.skip) ? simu.reste(it.product) : '';
-      return line('', [it.product !== it.original ? 'Remplace ' + first : '', cap, left].filter(Boolean).flatMap((t, i) => i ? [h('br'), t] : [t]), tool);
+      const cap = projets && projets.capacite(it.product), left = cap && simu && !recoOff(it.skip, it) ? simu.reste(it.product) : '';
+      return line('', [it.deja || '', it.product !== it.original ? 'Remplace ' + first : '', cap, left].filter(Boolean).flatMap((t, i) => i ? [h('br'), t] : [t]), tool);
     };
 
     const alertList = list => h('ul', { class: 'reco-alerts' }, list.map(a => {
@@ -2531,7 +2556,7 @@
     }));
     /* Un seul niveau affiché : le choix se fait en haut */
     const pick = (where, cls, n, ...kids) => h('a', { class: cls, href: recoHash(answers, { n: n.id }), 'aria-current': n.id === nivSel ? 'true' : null, onclick: () => { recoPick = where; } }, ...kids);
-    const size = r => r.modules.reduce((t, m) => t + m.items.reduce((u, it) => u + (it.inclus ? 0 : it.qty), 0), 0);
+    const size = r => r.modules.reduce((t, m) => t + m.items.reduce((u, it) => u + (it.inclus || it.couvert ? 0 : it.qty), 0), 0);
     const choice = h('nav', { class: 'reco-choice', 'aria-label': 'Niveau de la configuration' }, configs.map(({ n, r }) => pick('reco-choice', 'reco-choice__item', n,
       h('span', { class: 'reco-choice__name' }, n.label), n.description ? h('span', { class: 'reco-choice__desc' }, n.description) : null, h('span', { class: 'reco-choice__count' }, size(r) + ' équipements'))));
     const level = ({ n, r }) => h('section', { class: 'reco-level', 'data-level': n.id, 'aria-label': n.label }, r.modules.map(m => h('div', { class: 'reco-module' },
@@ -2541,7 +2566,11 @@
     const sel = configs.find(c => c.n.id === nivSel) || configs[0];
     const syn = sel ? recoWiring(data, sel) : null;
     // sans câblage détaillé (salles divisibles), on simule le projet : ports et PoE restants, appareils qui ne vont pas ensemble
-    if (projets && sel && !(sel.r.liaisons || []).length) try { simu = await projets.simule(recoDossier(data, answers, sel)); } catch (err) { console.warn('[DIAG·SAV] simulation :', err); }
+    if (projets && sel && !(sel.r.liaisons || []).length) try {
+      simu = await projets.simule(recoDossier(data, answers, sel), lien);
+      const role = { switch: 'switch', micros: 'dsp', amplis: 'ampli' }, court = new Set(simu.points.filter(x => x.niveau === 'erreur').map(x => role[x.sur]).filter(x => x && place.some(y => y.roles.includes(x))));
+      if (court.size) { deduire(sel, court); simu = await projets.simule(recoDossier(data, answers, sel), lien); }
+    } catch (err) { console.warn('[DIAG·SAV] simulation :', err); }
     if (simu) {
       const points = simu.points, sw = points.some(x => x.sur === 'switch');
       sel.r.alerts = points.concat(sel.r.alerts.filter(a => !sw || !/PoE/.test(a.message)));
@@ -2552,7 +2581,7 @@
     return h('article', { class: 'panel reco-result' },
       h('div', { class: 'panel__body' },
         h('h2', { class: 'result__title', tabindex: '-1', 'data-focus': true }, 'Configuration proposée'),
-        h('p', { class: 'result__summary' }, 'Ajustez les quantités, décochez ce qui ne vous sert pas, puis ajoutez le reste au projet.'),
+        h('p', { class: 'result__summary' }, place.length ? 'Ce que la salle a déjà est décoché ou déduit. Ajustez, puis ajoutez le reste au projet.' : 'Ajustez les quantités, décochez ce qui ne vous sert pas, puis ajoutez le reste au projet.'),
         choice, sel ? level(sel) : null,
         checks.length ? h('section', { class: 'reco-common' }, h('h3', { class: 'block-title' }, 'Points à vérifier'), alertList(checks)) : null,
         syn, calcBlock,
@@ -2597,7 +2626,7 @@
     const nomenclature = [];
     const garde = new Set(), ote = new Set();
     for (const m of r.modules) for (const it of m.items) {
-      if (recoSkip.has(recoSkipKey(answers, n, m, it))) { ote.add(recoItemName(it)); continue; }
+      if (recoOff(recoSkipKey(answers, n, m, it), it)) { ote.add(recoItemName(it)); continue; }
       garde.add(recoItemName(it));
       const pr = it.product && state.products.get(it.product);
       const incl = it.inclus && state.products.get(it.inclus);

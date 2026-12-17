@@ -347,6 +347,13 @@ if (PJ) {
       (f.familles || []).forEach(k => { if (!(D.families || {})[k]) err(F, p, `famille « ${k} » introuvable`); });
       if ((PJ.filtres || []).findIndex(x => x.label === f.label) !== i) err(F, p, `label « ${f.label} » en double`);
     });
+    (PJ.criteres || []).forEach((f, i) => { try { if (!f.label) throw new Error('label obligatoire'); new RegExp(f.motif); } catch (e) { err(F, `criteres[${i}]`, e.message); } });
+    uniqueIds(F, 'fonctions', PJ.fonctions || []);
+    (PJ.fonctions || []).forEach(f => {
+      if (!f.label) err(F, `fonctions.${f.id}`, 'label obligatoire');
+      (f.familles || []).forEach(k => { if (!(D.families || {})[k]) err(F, `fonctions.${f.id}`, `famille « ${k} » introuvable`); });
+      [...(f.aussi || []), ...(f.sauf || []), ...(f.accessoires || [])].forEach(id => { if (!productIds.has(id)) err(F, `fonctions.${f.id}`, `produit « ${id} » introuvable`); });
+    });
     (PJ.incompatibilites || []).forEach((r, i) => {
       const p = `incompatibilites[${i}]`;
       if (!Array.isArray(r.materiels) || r.materiels.length < 2 || !r.materiels.every(isStr)) err(F, p, '« materiels » : au moins deux noms attendus');

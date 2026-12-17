@@ -3,7 +3,6 @@
    - modèle d'un projet et nettoyage d'un fichier importé
    - lecture d'un tableau collé (Notion, Excel, Markdown)
    - contrôle de cohérence : totaux, matériel, ports, PoE, besoin, réserves
-   - export Markdown (à coller dans Notion)
    Aucune donnée ne quitte l'appareil.
    ========================================================================= */
 (() => {
@@ -13,14 +12,14 @@
   const SCHEMA = {
     besoins:   ['exigence', 'solution', 'etat'],
     choix:     ['sujet', 'retenu', 'ecarte', 'pourquoi', 'date', 'origine'],
-    materiel:  ['lot', 'nom', 'reperes', 'qte', 'prix', 'fourni', 'cable', 'etat', 'remarque', 'origine'],
+    materiel:  ['lot', 'nom', 'reperes', 'qte', 'prix', 'fourni', 'cable', 'etat', 'remarque', 'fonction', 'origine'],
     switchs:   ['nom', 'ports', 'budget', 'origine'],
     ports:     ['sw', 'port', 'materiel', 'poe', 'usage', 'lieu', 'origine'],
     liaisons:  ['de', 'portDe', 'cable', 'vers', 'portVers', 'lot', 'note', 'origine'],
     reserves:  ['texte', 'avec', 'echeance', 'etat'],
     risques:   ['risque', 'proba', 'impact', 'prevention', 'planb']
   };
-  const FIELDS = ['nom', 'client', 'echeance', 'brief', 'fonctionnement', 'prixMode', 'totalAnnonce', 'reco', 'ignore'];
+  const FIELDS = ['nom', 'client', 'echeance', 'brief', 'fonctionnement', 'prixMode', 'totalAnnonce', 'reco', 'ignore', 'salle', 'explique'];   // salle : « existante » ou vide ; explique : dernière explication proposée
   const str = v => v == null ? '' : typeof v === 'object' ? '' : String(v);
 
   function create(values = {}) {
@@ -335,7 +334,7 @@
       et les prix, repères ou remarques ajoutés aux lignes proposées. */
   function applyReco(p, d, hash, date) {
     const old = p.materiel.filter(r => r.origine === 'reco'), mine = p.materiel.filter(r => r.origine !== 'reco');
-    const has = new Set(mine.map(r => norm(r.nom)));
+    const has = new Set(mine.filter(r => !existant(r)).map(r => norm(r.nom)));   // ce qui est déjà sur place a été déduit avant
     const added = [], kept = [];
     for (const n of d.nomenclature) {
       const nom = [n.marque, n.modele].filter(Boolean).join(' '), k = norm(nom), q = num(n.qte) || 1, rep = n.repere && norm(n.repere) !== k ? n.repere : '';
@@ -399,11 +398,11 @@
     const label = list => { const c = list.every((n, i) => !i || n === list[i - 1] + 1); return list.length > 1 && c ? 'P' + list[0] + ' à P' + list[list.length - 1] : list.map(n => 'P' + n).join(', '); };
     for (const x of rows) {
       if (isSw(x) || x.i.reseau == null || direct.has(x) || handmade.has(x.r)) continue;
-      const wired = n => p.ports.some(r => same(r.materiel, n)) || p.liaisons.some(l => l.origine !== 'auto' && (same(l.de, n) || same(l.vers, n)));
+      const wired = n => p.ports.some(r => r.origine !== 'auto' && same(r.materiel, n)) || p.liaisons.some(l => l.origine !== 'auto' && (same(l.de, n) || same(l.vers, n)));
       const reps = reperes(x.r), names = reps.length ? reps : [x.r.nom], each = Math.max(1, Math.round(qty(x.r) / names.length));
       for (const nom of names) {
         if (wired(nom) || (reps.length && wired(x.r.nom))) continue;
-        const row = { sw: '', port: '', materiel: nom, poe: x.i.reseau, usage: '', lieu: '', origine: 'auto' };
+        const row = { sw: '', port: '', materiel: nom, poe: x.i.reseau, usage: existant(x.r) ? 'Déjà sur place' : '', lieu: '', origine: 'auto' };
         if (no.has(ignoreKey('ports', row))) continue;
         // un appareil PoE va sur un port PoE ; les autres laissent ces ports libres quand c'est possible
         const need = watts(x.i.reseau) !== 0;
@@ -462,8 +461,11 @@
         if (d.w > cap('budget')) why.push(W(d.w) + ' de PoE pour un budget de ' + W(cap('budget')));
         if (d.max > top) why.push(q(d.top) + ' demande ' + W(d.max) + ', un port en donne ' + top + ' au plus');
         if (why.length) {
-          const id = sw.length === 1 ? pick(sw[0].i.marque) : null;
-          add('erreur', 'switch', names(sw) + (sw.length > 1 ? ' ne suffisent plus : ' : ' ne suffit plus : ') + why.join(' ; ') + '.', id && swapTo(sw[0], id, true, 1));
+          const garde = sw.some(x => existant(x.r)), k = { n: Math.max(1, d.n - cap('rj45')), poe: Math.max(0, d.poe - cap('poe')), w: Math.max(0, d.w - cap('budget')) };
+          const plus = garde && best(Object.keys(C.switchs).filter(id => { const c = C.switchs[id]; return !c.option && c.rj45 > k.n && c.poe >= k.poe && c.w >= Math.min(d.max, 90) && c.budget * 0.8 >= k.w; }), sw[0].i.marque, id => C.switchs[id].poe * 1e4 + C.switchs[id].budget);
+          const id = !garde && sw.length === 1 ? pick(sw[0].i.marque) : null;
+          if (garde) add('erreur', 'switch', names(sw) + (sw.length > 1 ? ' ne suffisent plus : ' : ' ne suffit plus : ') + why.join(' ; ') + '.', plus && { type: 'ajouter', nom: nom(plus), qte: 1 });
+          else add('erreur', 'switch', names(sw) + (sw.length > 1 ? ' ne suffisent plus : ' : ' ne suffit plus : ') + why.join(' ; ') + '.', id && swapTo(sw[0], id, true, 1));
         }
       }
     }
@@ -596,26 +598,41 @@
     return { rows, total: sum, head: hasHead ? used.size : 0 };
   }
 
-  /* ---------------- Markdown (Notion) ---------------- */
   const ETAT = { '': 'OK', confirmer: 'À confirmer', ecart: 'Écart assumé', valide: 'Validé' };
   const stateOf = b => answered(b) ? ETAT[b.etat] || 'OK' : 'Sans réponse';
   const FOURNI = { '': 'Nous', nous: 'Nous', client: 'Client (existant)', prestataire: 'Prestataire' };
-  const cell = v => str(v).replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ') || '—';
-  function markdown(p, describe = r => r.remarque) {
-    p = visible(p);
-    const t = (title, heads, rows) => rows.length ? '\n## ' + title + '\n\n| ' + heads.join(' | ') + ' |\n|' + heads.map(() => ' --- |').join('') + '\n' + rows.map(r => '| ' + r.map(cell).join(' | ') + ' |').join('\n') + '\n' : '';
-    let s = '# ' + p.nom + '\n';
-    if (p.brief.trim()) s += '\n## Besoin\n\n' + p.brief.trim() + '\n';
-    s += t('Réponse au besoin', ['Exigence', 'Solution', 'État'], p.besoins.map(b => [b.exigence, b.solution, stateOf(b)]));
-    if (p.fonctionnement.trim()) s += '\n## Fonctionnement\n\n' + p.fonctionnement.trim() + '\n';
-    s += t('Choix et justification', ['Sujet', 'Retenu', 'Écarté', 'Pourquoi'], p.choix.map(c => [c.sujet, c.retenu, c.ecarte, c.pourquoi]));
-    s += t('Liste du matériel', ['Lot', 'Matériel', 'Qté', ...(options.prix ? ['Prix HT (ligne)'] : []), ...(options.details ? ['Fourni par'] : []), 'Descriptif'], p.materiel.map(r => { const l = linePrice(p, r); return [r.lot, r.nom, qty(r), ...(options.prix ? [l == null ? '' : euro(l)] : []), ...(options.details ? [FOURNI[r.fourni] || 'Nous'] : []), describe(r)]; }));
-    if (options.prix && p.materiel.some(r => num(r.prix) != null)) s += '\n**Total HT : ' + euro(total(p)) + '**\n';
-    s += t('Ports du switch', ['Switch', 'Port', 'Équipement', 'PoE', 'Usage', 'Emplacement'], p.ports.map(r => [r.sw || (p.switchs[0] || {}).nom, r.port, r.materiel, r.poe, r.usage, r.lieu]));
-    s += t('Liaisons directes', ['De', 'Port', 'Câble', 'Vers', 'Port'], p.liaisons.map(l => [l.de, l.portDe, l.cable, l.vers, l.portVers]));
-    s += t('Points à confirmer', ['Point', 'Avec', 'Échéance'], p.reserves.filter(r => r.etat !== 'clos').map(r => [r.texte, r.avec, r.echeance]));
-    s += t('Risques', ['Risque', 'Criticité', 'Prévention', 'Plan B'], p.risques.map(r => [r.risque, (num(r.proba) || 0) * (num(r.impact) || 0), r.prevention, r.planb]));
-    return s;
+
+  /* ---------------- À quoi sert chaque appareil ---------------- */
+  /** Matériel déjà dans la salle, conservé. */
+  const existant = r => r.fourni === 'client';
+  /** Fonctions d'un produit { id, famille } d'après data/projets.json › fonctions. Un accessoire suit la fonction sans la remplir. */
+  const rolesOf = (x, fonctions) => fonctions.filter(f => (f.aussi || []).includes(x.id) || (f.familles.includes(x.famille) && !(f.sauf || []).includes(x.id))).map(f => f.id);
+  const accessoire = (id, fonctions) => fonctions.some(f => (f.accessoires || []).includes(id));
+
+  /** Explication simple du fonctionnement. rows : [{ nom, qte, roles, existant, accessoire }] ; poe : le switch alimente des appareils. */
+  function explain(rows, poe = false) {
+    const list = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l[0] || '';
+    const group = l => { const m = new Map(); l.forEach(x => m.set(x.nom, (m.get(x.nom) || 0) + x.qte)); return [...m].map(([nom, q]) => (q > 1 ? q + ' ' : '') + nom); };
+    const of = id => rows.filter(x => x.roles.includes(id) && !x.accessoire), T = id => list(group(of(id))), n = id => of(id).reduce((t, x) => t + x.qte, 0);
+    const has = id => n(id) > 0, out = [], para = (...l) => { const t = l.filter(Boolean).join(' '); if (t) out.push(t); };
+    para(has('projecteur') ? 'L\'image est projetée par ' + T('projecteur') + (has('ecran') ? ', et reprise sur ' + T('ecran') : '') + '.' : has('ecran') ? 'L\'image s\'affiche sur ' + T('ecran') + '.' : '',
+      has('partage') ? 'Pour montrer l\'écran de son ordinateur, on passe par ' + T('partage') + '.' : '');
+    para(has('visio') ? 'Les réunions à distance se font avec ' + T('visio') + '.' : '', has('camera') ? 'La salle est filmée par ' + T('camera') + '.' : '',
+      has('regie') ? 'Les images vont vers ' + T('regie') + ' pour la captation.' : '');
+    para(has('micros') ? 'Les voix sont captées par ' + T('micros') + '.' : '', has('dsp') ? 'Le son est réglé par ' + T('dsp') + '.' : '',
+      has('enceintes') ? (n('enceintes') > 1 ? 'Il sort par les enceintes (' + T('enceintes') + ')' : 'Il sort par l\'enceinte ' + T('enceintes')).replace(/^Il/, has('dsp') ? 'Il' : 'Le son') + (has('ampli') ? ', alimentée' + (n('enceintes') > 1 ? 's' : '') + ' par ' + T('ampli') : '') + '.' : '');
+    para(has('switch') ? 'Les appareils en réseau sont reliés entre eux par ' + T('switch') + (poe ? ', qui alimente aussi ceux en PoE' : '') + '.' : '');
+    para(has('reservation') ? 'Les réservations de la salle se voient sur ' + T('reservation') + '.' : '');
+    const garde = rows.filter(x => x.existant);
+    if (out.length) para(garde.length ? 'Déjà sur place et conservé : ' + list(group(garde)) + '.' : '');
+    return out.join('\n');
+  }
+  /** Explication proposée, tenue à jour tant que personne ne l'a réécrite. Renvoie true si le texte a changé. */
+  function suggest(p, texte) {
+    if (p.fonctionnement !== p.explique) return false;
+    if (p.fonctionnement === texte) return false;
+    p.fonctionnement = p.explique = texte;
+    return true;
   }
 
   /* ---------------- Filtres du catalogue ---------------- */
@@ -648,7 +665,21 @@
     return textes.filter((t, i) => sets[i].size && !sets.some((s, j) => j !== i && dans(sets[i], s) && (s.size > sets[i].size || j < i)));
   }
 
-  const api = { options, similar, sansRedite, filter, traitsOf, visible, rank, SCHEMA, ETAT, answered, stateOf, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, autoCable, compat, applyFix, adapt, dismiss, rename, orphans, parseTable, markdown };
+  /** Caractéristiques rangées par critère, pour comparer. produits : [[phrases], …] → [{ label, diff, cells: [[{ t, commun }]] }].
+      Une phrase va dans son premier critère ; elle est reprise dans un autre seulement si, sans elle, la case serait vide à tort. */
+  function comparaison(produits, criteres) {
+    const tests = criteres.map(c => [c.label, new RegExp(c.motif)]), cle = t => [...new Set(norm(t).split(' ').filter(w => w && !SMALL.has(w)))].sort().join(' ');
+    const premier = produits.map(l => l.map(t => (tests.find(([, re]) => re.test(t)) || ['Autres'])[0]));
+    return [...tests.map(x => x[0]), 'Autres'].map(label => {
+      if (!premier.some(l => l.includes(label))) return null;
+      const re = (tests.find(x => x[0] === label) || [])[1];
+      const brut = produits.map((l, i) => { const a = l.filter((t, j) => premier[i][j] === label); return a.length || !re ? a : l.filter(t => re.test(t)); });
+      const cles = brut.map(l => l.map(cle)), commun = k => cles.every(l => l.includes(k));
+      return { label, diff: produits.length > 1 && cles.some(l => l.some(k => !commun(k))), cells: brut.map((l, i) => l.map((t, j) => ({ t, commun: produits.length > 1 && commun(cles[i][j]) }))) };
+    }).filter(Boolean);
+  }
+
+  const api = { options, comparaison, existant, rolesOf, accessoire, explain, suggest, similar, sansRedite, filter, traitsOf, visible, rank, SCHEMA, ETAT, answered, stateOf, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, autoCable, compat, applyFix, adapt, dismiss, rename, orphans, parseTable };
   if (typeof window !== 'undefined') window.DIAGSAV_PROJETS_ENGINE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

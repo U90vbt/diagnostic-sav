@@ -22,7 +22,6 @@ const SHELL = [
   'fichiers.js',
   'projets.js',
   'reco-engine.js',
-  'reco-export.js',
   'data/connectique.json',
   './',
   'index.html',

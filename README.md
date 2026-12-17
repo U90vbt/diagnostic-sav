@@ -21,7 +21,6 @@ Site web statique qui remplace les procédures papier par un arbre de décision 
 ├── projets-engine.js      Projets : contrôle de cohérence, tableaux collés, Markdown (site et tests)
 ├── fichiers.js            Projets : pièces jointes (IndexedDB) et lecture des tableaux .xlsx et .csv
 ├── projets.js             Onglet Projets (chargé à la demande)
-├── reco-export.js         Export du dossier avant-vente en PDF et en .xlsx (chargé à la demande)
 ├── editor.js              Éditeur des procédures (chargé seulement à l'ouverture de l'onglet)
 ├── pdf.js                 Générateur PDF minimal (chargé seulement à l'export)
 ├── sw.js                  Service worker (mode hors ligne)
@@ -331,7 +330,7 @@ Onglet **Projets** (`#/projets`) : le cœur du site. Un projet se remplit en qua
 - **Contrôle** (`projets-engine.js`, fonction `check`) : exigences sans réponse, produits écartés encore présents, total annoncé, prix absents, matériel câblé mais non listé, matériel non relié, ports en double, nombre de ports, budget PoE, points en retard, risques forts sans plan B.
 - **Incompatibilités** : `data/projets.json › incompatibilites` liste les couples de matériels à signaler, chacun avec sa source constructeur.
 - **PoE** : une norme saisie compte pour son maximum (PoE 15,4 W, PoE+ 30 W, PoE++ 60 W, type 4 90 W) ; saisir des watts pour une valeur exacte.
-- **Exports** : PDF client (sans risques ni produits écartés), PDF complet, `.xlsx`, Markdown pour Notion.
+- **Exports** : PDF client (sans risques ni produits écartés), PDF complet.
 - **Prix et suivi** (points à confirmer, risques, choix) : masqués pour le moment (`projets-engine.js › options`). Les valeurs déjà saisies sont conservées dans le projet.
 - **Choix du matériel** : fenêtre de recherche par familles, en cartes (marque, modèle, type, synonymes, une faute de frappe tolérée). Un appareil hors catalogue s'ajoute avec un nom et un descriptif. Un clic sur un appareil du projet ouvre son descriptif, sa source et ses branchements.
 - **Compatibilité du matériel** (`projets-engine.js`, fonction `compat` ; capacités et sources dans `data/projets.json › compatibilite`) : ports, ports PoE, watts par port et budget du switch, voies de micros et réseau audio (Dante, AVB) du processeur, entrées analogiques et antennes des micros sans fil, amplis, accessoires. À chaque changement, les lignes **proposées par le site et jamais modifiées** s'adaptent (avec « Annuler ») ; celles choisies à la main ne changent jamais, un message propose la correction.

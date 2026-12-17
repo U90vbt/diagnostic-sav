@@ -1,4 +1,38 @@
 {
+  "criteres": [
+    {"label": "Taille", "motif": "\\d ?\"|\\bTailles?\\b|pouces"},
+    {"label": "Luminosité", "motif": "Luminosité|lumens|\\blm\\b|cd/m²|\\bnits\\b"},
+    {"label": "Résolution", "motif": "Résolution|\\b[458]K|\\bU?FHD\\b|\\bUHD\\b|Full HD|WUXGA|\\bPitch\\b"},
+    {"label": "Image", "motif": "Contraste|HDR|Ratio|\\bFormat \\d|[Aa]ngle de vision|[Aa]ntireflet|anti-reflet|laser|LED\\b|Dalle"},
+    {"label": "Système", "motif": "Android|webOS|Tizen|Windows|MDEP|Intel"},
+    {"label": "Utilisation", "motif": "\\d{2} ?/ ?7|h/7|24 h|[Pp]ortrait"},
+    {"label": "PoE", "motif": "\\bPoE"},
+    {"label": "Ports réseau", "motif": "\\bports? |SFP|Gigabit|\\d ?Gb"},
+    {"label": "Réseau audio et vidéo", "motif": "Dante|\\bAVB\\b|\\bNDI|AES67|sur IP|RTMP|RTSP"},
+    {"label": "Connexions", "motif": "HDMI|USB|SDI\\b|HDBaseT|DisplayPort|RJ45|XLR|[Ee]ntrées?\\b|[Ss]orties?\\b"},
+    {"label": "Sans fil", "motif": "[Ss]ans fil|Wi-?Fi|Bluetooth|Miracast|AirPlay"},
+    {"label": "Caméra", "motif": "[Cc]améra|[Zz]oom optique|[Zz]oom numérique|champ de vision|[Cc]apteur|[Oo]ptique|[Cc]adrage|[Ss]uivi"},
+    {"label": "Captation du son", "motif": "[Mm]icros?\\b|lobes|[Cc]aptation|MEMS|capsules|[Cc]ouverture"},
+    {"label": "Traitement du son", "motif": "\\bAEC\\b|\\bDSP\\b|[Rr]éduction|réverbération|[Cc]anaux|[Vv]oies|IntelliMix"},
+    {"label": "Puissance", "motif": "\\d ?W\\b|impédance|100 V"},
+    {"label": "Compatibilité", "motif": "[Cc]ertifi|[Cc]ompatible|\\bTeams\\b|\\bZoom\\b|BYO[DM]"},
+    {"label": "Gestion", "motif": "[Gg]estion|[Ss]upervision|[Cc]onfiguration|[Cc]ontrôle|[Pp]ilotage|[Cc]loud"},
+    {"label": "Garantie", "motif": "[Gg]arantie"}
+  ],
+  "fonctions": [
+    {"id": "ecran", "label": "Écran", "familles": ["ecran", "ecran-interactif", "led-tout-en-un", "led-caisson"], "aussi": ["neat-neat-board-32", "neat-neat-board-50", "neat-neat-board-pro", "yealink-meetingboard-pro-65", "yealink-meetingboard-pro-86", "yealink-meetingboard-c-65-75", "dten-d7x-55-75", "dten-d7x-dual"]},
+    {"id": "projecteur", "label": "Vidéoprojecteur", "familles": ["videoprojecteur"]},
+    {"id": "visio", "label": "Visioconférence", "familles": ["visio"], "sauf": ["yealink-mcore-4", "yealink-mtouch-plus", "yealink-avhub"]},
+    {"id": "camera", "label": "Caméra", "familles": ["camera-usb", "camera-ptz"], "sauf": ["panasonic-aw-rp60"]},
+    {"id": "micros", "label": "Micros", "familles": ["micro-conference", "micro-hf"], "accessoires": ["shure-a900-r-gm", "shure-ua844-swb", "shure-ua874"]},
+    {"id": "dsp", "label": "Traitement audio", "familles": ["dsp"], "sauf": ["biamp-tesira-ex-ubt", "biamp-tesira-connect-tc5", "shure-aniusb-matrix"]},
+    {"id": "ampli", "label": "Amplificateur", "familles": ["ampli"]},
+    {"id": "enceintes", "label": "Enceintes", "familles": ["enceinte", "enceinte-ip"], "aussi": ["sonos-era-300"]},
+    {"id": "partage", "label": "Partage d'écran", "familles": ["presentation-sans-fil"]},
+    {"id": "regie", "label": "Captation", "familles": ["regie-captation"]},
+    {"id": "switch", "label": "Switch réseau", "familles": ["switch-reseau"]},
+    {"id": "reservation", "label": "Réservation de salle", "familles": ["gestion-salle"], "sauf": ["roomz-sensors", "yealink-yps20", "yealink-roomsensor"]}
+  ],
   "filtres": [
     {"label": "PoE", "motif": "\\bPoE"},
     {"label": "Dante", "motif": "\\bDante"},

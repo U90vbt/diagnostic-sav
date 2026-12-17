@@ -45,17 +45,9 @@
   }
 
   /** Liste déroulante de produits, groupée par famille (ordre de decisions.json). */
-  function productSelect(attrs, selected, filter) {
-    const { products, families } = A.data();
-    const groups = [...families.entries()].map(([fid, f]) => {
-      const items = [...products.entries()].filter(([, p]) => p.family === fid && (!filter || filter(p)));
-      if (!items.length) return null;
-      return h('optgroup', { label: f.label },
-        items.sort((a, b) => A.productLabel(a[1]).localeCompare(A.productLabel(b[1]), 'fr'))
-          .map(([id, p]) => h('option', { value: id, selected: id === selected }, A.productLabel(p))));
-    });
-    return h('select', Object.assign({ class: 'pp-select' }, attrs), h('option', { value: '' }, attrs.placeholder || 'Choisir un produit…'), groups);
-  }
+  /** Recherche de produit et ajout à un projet : fournis par projets.js. À appeler avant d'afficher un champ de recherche. */
+  let P = null;
+  const loadSearch = async () => { P = P || await A.loadProjets(); await P.pret(); return P; };
   const productLink = (id) => {
     const p = A.data().products.get(id);
     return p ? h('a', { href: '#/produits/' + encodeURIComponent(id) }, A.productLabel(p)) : id;
@@ -209,7 +201,7 @@
     const names = { poe: 'Budget PoE', video: 'Débit vidéo', longueurs: 'Longueurs de liaison' };
     A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Outils', href: '#/outils' }, { label: names[tool] }]);
     let O;
-    try { O = await A.loadJson('data/outils.json'); } catch (err) { fill(root, errorBox(err)); return; }
+    try { await loadSearch(); O = await A.loadJson('data/outils.json'); } catch (err) { fill(root, errorBox(err)); return; }
     const body = h('div', { class: 'pp-tool' });
     fill(root, 
       header('Outils réseau', 'Vérifier une installation avant de la proposer', 'Calculs faits sur l\'appareil, avec des valeurs de référence modifiables (data/outils.json).'),
@@ -241,8 +233,7 @@
       cfg.switchs.map(s => { const p = A.data().products.get(s.product); return h('option', { value: s.product, selected: st.sw === s.product }, (p ? A.productLabel(p) : s.product) + ' — ' + s.budget + ' W, ' + s.ports + ' ports PoE'); }),
       h('option', { value: '', selected: !st.sw }, 'Autre switch (saisir le budget)'));
     const customBox = h('div', { class: 'pp-inline' });
-    const addSel = productSelect({ id: 'poe-add', placeholder: '+ Ajouter un appareil du catalogue…' }, '', p => cfg.appareils.some(a => A.data().products.get(a.product) === p));
-    addSel.addEventListener('change', () => { if (addSel.value) { st.rows.push({ product: addSel.value, qty: 1 }); addSel.value = ''; save(); } });
+    const addSel = P.chercheur({ id: 'poe-add', label: 'Ajouter un appareil alimenté', placeholder: 'Ajouter un appareil : marque ou modèle', vider: false, garder: id => cfg.appareils.some(a => a.product === id), onPick: id => { if (!id) return; st.rows.push({ product: id, qty: 1 }); addSel.value = ''; addSel.querySelector('input').value = ''; save(); } });
 
     function draw() {
       const sw = cfg.switchs.find(s => s.product === st.sw);
@@ -446,45 +437,42 @@
     A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Outils', href: '#/outils' }, { label: 'Comparer' }]);
     let cat;
     try { cat = await A.loadCatalogue(); } catch (err) { fill(root, errorBox(err)); return; }
-    let news = null;
+    let news = null, E = null, criteres = [];
     try { news = await A.loadJson('data/news.json'); } catch { /* facultatif */ }
+    try { await loadSearch(); E = await A.loadScript('projets-engine.js', 'DIAGSAV_PROJETS_ENGINE'); criteres = (await A.loadJson('data/projets.json')).criteres || []; } catch (err) { fill(root, errorBox(err)); return; }
     const d = A.data();
-    const ids = (params.ids || '').split(',').filter(id => d.products.has(id)).slice(0, 3);
+    const ids = [...new Set((params.ids || '').split(','))].filter(id => d.products.has(id)).slice(0, 3);
     const setIds = (next) => navigate('#/comparer' + (next.filter(Boolean).length ? '?ids=' + next.filter(Boolean).map(encodeURIComponent).join(',') : ''), { replace: true });
-    const slots = [0, 1, 2].map(i => {
-      const s = productSelect({ id: 'cmp-' + i, 'aria-label': 'Produit ' + (i + 1), placeholder: 'Produit ' + (i + 1) + '…' }, ids[i] || '');
-      s.addEventListener('change', () => { const next = [...ids]; next[i] = s.value; setIds(next); });
-      return s;
-    });
+    const slots = [0, 1, 2].slice(0, Math.max(2, ids.length + 1)).map(i => P.chercheur({ id: 'cmp-' + i, label: 'Produit ' + (i + 1), placeholder: i < 2 ? 'Produit ' + (i + 1) + ' : marque, modèle ou type' : 'Un troisième, si besoin', value: ids[i] || '',
+      garder: id => id === ids[i] || !ids.includes(id), pres: ids.filter((x, k) => k !== i).slice(0, 1), onPick: id => { const next = [...ids]; next[i] = id; setIds(next); } }));
     const cols = ids.map(id => {
       const entry = cat.products[id] || {};
-      const extra = (entry.extra || []).flatMap(ex => (ex.facts || []).map(f => f + ' (' + A.sourceLabel(ex.source, ex.page) + (ex.status === 'draft' ? ', à valider' : '') + ')'));
-      return { id, p: d.products.get(id), facts: (entry.facts || []).concat(extra) };
+      const facts = E.sansRedite((entry.facts || []).concat((entry.extra || []).flatMap(ex => ex.facts || [])));
+      const sources = [...new Set([A.productSourceLabel(d.products.get(id)), ...(entry.extra || []).map(ex => A.sourceLabel(ex.source, ex.page) + (ex.status === 'draft' ? ', à valider' : ''))])];
+      return { id, p: d.products.get(id), facts, sources };
     });
-    const row = (label, fn) => h('tr', null, h('th', { scope: 'row' }, label), cols.map(c => h('td', null, fn(c))));
-    const symLinks = (c) => {
-      const fam = d.families.get(c.p.family);
-      const list = ((fam && fam.symptoms) || []).map(sid => d.symptoms.get(sid)).filter(Boolean);
-      return list.length ? h('ul', { class: 'pp-list' }, list.map(s => h('li', null, h('a', { href: A.diagHash(s.id, [s.start]) }, s.title)))) : '—';
-    };
+    const many = cols.length > 1, differ = fn => many && new Set(cols.map(c => A.normalize(fn(c)))).size > 1;
+    const row = (label, fn, diff = null) => h('tr', { class: diff == null || !many ? null : diff ? 'is-diff' : 'is-same' }, h('th', { scope: 'row' }, label, diff === false && many ? h('span', { class: 'cmp-same' }, 'identique') : null), cols.map((c, i) => h('td', null, fn(c, i))));
+    const text = (label, fn) => { const x = differ(fn); return row(label, c => x ? h('span', { class: 'cmp-diff' }, fn(c)) : fn(c), x); };
+    const rows = E.comparaison(cols.map(c => c.facts), criteres);
     const newsFor = (c) => {
       const items = news ? news.items.filter(n => (n.products || []).includes(c.id)) : [];
       return items.length ? h('ul', { class: 'pp-list' }, items.map(n => h('li', null, h('a', { href: '#/veille' }, n.title)))) : '—';
     };
     fill(root, 
-      header('Catalogue produit', 'Comparer des produits', 'Choisissez deux ou trois produits du catalogue : caractéristiques sourcées, diagnostics et actualités liés.'),
+      header('Catalogue produit', 'Comparer des produits', 'Choisissez deux ou trois produits du catalogue. Les différences sont en bleu.'),
       h('div', { class: 'pp-cmp-pick' }, slots),
       cols.length ? h('div', { class: 'pp-table-wrap' }, h('table', { class: 'pp-table pp-cmp' },
         h('thead', null, h('tr', null, h('td', null), cols.map(c => h('th', { scope: 'col' }, h('a', { href: '#/produits/' + encodeURIComponent(c.id) }, A.productLabel(c.p)),
-          c.p.status === 'draft' ? [' ', h('span', { class: 'badge badge--draft' }, 'À valider')] : null)))),
+          c.p.status === 'draft' ? [' ', h('span', { class: 'badge badge--draft' }, 'À valider')] : null,
+          h('button', { type: 'button', class: 'btn btn--small cmp-add', 'aria-label': 'Ajouter ' + A.productLabel(c.p) + ' à un projet', onclick: () => P.ajouterA(c.id) }, 'Ajouter à un projet'))))),
         h('tbody', null,
-          row('Famille', c => (d.families.get(c.p.family) || {}).label || '—'),
-          row('Type', c => c.p.type),
-          row('Caractéristiques', c => c.facts.length ? h('ul', { class: 'pp-list' }, c.facts.map(f => h('li', null, f))) : '—'),
-          row('Source', c => A.productSourceLabel(c.p) + (c.p.ref ? ' · réf. ' + c.p.ref : '')),
-          row('Diagnostics', symLinks),
-          row('Veille', newsFor)))) : h('p', { class: 'empty' }, 'Choisissez au moins un produit.'),
-      cols.length ? h('p', { class: 'pp-actions' }, h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => A.copyText(
+          text('Famille', c => (d.families.get(c.p.family) || {}).label || '—'),
+          text('Type', c => c.p.type),
+          rows.map(r => row(r.label, (c, i) => r.cells[i].length ? h('ul', { class: 'pp-list' }, r.cells[i].map(x => h('li', { class: r.diff && !x.commun ? 'cmp-diff' : null }, x.t))) : h('span', { class: 'muted' }, 'Non précisé'), r.diff)),
+          row('Source', c => c.sources.join(' ; ') + (c.p.ref ? ' · réf. ' + c.p.ref : '')),
+          cols.some(c => newsFor(c) !== '—') ? row('Veille', newsFor) : null))) : h('p', { class: 'empty' }, 'Choisissez au moins un produit.'),
+      cols.length ? h('p', { class: 'pp-actions' }, many && root.isConnected ? h('label', { class: 'pp-choice cmp-only' }, h('input', { type: 'checkbox', onchange: e => root.querySelector('.pp-cmp').classList.toggle('is-only', e.target.checked) }), h('span', null, 'Voir seulement les différences')) : null, h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => A.copyText(
         'Comparaison\n' + cols.map(c => '\n' + A.productLabel(c.p) + ' (' + c.p.type + ', ' + A.productSourceLabel(c.p) + ')\n' + c.facts.map(f => '- ' + f).join('\n')).join('\n'), 'Comparaison copiée') }, 'Copier la comparaison')) : null);
     focusTitle(root);
   }
@@ -499,7 +487,7 @@
     const tab = sub[0] === 'pret' ? 'pret' : 'checklist';
     A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Outils', href: '#/outils' }, { label: 'Démos et prêt', href: '#/demos' }, { label: tab === 'pret' ? 'Parc de prêt' : 'Préparer une démo' }]);
     let D;
-    try { D = await A.loadJson('data/demos.json'); } catch (err) { fill(root, errorBox(err)); return; }
+    try { await loadSearch(); D = await A.loadJson('data/demos.json'); } catch (err) { fill(root, errorBox(err)); return; }
     const body = h('div');
     fill(root, 
       header('Démos et prêt', tab === 'pret' ? 'Suivre le matériel prêté' : 'Préparer une démonstration',
@@ -531,7 +519,7 @@
     const list = store.get(LOAN_KEY, []);
     const save = () => { store.set(LOAN_KEY, list); loans(box, D); };
     const status = (x) => x.rendu ? 'Rendu le ' + fmtDate(x.rendu) : (x.retour && x.retour < today() ? 'En retard' : 'En prêt');
-    const pSel = productSelect({ id: 'loan-p', placeholder: 'Produit…' }, '');
+    const pSel = P.chercheur({ id: 'loan-p' });
     const serial = h('input', { class: 'pp-input', id: 'loan-sn', autocomplete: 'off', placeholder: 'N° de série' });
     const who = h('input', { class: 'pp-input', id: 'loan-who', autocomplete: 'off', placeholder: 'Client ou société' });
     const out = h('input', { class: 'pp-input', id: 'loan-out', type: 'date', value: today() });
