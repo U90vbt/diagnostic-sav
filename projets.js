@@ -156,11 +156,12 @@
   /** Liste de fiches repliables : une ligne lisible, le formulaire à l'ouverture. */
   function rows(ctx, key, cfg) {
     const box = h('div', { class: 'pj-rows' });
-    const remove = async r => {
-      if (!await askUser('« ' + (cfg.title(r) || 'Cette ligne') + ' » sera supprimé du projet.', 'Supprimer', { title: 'Supprimer cette ligne ?', danger: true })) return;
-      ctx.p[key].splice(ctx.p[key].indexOf(r), 1);
+    const remove = r => {
+      const at = ctx.p[key].indexOf(r), ignore = ctx.p.ignore;
+      ctx.p[key].splice(at, 1);
       if (CABLING.includes(key)) E.dismiss(ctx.p, key, r);
       ctx.changed(); draw();
+      removed(ctx, 'Ligne supprimée' + (cfg.title(r) ? ' : ' + short(cfg.title(r), 60) : ''), c => { putBack(c.p[key], r, at); c.p.ignore = ignore; c.changed(); c.redraw(); });
     };
     const draw = (openIndex = -1) => {
       const list = ctx.p[key];
@@ -320,13 +321,37 @@
     return h('div', { class: 'pj-step', role: 'group', 'aria-label': 'Quantité de ' + row.nom },
       h('button', { type: 'button', 'aria-label': 'Un de moins', onclick: () => set(-1) }, '−'), n, h('button', { type: 'button', 'aria-label': 'Un de plus', onclick: () => set(1) }, '+'));
   }
-  async function drop(ctx, row) {
-    const o = E.orphans(ctx.p, row), mine = [...o.ports, ...o.liaisons].filter(x => x.origine !== 'auto').length;
-    if (!await askUser('« ' + (row.nom || 'Cet appareil') + ' »' + (mine ? ' et ' + (mine > 1 ? 'ses ' + mine + ' branchements' : 'son branchement') : '') + (mine ? ' seront retirés' : ' sera retiré') + ' du projet.', 'Retirer', { title: 'Retirer cet appareil ?', danger: true })) return false;
-    ctx.p.ports = ctx.p.ports.filter(x => !o.ports.includes(x)); ctx.p.liaisons = ctx.p.liaisons.filter(x => !o.liaisons.includes(x));
-    ctx.p.materiel = ctx.p.materiel.filter(x => x !== row);
+  /* Retirer est immédiat ; une barre permet de revenir en arrière pendant quelques secondes. */
+  let live = null, undoBar = null, undoTimer = 0;
+  const hideUndo = () => { clearTimeout(undoTimer); if (undoBar) undoBar.remove(); undoBar = null; };
+  window.addEventListener('hashchange', () => { if (undoBar && !location.hash.startsWith('#/projets/' + undoBar.dataset.id)) hideUndo(); });
+  /** back(ctx) remet ce qui a été retiré, dans la page du projet affichée à ce moment-là. */
+  function removed(ctx, text, back) {
+    hideUndo();
+    const id = ctx.p.id, arm = () => { clearTimeout(undoTimer); undoTimer = setTimeout(hideUndo, 8000); };
+    undoBar = h('div', { class: 'pj-undo', role: 'status', 'data-id': id, onmouseenter: () => clearTimeout(undoTimer), onmouseleave: arm }, h('span', { class: 'pj-undo__text' }, text),
+      h('button', { type: 'button', class: 'pj-undo__btn', onclick: async () => {
+        hideUndo();
+        if (!live || live.p.id !== id) return;
+        await back(live);
+        if (live.onBack) live.onBack();
+      } }, 'Annuler'));
+    document.getElementById('toast').hidden = true;
+    (document.querySelector('dialog[open]') || document.body).append(undoBar);   // au-dessus d'une fenêtre ouverte
+    arm();
+  }
+  const putBack = (list, x, at) => { if (!list.includes(x)) list.splice(Math.min(at, list.length), 0, x); };
+  function drop(ctx, row) {
+    const p = ctx.p, o = E.orphans(p, row), mine = [...o.ports, ...o.liaisons].filter(x => x.origine !== 'auto').length;
+    const at = p.materiel.indexOf(row), ports = o.ports.map(x => [x, p.ports.indexOf(x)]), links = o.liaisons.map(x => [x, p.liaisons.indexOf(x)]);
+    p.ports = p.ports.filter(x => !o.ports.includes(x)); p.liaisons = p.liaisons.filter(x => !o.liaisons.includes(x));
+    p.materiel = p.materiel.filter(x => x !== row);
     ctx.gear();
-    return true;
+    removed(ctx, (row.nom || 'Appareil') + ' retiré' + (mine ? ', avec ' + plural(mine, 'branchement', 'branchements') : ''), c => {
+      putBack(c.p.materiel, row, at);
+      ports.forEach(([x, i]) => putBack(c.p.ports, x, i)); links.forEach(([x, i]) => putBack(c.p.liaisons, x, i));
+      c.gear();
+    });
   }
   function swap(ctx, row, name) {
     const before = row.nom;
@@ -342,7 +367,7 @@
     d.addEventListener('keydown', e => e.stopPropagation());
     const leave = () => d.close();
     window.addEventListener('hashchange', leave);
-    d.addEventListener('close', () => { window.removeEventListener('hashchange', leave); d.remove(); });
+    d.addEventListener('close', () => { window.removeEventListener('hashchange', leave); if (undoBar && d.contains(undoBar)) document.body.append(undoBar); d.remove(); });
     document.body.append(d);
     return d;
   }
@@ -398,9 +423,10 @@
       };
       const reply = grow('pj-ask__a', { 'aria-label': 'Solution proposée', placeholder: 'Votre réponse' }, b.solution, v => { b.solution = v; show(); count(); ctx.changed(); });
       const ask = grow('pj-ask__q', { 'aria-label': 'Exigence', placeholder: 'Exigence', onkeydown: enter(() => reply.ta.focus()) }, b.exigence, v => { b.exigence = v; ctx.changed(); });
-      const del = h('button', { type: 'button', class: 'pj-close pj-ask__del', 'aria-label': 'Supprimer l\'exigence', onclick: async () => {
-        if ((b.exigence + b.solution).trim() && !await askUser('« ' + short(b.exigence || 'Cette ligne', 90) + ' » et sa réponse seront supprimées.', 'Supprimer', { title: 'Supprimer cette exigence ?', danger: true })) return;
-        ctx.p.besoins.splice(ctx.p.besoins.indexOf(b), 1); li.remove(); count(); ctx.changed(); next.ta.focus();
+      const del = h('button', { type: 'button', class: 'pj-close pj-ask__del', 'aria-label': 'Supprimer l\'exigence', onclick: () => {
+        const at = ctx.p.besoins.indexOf(b);
+        ctx.p.besoins.splice(at, 1); li.remove(); count(); ctx.changed(); next.ta.focus({ preventScroll: true });
+        if ((b.exigence + b.solution).trim()) removed(ctx, 'Exigence supprimée' + (b.exigence ? ' : ' + short(b.exigence, 60) : ''), c => { putBack(c.p.besoins, b, at); c.changed(); c.redraw(); });
       } }, '✕');
       show();
       li.append(mark, h('div', { class: 'pj-ask__text' }, ask.box, reply.box), state, del);
@@ -439,7 +465,10 @@
       let l = []; try { l = await F.list(ctx.p.id); } catch { /* stockage indisponible : signalé à l'ajout */ }
       box.hidden = !l.length;
       fill(box, l.map(x => h('li', { class: 'pj-file' }, h('button', { type: 'button', class: 'pj-file__open', onclick: () => F.open(x) }, glyph('pj-file__icon', PAGE), h('span', { class: 'pj-file__name' }, x.nom), h('span', { class: 'pj-file__size' }, weight(x.taille))),
-        h('button', { type: 'button', class: 'pj-close pj-ask__del', 'aria-label': 'Retirer ' + x.nom, onclick: async () => { if (await askUser('« ' + x.nom + ' » sera retiré du projet.', 'Retirer', { title: 'Retirer ce fichier ?', danger: true })) { await F.remove(x.id); draw(); } } }, '✕'))));
+        h('button', { type: 'button', class: 'pj-close pj-ask__del', 'aria-label': 'Retirer ' + x.nom, onclick: async () => {
+          await F.remove(x.id); draw();
+          removed(ctx, x.nom + ' retiré', async c => { try { await F.add(c.p.id, new File([x.blob], x.nom)); } catch { toast('Ce fichier n\'a pas pu être remis'); } c.redraw(); });
+        } }, '✕'))));
     };
     const take = async files => {
       let n = 0, rows = [];
@@ -484,9 +513,9 @@
       x && (f.facts || []).length ? h('ul', { class: 'pj-facts' }, f.facts.concat(more).filter(t => bare(t) !== bare(x.sub)).map(t => h('li', null, t))) : null,
       wires.length ? h('section', null, h('h3', { class: 'pj-sheet__h' }, 'Branché à'), h('ul', { class: 'pj-wires' }, wires.map(([a, b]) => h('li', null, h('span', null, a), b ? h('span', { class: 'muted' }, b) : null)))) : null,
       x ? h('p', { class: 'pp-note' }, 'Source : ' + A.productSourceLabel(x.p) + (x.p.status === 'draft' ? ', à valider' : '') + '. ', x.p.url ? h('a', { href: x.p.url, target: '_blank', rel: 'noopener' }, 'Fiche constructeur') : h('a', { href: '#/produits/' + encodeURIComponent(x.id) }, 'Fiche complète')) : null),
-      h('footer', { class: 'pj-sheet__foot' }, stepper(row, () => ctx.gear(), async () => { if (await drop(ctx, row)) d.close(); }),
+      h('footer', { class: 'pj-sheet__foot' }, stepper(row, () => ctx.gear(), () => { d.close(); drop(ctx, row); }),
         h('button', { type: 'button', class: 'btn btn--small', onclick: () => { d.close(); picker(ctx, { replace: row }); } }, 'Remplacer'),
-        h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: async () => { if (await drop(ctx, row)) d.close(); } }, 'Retirer')));
+        h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: () => { d.close(); drop(ctx, row); } }, 'Retirer')));
     d.showModal();
   }
 
@@ -506,7 +535,8 @@
     };
     let last = [];
     ctx.onGear = done => { last = done; };
-    d.addEventListener('close', () => { ctx.onGear = null; });
+    ctx.onBack = () => draw(false);
+    d.addEventListener('close', () => { ctx.onGear = ctx.onBack = null; });
     /** Dernier changement, ou premier point qui ne va pas, sans quitter la fenêtre. */
     const notice = () => {
       if (last.length) return h('span', { class: 'pj-picker__note pj-picker__note--ok' }, 'Adapté : ' + change(last[0]) + '.');
@@ -519,7 +549,7 @@
       return h('li', { class: 'pj-card' + (row && !replace ? ' is-in' : '') },
         h('div', { class: 'pj-card__top' }, tile(FAMILY_ICON[x.famille]), h('div', { class: 'pj-card__id' }, h('h3', { class: 'pj-card__name' }, x.value), h('p', { class: 'pj-card__type' }, x.sub))),
         h('ul', { class: 'pj-card__facts' }, f.filter(t => bare(t) !== bare(x.sub)).slice(0, 3).map(t => h('li', null, t))),
-        h('div', { class: 'pj-card__act' }, row && !replace ? stepper(row, () => { ctx.gear(); footer(); }, async () => { if (await drop(ctx, row)) draw(false); })
+        h('div', { class: 'pj-card__act' }, row && !replace ? stepper(row, () => { ctx.gear(); footer(); }, () => { drop(ctx, row); draw(false); })
           : h('button', { type: 'button', class: 'btn btn--small', 'aria-label': (replace ? 'Choisir ' : 'Ajouter ') + x.value, disabled: replace && plain(replace.nom) === plain(x.value), onclick: () => put(x.value, x.groupe) }, replace ? 'Choisir' : 'Ajouter')));
     };
     function draw(top = true) {
@@ -580,7 +610,8 @@
           h('ul', { class: 'pj-gear' }, groups.get(g).map(row => h('li', { class: 'pj-item' },
             h('button', { type: 'button', class: 'pj-item__open', onclick: () => sheet(ctx, row) }, tile(iconOf(row)),
               h('span', { class: 'pj-item__main' }, h('span', { class: 'pj-item__name' }, row.nom || 'Sans nom'), h('span', { class: 'pj-item__type' }, describe(row) || 'Hors catalogue'))),
-            stepper(row, () => ctx.gear(), () => drop(ctx, row))))))), bring];
+            stepper(row, () => ctx.gear(), () => drop(ctx, row)),
+            h('button', { type: 'button', class: 'pj-close pj-ask__del pj-item__del', title: 'Retirer', 'aria-label': 'Retirer ' + (row.nom || 'cet appareil'), onclick: () => drop(ctx, row) }, '✕')))))), bring];
     },
 
     cablage: ctx => {
@@ -701,7 +732,7 @@
     const body = h('div');
     const crumbs = () => A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Projets', href: '#/projets' }, { label: p.nom || 'Sans nom' }]);
     const ctx = {
-      p, onChange: null, onGear: null,
+      p, onChange: null, onGear: null, onBack: null,
       title() { title.textContent = p.nom || 'Sans nom'; who.textContent = [p.client, p.echeance && 'fin le ' + fmtDate(p.echeance)].filter(Boolean).join(', '); crumbs(); },
       refresh() {
         const s = status(counts(p));
@@ -727,6 +758,7 @@
     };
     if (tab === 'cablage') { E.autoCable(p, info, regCable); save(p, false); }
     const edit = h('button', { type: 'button', class: 'pj-close pj-name__edit', 'aria-label': 'Modifier le nom, le client et la date', onclick: () => infos(ctx) }, glyph('', PENCIL));
+    live = ctx;
     ctx.bad = fit(p).list.filter(x => x.niveau !== 'info').map(x => x.sur);
     ctx.title(); ctx.refresh();
     fill(root, h('header', { class: 'pj-head' }, h('div', { class: 'pj-name' }, title, edit), h('p', { class: 'pj-meta' }, badge, who)),

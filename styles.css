@@ -1592,3 +1592,14 @@ select.pj-pill option { background: var(--surface-2); color: var(--text); }
 @media (max-width: 600px) { .pfold__head { padding: 0 18px; } .pfold__body { padding: 4px 12px 14px; } }
 .pwith__title { margin: 0 0 14px; }
 .pdetail__nav { gap: 8px; }
+
+/* Retrait immédiat, avec retour possible */
+.pj-undo { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 8px; max-width: min(560px, calc(100vw - 32px)); padding: 6px 8px 6px 22px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--surface-3); color: var(--text); animation: toast-in .25s var(--ease); }
+.pj-undo__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pj-undo__btn { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: none; color: var(--blue-ink); font: inherit; font-weight: 500; cursor: pointer; }
+.pj-undo__btn:hover { background: var(--surface-2); }
+dialog .pj-undo { bottom: 104px; }
+body:has(.pj-undo) .toast { bottom: 96px; }
+.pj-item__del { margin: 0 -6px 0 -4px; }
+@media (max-width: 600px) { .pj-item__del { display: none; } }
+@media print { .pj-undo { display: none; } }
