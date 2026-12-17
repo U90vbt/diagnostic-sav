@@ -54,7 +54,8 @@
 
   const carte = m => h('li', null, h('a', { class: 'mod-card', href: adresse(m) }, h('span', { class: 'mod-card__plan' }, plan(m, m.longueur, m.largeur, {}, true)),
     h('h3', { class: 'mod-card__t' }, m.titre), h('p', { class: 'mod-card__n' }, m.personnes + ', ' + fmt(m.longueur) + '\u00a0×\u00a0' + fmt(m.largeur) + '\u00a0m'), h('p', { class: 'mod-card__d' }, m.texte)));
-  const cartes = async () => (await load()).modeles.map(carte);
+  /** Accueil : une ligne de plans, sans texte d'explication. */
+  const cartes = async () => (await load()).modeles.map(m => h('li', null, h('a', { class: 'mod-mini', href: adresse(m) }, h('span', { class: 'mod-mini__plan' }, plan(m, m.longueur, m.largeur, {}, true)), h('span', null, h('b', null, m.titre), h('small', null, m.personnes)))));
 
   /* ---------- pages ---------- */
   async function render(route, root) {

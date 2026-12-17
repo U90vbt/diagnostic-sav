@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#171b20">
-  <meta name="diagsav-version" content="1.39.0">
+  <meta name="diagsav-version" content="1.40.0">
   <meta name="description" content="Du brief au dossier technique : besoin, matériel, câblage et contrôle de cohérence.">
   <title>Assistant AV — Dossiers de projet audiovisuel</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -34,7 +34,7 @@
       }
     }, 8000);
   </script>
-  <link rel="stylesheet" href="styles.css?v=1.39.0">
+  <link rel="stylesheet" href="styles.css?v=1.40.0">
 </head>
 <body>
   <a class="skip-link" href="#app">Aller au contenu</a>
@@ -119,34 +119,40 @@
           <div id="hub-new"></div>
         </div>
         <figure class="plan" id="hub-plan" aria-hidden="true">
-          <svg class="plan__svg" viewBox="0 0 534 420" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="plan__svg" viewBox="0 0 534 446" fill="none" stroke-linecap="round" stroke-linejoin="round">
             <defs><linearGradient id="plan-view" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".2"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
             <path class="plan-wall" d="M404 380H42a10 10 0 0 1-10-10V42a10 10 0 0 1 10-10h450a10 10 0 0 1 10 10v328a10 10 0 0 1-10 10h-14"/>
             <path class="plan-door" d="M478 380v-74a74 74 0 0 0-74 74"/>
             <g class="plan-seat"><rect x="196" y="168" width="22" height="12" rx="5"/><rect x="196" y="268" width="22" height="12" rx="5"/><rect x="236" y="168" width="22" height="12" rx="5"/><rect x="236" y="268" width="22" height="12" rx="5"/><rect x="276" y="168" width="22" height="12" rx="5"/><rect x="276" y="268" width="22" height="12" rx="5"/><rect x="316" y="168" width="22" height="12" rx="5"/><rect x="316" y="268" width="22" height="12" rx="5"/></g>
             <rect class="plan-table" x="184" y="186" width="166" height="76" rx="16"/>
-            <g class="plan-wire plan-old"><path pathLength="1" d="M70 344V58h117"/><path pathLength="1" d="M70 344V91"/><path pathLength="1" d="M70 344h384V91"/></g>
-            <path class="plan-wire plan-wire--mic" pathLength="1" d="M254 224H70v120"/>
-            <path class="plan-flow plan-flow--in" pathLength="100" d="M254 224H70v120"/>
-            <g class="plan-flow plan-flow--out"><path pathLength="100" d="M70 344V91"/><path pathLength="100" d="M70 344h384V91"/></g>
-            <g class="plan-gear plan-old" style="--d:.1s"><path class="plan-view" d="M187 48h160l96 300H91z" fill="url(#plan-view)"/><path class="plan-screen" d="M187 48h160"/><text x="267" y="80">Écran</text></g>
-            <g class="plan-gear plan-mic" style="--d:.8s"><circle class="plan-wave" cx="267" cy="224" r="46"/><circle class="plan-zone" cx="267" cy="224" r="118"/><rect class="plan-box" x="254" y="211" width="26" height="26" rx="5"/><text x="290" y="229" class="plan-left">Micro</text></g>
-            <g class="plan-gear plan-old plan-spk" style="--d:1.5s"><path class="plan-son" d="M98 66a14 14 0 0 1 0 20M106 58a26 26 0 0 1 0 36"/><path class="plan-son" d="M426 66a14 14 0 0 0 0 20M418 58a26 26 0 0 0 0 36"/><rect class="plan-box" x="61" y="62" width="20" height="28" rx="5"/><rect class="plan-box" x="444" y="62" width="20" height="28" rx="5"/><text x="454" y="50">Enceintes</text></g>
-            <g class="plan-gear plan-rack" style="--d:2.2s"><rect class="plan-box" x="50" y="320" width="40" height="46" rx="6"/><path class="plan-box" d="M60 333h20M60 343h20M60 353h20"/><text x="100" y="364" class="plan-left">Baie et switch</text></g>
+            <g class="plan-wire plan-old"><path pathLength="1" d="M70 344V54h117"/><path pathLength="1" d="M70 344V91"/><path pathLength="1" d="M70 344h384V91"/></g>
+            <g class="plan-wire"><path pathLength="1" d="M254 224H70v120"/><path pathLength="1" d="M256 64H136v272H90"/><path pathLength="1" d="M70 366v42"/></g>
+            <g class="plan-gear plan-old" style="--d:.1s"><path class="plan-view" d="M187 48h160l96 300H91z" fill="url(#plan-view)"/><path class="plan-screen" d="M187 48h160"/><path class="plan-remote plan-tile" d="M246 48h42"/><text x="358" y="53" class="plan-left">Écran</text></g>
+            <g class="plan-cone"><path d="M267 68l-26 110h52z"/></g>
+            <g class="plan-talk"><path class="plan-beam" d="M267 224l-34-50h28z"/><rect x="236" y="168" width="22" height="12" rx="5"/><path class="plan-arc" d="M239 161a12 12 0 0 1 16 0M234 154a20 20 0 0 1 26 0"/></g>
+            <g class="plan-talk plan-talk--b"><path class="plan-beam" d="M267 224l46 50h28z"/><rect x="316" y="268" width="22" height="12" rx="5"/><path class="plan-arc" d="M319 287a12 12 0 0 0 16 0M314 294a20 20 0 0 0 26 0"/></g>
+            <g class="plan-flow"><path pathLength="100" d="M254 224H70v120"/><path pathLength="100" d="M256 64H136v272H90"/></g>
+            <path class="plan-flow plan-flow--net" pathLength="100" d="M70 366v42"/>
+            <path class="plan-flow plan-flow--back" pathLength="100" d="M70 408v-42"/>
+            <g class="plan-flow plan-flow--out"><path pathLength="100" d="M70 344V54h117"/><path pathLength="100" d="M70 344V91"/><path pathLength="100" d="M70 344h384V91"/></g>
+            <g class="plan-gear" style="--d:.8s"><circle class="plan-zone" cx="267" cy="224" r="118"/><rect class="plan-box" x="254" y="211" width="26" height="26" rx="5"/><text x="290" y="229" class="plan-left">Micro</text></g>
+            <g class="plan-gear" style="--d:1.2s"><rect class="plan-box" x="256" y="57" width="22" height="13" rx="5"/><circle class="plan-lens" cx="267" cy="63.500" r="2.500"/><text x="287" y="72" class="plan-left">Caméra</text></g>
+            <g class="plan-gear plan-old" style="--d:1.6s"><path class="plan-son" d="M98 66a14 14 0 0 1 0 20M106 58a26 26 0 0 1 0 36"/><path class="plan-son" d="M426 66a14 14 0 0 0 0 20M418 58a26 26 0 0 0 0 36"/><rect class="plan-box" x="60" y="62" width="20" height="28" rx="5"/><rect class="plan-box" x="444" y="62" width="20" height="28" rx="5"/><text x="454" y="50">Enceintes</text></g>
+            <g class="plan-gear plan-rack" style="--d:2.1s"><rect class="plan-box" x="50" y="320" width="40" height="46" rx="6"/><path class="plan-box" d="M60 333h20M60 343h20M60 353h20"/><text x="100" y="364" class="plan-left">Baie et switch</text></g>
+            <g class="plan-gear plan-far" style="--d:2.6s"><rect class="plan-box" x="54" y="408" width="32" height="21" rx="4"/><path class="plan-box" d="M47 435h46"/><circle class="plan-remote" cx="70" cy="416" r="3"/><path class="plan-remote" d="M63.500 425a6.500 5 0 0 1 13 0"/><text x="104" y="426" class="plan-left">Participants à distance</text></g>
           </svg>
           <figcaption class="plan__key"><span class="plan__old">Déjà sur place</span><span class="plan__new">À ajouter</span></figcaption>
         </figure>
       </div>
-      <section class="refs" id="hub-refs" aria-labelledby="hub-refs-title" hidden></section>
       <section class="hub-projects" id="hub-projects" aria-labelledby="hub-projects-title" hidden>
         <div class="hub-projects__head"><h2 class="pp-h2" id="hub-projects-title">Reprendre</h2><div class="hub-projects__acts"><a href="#/projets">Tous les projets</a><button type="button" class="btn btn--small" id="hub-projects-del">Supprimer des projets</button></div></div>
         <ul class="pj-cardlist" id="hub-projects-list"></ul>
       </section>
       <section class="hub-models" id="hub-models" aria-labelledby="hub-models-title" hidden>
-        <h2 class="pp-h2" id="hub-models-title">Partir d'une installation classique</h2>
-        <p class="mod-lead">Donnez les dimensions et ce qui est déjà en place : le matériel suit.</p>
-        <ul class="mod-list" id="hub-models-list"></ul>
+        <h2 class="pp-h2" id="hub-models-title">Installations classiques</h2>
+        <ul class="mod-row" id="hub-models-list"></ul>
       </section>
+      <section class="refs" id="hub-refs" aria-labelledby="hub-refs-title" hidden></section>
     </section>
 
     <!-- Diagnostic : liste des symptômes -->
@@ -337,8 +343,8 @@
     <div class="noscript">JavaScript est nécessaire pour utiliser l'assistant de diagnostic.</div>
   </noscript>
 
-  <script src="reco-engine.js?v=1.39.0" defer></script>
-  <script src="app.js?v=1.39.0" defer></script>
+  <script src="reco-engine.js?v=1.40.0" defer></script>
+  <script src="app.js?v=1.40.0" defer></script>
   <script>
     /* Si un ancien app.js est servi avec cette page (cache du navigateur, ancien service worker) : on vide les
        fichiers gardés, on reprend les nouveaux et on recharge. Les projets (localStorage, IndexedDB) ne sont pas touchés. */

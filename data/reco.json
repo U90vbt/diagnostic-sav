@@ -21,7 +21,8 @@
       "shure-mxa320": "max(1, arrondi_sup(jauge / p.personnes_par_micro_table))",
       "biamp-parle-ttm-x": "max(1, arrondi_sup(jauge / p.personnes_par_micro_table))",
       "yealink-cm50": "max(1, arrondi_sup(longueur * largeur / p.cm50_surface_m2))",
-      "yealink-cm20": "max(1, arrondi_sup(longueur * largeur / p.cm20_surface_m2))"
+      "yealink-cm20": "max(1, arrondi_sup(longueur * largeur / p.cm20_surface_m2))",
+      "sennheiser-ew-dx-em-2-dante": "max(1, arrondi_sup(nb_hf / 2))"
     }
   },
   "niveaux": [
@@ -145,7 +146,30 @@
       "min": 1,
       "max": 20,
       "defaut": 1,
-      "si": "type dans [\"conf\", \"reunion\"] et type_affichage dans [\"ecran\", \"deux\"]"
+      "si": "type dans [\"conf\", \"reunion\"] et type_affichage dans [\"ecran\", \"deux\"]",
+      "avec": [
+        "taille_ecran"
+      ]
+    },
+    {
+      "id": "taille_ecran",
+      "label": "Taille des écrans",
+      "type": "nombre",
+      "texte": "Quelle taille d'écran ?",
+      "unite": "pouces",
+      "min": 32,
+      "max": 98,
+      "choix": [
+        43,
+        50,
+        55,
+        65,
+        75,
+        86,
+        98
+      ],
+      "si": "type dans [\"conf\", \"reunion\"] et nb_ecrans >= 1 et type_affichage dans [\"ecran\", \"deux\"]",
+      "optionnelle": true
     },
     {
       "id": "nb_salles",
@@ -277,7 +301,10 @@
           "label": "Non"
         }
       ],
-      "si": "type == \"conf\""
+      "si": "type == \"conf\"",
+      "avec": [
+        "nb_cameras"
+      ]
     },
     {
       "id": "regie",
@@ -326,14 +353,87 @@
       "si": "type == \"stand\""
     },
     {
-      "id": "ecosysteme",
-      "label": "Marque de préférence",
+      "id": "camera",
+      "label": "Caméras",
       "type": "choix",
-      "texte": "Avez-vous une marque de préférence pour la visio et le matériel de salle ?",
+      "texte": "Quelle caméra pour la visio ?",
+      "options": [
+        {
+          "id": "systeme",
+          "label": "Celle du système de visio",
+          "detail": "Aucune caméra en plus"
+        },
+        {
+          "id": "fixe",
+          "label": "Grand-angle fixe",
+          "detail": "Toute la table dans l'image"
+        },
+        {
+          "id": "ptz",
+          "label": "Orientable avec zoom (PTZ)",
+          "detail": "Salle longue ou fond de salle"
+        },
+        {
+          "id": "suivi",
+          "label": "Suivi automatique",
+          "detail": "Suit la personne qui parle"
+        }
+      ],
+      "avec": [
+        "nb_cameras"
+      ],
+      "si": "type == \"reunion\"",
+      "passe": "systeme"
+    },
+    {
+      "id": "nb_cameras",
+      "label": "Nombre de caméras",
+      "type": "nombre",
+      "texte": "Combien de caméras ?",
+      "min": 1,
+      "max": 6,
+      "choix": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "si": "type == \"reunion\" et camera dans [\"fixe\", \"ptz\", \"suivi\"] ou type == \"conf\" et captation == \"oui\"",
+      "optionnelle": true
+    },
+    {
+      "id": "marques_conf",
+      "label": "Marques",
+      "type": "choix",
+      "texte": "Avez-vous des marques de préférence ?",
       "options": [
         {
           "id": "libre",
-          "label": "Pas de préférence (meilleur choix par fonction)"
+          "label": "Pas de préférence"
+        }
+      ],
+      "avec": [
+        "marque_visio",
+        "marque_camera",
+        "marque_micros",
+        "marque_dsp",
+        "marque_enceintes",
+        "marque_ampli",
+        "marque_ecran",
+        "marque_switch"
+      ],
+      "si": "type == \"conf\"",
+      "passe": "libre"
+    },
+    {
+      "id": "ecosysteme",
+      "label": "Marque de préférence",
+      "type": "choix",
+      "texte": "Avez-vous une marque de préférence ?",
+      "options": [
+        {
+          "id": "libre",
+          "label": "Pas de préférence"
         },
         {
           "id": "yealink",
@@ -359,10 +459,15 @@
           "id": "huddly",
           "label": "Huddly",
           "marque": "Huddly"
+        },
+        {
+          "id": "qsc",
+          "label": "QSC (Q-SYS)",
+          "marque": "Q-SYS",
+          "si": "type == \"reunion\""
         }
       ],
       "si": "type dans [\"reunion\", \"salles\"]",
-      "aide": "Chaque produit est remplacé par son équivalent de cette marque quand le catalogue en a un ; sinon le meilleur choix est conservé et signalé.",
       "suggestions": [
         {
           "si": "type == \"salles\"",
@@ -372,14 +477,304 @@
         {
           "si": "type == \"reunion\" et jauge > 12",
           "option": "yealink",
-          "raison": "Pour {jauge} personnes, toute la chaîne d'une même marque : système de visio MVC, micros de plafond CM50 et processeur AP08 (enceintes CS10-D en Premium)."
+          "raison": "Pour {jauge} personnes : visio, micros et processeur de la même marque."
         },
         {
           "si": "type == \"reunion\"",
           "option": "neat",
-          "raison": "Pour {jauge} personnes, une barre tout-en-un certifiée Teams et Zoom (Neat Bar 2, Neat Bar Pro) : simple à installer et à utiliser."
+          "raison": "Pour {jauge} personnes : une barre tout-en-un, simple à installer."
         }
+      ],
+      "avec": [
+        "marque_visio",
+        "marque_camera",
+        "marque_micros",
+        "marque_dsp",
+        "marque_enceintes",
+        "marque_ampli",
+        "marque_ecran",
+        "marque_switch"
       ]
+    },
+    {
+      "id": "marque_visio",
+      "label": "Visio",
+      "type": "choix",
+      "texte": "Visio : quelle marque ?",
+      "options": [
+        {
+          "id": "aver",
+          "label": "AVer",
+          "marque": "AVer"
+        },
+        {
+          "id": "biamp",
+          "label": "Biamp",
+          "marque": "Biamp"
+        },
+        {
+          "id": "huddly",
+          "label": "Huddly",
+          "marque": "Huddly"
+        },
+        {
+          "id": "neat",
+          "label": "Neat",
+          "marque": "Neat"
+        },
+        {
+          "id": "yealink",
+          "label": "Yealink",
+          "marque": "Yealink"
+        }
+      ],
+      "si": "type == \"reunion\"",
+      "optionnelle": true
+    },
+    {
+      "id": "marque_camera",
+      "label": "Caméras",
+      "type": "choix",
+      "texte": "Caméras : quelle marque ?",
+      "options": [
+        {
+          "id": "aver",
+          "label": "AVer",
+          "marque": "AVer"
+        },
+        {
+          "id": "biamp",
+          "label": "Biamp",
+          "marque": "Biamp"
+        },
+        {
+          "id": "huddly",
+          "label": "Huddly",
+          "marque": "Huddly"
+        },
+        {
+          "id": "logitech",
+          "label": "Logitech",
+          "marque": "Logitech"
+        },
+        {
+          "id": "panasonic",
+          "label": "Panasonic",
+          "marque": "Panasonic"
+        },
+        {
+          "id": "qsc",
+          "label": "QSC (Q-SYS)",
+          "marque": "Q-SYS"
+        },
+        {
+          "id": "vaddio",
+          "label": "Vaddio",
+          "marque": "Vaddio"
+        },
+        {
+          "id": "yealink",
+          "label": "Yealink",
+          "marque": "Yealink"
+        }
+      ],
+      "si": "type == \"reunion\" et camera dans [\"fixe\", \"ptz\", \"suivi\"] ou type == \"conf\" et captation == \"oui\"",
+      "optionnelle": true
+    },
+    {
+      "id": "marque_micros",
+      "label": "Micros",
+      "type": "choix",
+      "texte": "Micros : quelle marque ?",
+      "options": [
+        {
+          "id": "biamp",
+          "label": "Biamp",
+          "marque": "Biamp"
+        },
+        {
+          "id": "sennheiser",
+          "label": "Sennheiser",
+          "marque": "Sennheiser"
+        },
+        {
+          "id": "shure",
+          "label": "Shure",
+          "marque": "Shure"
+        },
+        {
+          "id": "yealink",
+          "label": "Yealink",
+          "marque": "Yealink"
+        }
+      ],
+      "si": "type == \"conf\" ou type == \"reunion\" et jauge > 8",
+      "optionnelle": true
+    },
+    {
+      "id": "marque_dsp",
+      "label": "Processeur audio (DSP)",
+      "type": "choix",
+      "texte": "Processeur audio (DSP) : quelle marque ?",
+      "options": [
+        {
+          "id": "biamp",
+          "label": "Biamp",
+          "marque": "Biamp"
+        },
+        {
+          "id": "qsc",
+          "label": "QSC (Q-SYS)",
+          "marque": "Q-SYS"
+        },
+        {
+          "id": "shure",
+          "label": "Shure",
+          "marque": "Shure"
+        },
+        {
+          "id": "yealink",
+          "label": "Yealink",
+          "marque": "Yealink"
+        }
+      ],
+      "si": "type == \"conf\" ou type == \"reunion\" et jauge > 8",
+      "optionnelle": true
+    },
+    {
+      "id": "marque_enceintes",
+      "label": "Enceintes",
+      "type": "choix",
+      "texte": "Enceintes : quelle marque ?",
+      "options": [
+        {
+          "id": "biamp",
+          "label": "Biamp",
+          "marque": "Biamp"
+        },
+        {
+          "id": "bose",
+          "label": "Bose",
+          "marque": "Bose Professional"
+        },
+        {
+          "id": "electrovoice",
+          "label": "Electro-Voice",
+          "marque": "Electro-Voice"
+        },
+        {
+          "id": "focal",
+          "label": "Focal",
+          "marque": "Focal"
+        },
+        {
+          "id": "qsc",
+          "label": "QSC (Q-SYS)",
+          "marque": "Q-SYS"
+        },
+        {
+          "id": "shure",
+          "label": "Shure",
+          "marque": "Shure"
+        },
+        {
+          "id": "yealink",
+          "label": "Yealink",
+          "marque": "Yealink"
+        }
+      ],
+      "si": "type == \"conf\" ou type == \"reunion\" et jauge > 8",
+      "optionnelle": true
+    },
+    {
+      "id": "marque_ampli",
+      "label": "Amplificateur",
+      "type": "choix",
+      "texte": "Amplificateur : quelle marque ?",
+      "options": [
+        {
+          "id": "biamp",
+          "label": "Biamp",
+          "marque": "Biamp"
+        },
+        {
+          "id": "dynacord",
+          "label": "Dynacord",
+          "marque": "Dynacord"
+        },
+        {
+          "id": "powersoft",
+          "label": "Powersoft",
+          "marque": "Powersoft"
+        },
+        {
+          "id": "qsc",
+          "label": "QSC (Q-SYS)",
+          "marque": "Q-SYS"
+        }
+      ],
+      "si": "type == \"conf\"",
+      "optionnelle": true
+    },
+    {
+      "id": "marque_ecran",
+      "label": "Écrans",
+      "type": "choix",
+      "texte": "Écrans : quelle marque ?",
+      "options": [
+        {
+          "id": "iiyama",
+          "label": "iiyama",
+          "marque": "iiyama"
+        },
+        {
+          "id": "lg",
+          "label": "LG",
+          "marque": "LG"
+        },
+        {
+          "id": "philips",
+          "label": "Philips",
+          "marque": "Philips"
+        },
+        {
+          "id": "samsung",
+          "label": "Samsung",
+          "marque": "Samsung"
+        },
+        {
+          "id": "sharp",
+          "label": "Sharp/NEC",
+          "marque": "Sharp/NEC"
+        },
+        {
+          "id": "yealink",
+          "label": "Yealink",
+          "marque": "Yealink"
+        }
+      ],
+      "si": "type dans [\"conf\", \"reunion\"] et type_affichage dans [\"ecran\", \"deux\"]",
+      "optionnelle": true
+    },
+    {
+      "id": "marque_switch",
+      "label": "Switch réseau",
+      "type": "choix",
+      "texte": "Switch réseau : quelle marque ?",
+      "options": [
+        {
+          "id": "netgear",
+          "label": "Netgear",
+          "marque": "Netgear"
+        },
+        {
+          "id": "yealink",
+          "label": "Yealink",
+          "marque": "Yealink"
+        }
+      ],
+      "si": "type == \"conf\" ou type == \"reunion\" et jauge > 8",
+      "optionnelle": true
     },
     {
       "id": "type_micro",
@@ -884,7 +1279,7 @@
       "titre": "Traitement audio",
       "regles": [
         {
-          "si": "type == \"conf\" et jauge <= 100 et micro_conf == \"sans_fil\"",
+          "si": "type == \"conf\" et jauge <= 100 et non (marque_dsp dans [\"biamp\", \"qsc\", \"shure\", \"yealink\"]) et micro_conf == \"sans_fil\"",
           "niveaux": [
             "essentiel"
           ],
@@ -944,7 +1339,7 @@
       "mode": "toutes",
       "regles": [
         {
-          "si": "type == \"conf\" et non (jauge <= 100 et niveau == \"essentiel\" et micro_conf == \"sans_fil\")",
+          "si": "type == \"conf\" et non (jauge <= 100 et non (marque_dsp dans [\"biamp\", \"qsc\", \"shure\", \"yealink\"]) et niveau == \"essentiel\" et micro_conf == \"sans_fil\")",
           "items": [
             {
               "produit": "biamp-desono-ex",
@@ -954,7 +1349,7 @@
           ]
         },
         {
-          "si": "type == \"conf\" et jauge <= 100 et niveau == \"essentiel\" et micro_conf == \"sans_fil\"",
+          "si": "type == \"conf\" et jauge <= 100 et non (marque_dsp dans [\"biamp\", \"qsc\", \"shure\", \"yealink\"]) et niveau == \"essentiel\" et micro_conf == \"sans_fil\"",
           "items": [
             {
               "produit": "biamp-desono-ex",
@@ -964,7 +1359,7 @@
           ]
         },
         {
-          "si": "type == \"conf\" et nb_enceintes <= 8 et niveau != \"premium\" et non (jauge <= 100 et niveau == \"essentiel\" et micro_conf == \"sans_fil\")",
+          "si": "type == \"conf\" et nb_enceintes <= 8 et niveau != \"premium\" et non (jauge <= 100 et non (marque_dsp dans [\"biamp\", \"qsc\", \"shure\", \"yealink\"]) et niveau == \"essentiel\" et micro_conf == \"sans_fil\")",
           "items": [
             {
               "produit": "powersoft-mezzo",
@@ -989,6 +1384,86 @@
       "id": "affichage",
       "titre": "Affichage",
       "regles": [
+        {
+          "si": "taille_ecran > 0 et type == \"reunion\" et non (type_affichage dans [\"projecteur\", \"deux\"]) et ecosysteme == \"yealink\" et taille_ecran >= 55 et taille_ecran <= 86",
+          "niveaux": [
+            "essentiel",
+            "confort"
+          ],
+          "items": [
+            {
+              "produit": "yealink-meetingdisplay",
+              "qte": "max(1, nb_ecrans)",
+              "pourquoi": "Écran de {taille_ecran} pouces synchronisé avec le système Teams Rooms.",
+              "hors_marque": true
+            }
+          ]
+        },
+        {
+          "si": "taille_ecran > 0 et type == \"reunion\" et non (type_affichage dans [\"projecteur\", \"deux\"]) et ecosysteme == \"yealink\" et taille_ecran >= 65 et taille_ecran <= 86",
+          "niveaux": [
+            "premium"
+          ],
+          "items": [
+            {
+              "produit": "yealink-meetingboard-pro-65",
+              "qte": "max(1, nb_ecrans)",
+              "pourquoi": "Écran interactif de {taille_ecran} pouces, tableau blanc.",
+              "hors_marque": true
+            }
+          ]
+        },
+        {
+          "si": "taille_ecran > 0 et type == \"reunion\" et non (type_affichage dans [\"projecteur\", \"deux\"]) et visio dans [\"salle\", \"deux\"] et taille_ecran >= 55 et taille_ecran <= 86",
+          "niveaux": [
+            "premium"
+          ],
+          "items": [
+            {
+              "produit": "yealink-meetingdisplay",
+              "qte": "max(1, nb_ecrans)",
+              "pourquoi": "Écran de {taille_ecran} pouces synchronisé avec le système Teams Rooms.",
+              "hors_marque": true
+            }
+          ]
+        },
+        {
+          "si": "taille_ecran > 0 et type == \"reunion\" et non (type_affichage dans [\"projecteur\", \"deux\"]) et taille_ecran >= 43",
+          "niveaux": [
+            "confort",
+            "premium"
+          ],
+          "items": [
+            {
+              "produit": "sharp-serie-me2",
+              "qte": "max(1, nb_ecrans)",
+              "pourquoi": "Écran 4K de {taille_ecran} pouces.",
+              "hors_marque": true
+            }
+          ]
+        },
+        {
+          "si": "taille_ecran > 0 et type == \"reunion\" et non (type_affichage dans [\"projecteur\", \"deux\"]) et taille_ecran > 86",
+          "items": [
+            {
+              "produit": "iiyama-le9864uhs-b1ag",
+              "qte": "max(1, nb_ecrans)",
+              "pourquoi": "Écran 4K de 98 pouces.",
+              "hors_marque": true
+            }
+          ]
+        },
+        {
+          "si": "taille_ecran > 0 et type == \"reunion\" et non (type_affichage dans [\"projecteur\", \"deux\"])",
+          "items": [
+            {
+              "produit": "philips-serie-4050q",
+              "qte": "max(1, nb_ecrans)",
+              "pourquoi": "Écran UHD de {taille_ecran} pouces.",
+              "hors_marque": true
+            }
+          ]
+        },
         {
           "si": "type == \"reunion\" et ecosysteme == \"yealink\" et non (type_affichage dans [\"projecteur\", \"deux\"])",
           "niveaux": [
@@ -1238,6 +1713,43 @@
       "id": "ecrans",
       "titre": "Écrans",
       "regles": [
+        {
+          "si": "taille_ecran > 0 et ((type == \"conf\" et type_affichage == \"ecran\") ou type_affichage == \"deux\") et taille_ecran >= 43",
+          "niveaux": [
+            "confort",
+            "premium"
+          ],
+          "items": [
+            {
+              "produit": "sharp-serie-me2",
+              "qte": "max(1, nb_ecrans)",
+              "pourquoi": "Écran 4K de {taille_ecran} pouces.",
+              "hors_marque": true
+            }
+          ]
+        },
+        {
+          "si": "taille_ecran > 0 et ((type == \"conf\" et type_affichage == \"ecran\") ou type_affichage == \"deux\") et taille_ecran > 86",
+          "items": [
+            {
+              "produit": "iiyama-le9864uhs-b1ag",
+              "qte": "max(1, nb_ecrans)",
+              "pourquoi": "Écran 4K de 98 pouces.",
+              "hors_marque": true
+            }
+          ]
+        },
+        {
+          "si": "taille_ecran > 0 et ((type == \"conf\" et type_affichage == \"ecran\") ou type_affichage == \"deux\")",
+          "items": [
+            {
+              "produit": "philips-serie-4050q",
+              "qte": "max(1, nb_ecrans)",
+              "pourquoi": "Écran UHD de {taille_ecran} pouces.",
+              "hors_marque": true
+            }
+          ]
+        },
         {
           "si": "((type == \"conf\" et type_affichage == \"ecran\") ou (type dans [\"conf\", \"reunion\"] et type_affichage == \"deux\")) et (diagonale_pouces <= 86 ou type_affichage == \"deux\")",
           "niveaux": [
@@ -1562,6 +2074,117 @@
       "filtre_marque": true
     },
     {
+      "id": "cameras",
+      "titre": "Caméras",
+      "regles": [
+        {
+          "si": "type == \"reunion\" et camera == \"fixe\"",
+          "niveaux": [
+            "essentiel"
+          ],
+          "items": [
+            {
+              "produit": "huddly-iq",
+              "qte": "max(1, nb_cameras)",
+              "pourquoi": "Caméra USB 4K, cadrage automatique."
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et camera == \"fixe\"",
+          "niveaux": [
+            "confort",
+            "premium"
+          ],
+          "items": [
+            {
+              "produit": "huddly-l1",
+              "qte": "max(1, nb_cameras)",
+              "pourquoi": "6K grand-angle pour grande salle, USB jusqu'à 100 m."
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et camera == \"ptz\"",
+          "niveaux": [
+            "essentiel"
+          ],
+          "items": [
+            {
+              "produit": "aver-ptz211",
+              "qte": "max(1, nb_cameras)",
+              "pourquoi": "Full HD, zoom optique 12x, sortie USB."
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et camera == \"ptz\"",
+          "niveaux": [
+            "confort"
+          ],
+          "items": [
+            {
+              "produit": "panasonic-aw-ue20",
+              "qte": "max(1, nb_cameras)",
+              "pourquoi": "4K, zoom optique 12x, sortie USB."
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et camera == \"ptz\"",
+          "niveaux": [
+            "premium"
+          ],
+          "items": [
+            {
+              "produit": "panasonic-aw-ue50",
+              "qte": "max(1, nb_cameras)",
+              "pourquoi": "4K, zoom optique 24x, sortie USB-C."
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et camera == \"suivi\"",
+          "niveaux": [
+            "essentiel"
+          ],
+          "items": [
+            {
+              "produit": "lindy-38422",
+              "qte": "max(1, nb_cameras)",
+              "pourquoi": "4K, zoom optique 3x, suivi automatique, USB."
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et camera == \"suivi\"",
+          "niveaux": [
+            "confort"
+          ],
+          "items": [
+            {
+              "produit": "vaddio-intellishot-m",
+              "qte": "max(1, nb_cameras)",
+              "pourquoi": "Zoom 30x, suivi automatique, USB, certifiée Teams Rooms."
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et camera == \"suivi\"",
+          "niveaux": [
+            "premium"
+          ],
+          "items": [
+            {
+              "produit": "aver-tr535",
+              "qte": "max(1, nb_cameras)",
+              "pourquoi": "Double optique, détecte plusieurs présentateurs, USB."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "micros_plafond",
       "titre": "Micros",
       "mode": "toutes",
@@ -1812,9 +2435,59 @@
               "pourquoi": "{nb_micros_table} micro(s) pour {jauge} personnes, 4 par micro. AVB, PoE."
             }
           ]
+        },
+        {
+          "si": "type == \"reunion\" et jauge > 8 et ecosysteme == \"yealink\" et niveau == \"essentiel\" et type_micro == \"plafond\" et (jauge > 30 ou marque_enceintes dans [\"biamp\", \"bose\", \"shure\", \"qsc\", \"focal\", \"electrovoice\", \"yealink\"] ou marque_micros dans [\"shure\", \"biamp\"] ou marque_dsp dans [\"biamp\", \"qsc\", \"shure\", \"yealink\"])",
+          "niveaux": [
+            "essentiel"
+          ],
+          "items": [
+            {
+              "produit": "yealink-ap08",
+              "qte": 1,
+              "pourquoi": "Relie les micros, les enceintes et la visio."
+            }
+          ]
         }
       ],
       "filtre_marque": true
+    },
+    {
+      "id": "sono_reunion",
+      "titre": "Sonorisation",
+      "mode": "toutes",
+      "regles": [
+        {
+          "si": "type == \"reunion\" et jauge > 8 et (jauge > 30 ou marque_enceintes dans [\"biamp\", \"bose\", \"shure\", \"qsc\", \"focal\", \"electrovoice\", \"yealink\"]) et non (ecosysteme == \"yealink\" et niveau == \"premium\") et ecosysteme == \"yealink\" et non (marque_enceintes dans [\"biamp\", \"bose\", \"qsc\", \"focal\", \"electrovoice\"])",
+          "items": [
+            {
+              "produit": "yealink-cs10-d",
+              "qte": "max(2, arrondi_sup(surface_salle / p.hp_plafond_m2))",
+              "pourquoi": "Enceintes de plafond réseau : une pour {p.hp_plafond_m2} m²."
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et jauge > 8 et (jauge > 30 ou marque_enceintes dans [\"biamp\", \"bose\", \"shure\", \"qsc\", \"focal\", \"electrovoice\", \"yealink\"]) et non (ecosysteme == \"yealink\" et niveau == \"premium\") et non (ecosysteme == \"yealink\" et non (marque_enceintes dans [\"biamp\", \"bose\", \"qsc\", \"focal\", \"electrovoice\"]))",
+          "items": [
+            {
+              "produit": "biamp-desono-dx",
+              "qte": "max(2, arrondi_sup(surface_salle / p.hp_plafond_m2))",
+              "pourquoi": "Enceintes de plafond : une pour {p.hp_plafond_m2} m²."
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et jauge > 8 et (jauge > 30 ou marque_enceintes dans [\"biamp\", \"bose\", \"shure\", \"qsc\", \"focal\", \"electrovoice\", \"yealink\"]) et non (ecosysteme == \"yealink\" et niveau == \"premium\") et non (marque_enceintes dans [\"shure\", \"yealink\"]) et non (ecosysteme == \"yealink\" et non (marque_enceintes dans [\"biamp\", \"bose\", \"qsc\", \"focal\", \"electrovoice\"]))",
+          "items": [
+            {
+              "produit": "powersoft-mezzo",
+              "qte": "arrondi_sup(max(2, arrondi_sup(surface_salle / p.hp_plafond_m2)) / 8)",
+              "pourquoi": "Alimente les enceintes de plafond en 100 V."
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "partage",
@@ -1941,8 +2614,9 @@
           "items": [
             {
               "produit": "panasonic-aw-ue20",
-              "qte": 1,
-              "pourquoi": "Caméra PTZ 4K compacte, alimentée en PoE+."
+              "qte": "nb_cameras",
+              "pourquoi": "Caméra PTZ 4K compacte, alimentée en PoE+.",
+              "sinon": 1
             }
           ]
         },
@@ -1954,8 +2628,9 @@
           "items": [
             {
               "produit": "panasonic-aw-ue50",
-              "qte": 2,
-              "pourquoi": "Plan large et plan orateur."
+              "qte": "nb_cameras",
+              "pourquoi": "Plan large et plan orateur.",
+              "sinon": 2
             },
             {
               "produit": "arec-ls-410",
@@ -1972,8 +2647,9 @@
           "items": [
             {
               "produit": "aver-tr615",
-              "qte": 2,
-              "pourquoi": "Caméras broadcast à suivi automatique."
+              "qte": "nb_cameras",
+              "pourquoi": "Caméras broadcast à suivi automatique.",
+              "sinon": 2
             },
             {
               "produit": "panasonic-aw-rp60",
@@ -2692,7 +3368,7 @@
     },
     {
       "type": "regle",
-      "si": "nb_hf > 2 et niveau != \"essentiel\"",
+      "si": "(nb_hf > 2 et niveau != \"essentiel\") et non (marque_dsp dans [\"qsc\", \"shure\", \"yealink\"]) et non (marque_micros == \"sennheiser\")",
       "niveau": "alerte",
       "message": "{nb_hf} micros sans fil : le TesiraFORTÉ X n'a que 2 entrées analogiques. Prendre des récepteurs en version Dante, ou le TesiraFORTÉ à 12 entrées.",
       "source": "Guide de l'audio 2025, p. 10"
@@ -2722,6 +3398,12 @@
       "si": "captation == \"oui\" et reseau == \"non\"",
       "niveau": "alerte",
       "message": "Captation sans réseau dédié : pilotage des caméras et retransmission à prévoir en liaisons directes (SDI, HDMI)."
+    },
+    {
+      "type": "regle",
+      "si": "taille_ecran < diagonale_pouces et diagonale_pouces <= 98 et type_affichage == \"ecran\"",
+      "niveau": "alerte",
+      "message": "Écran de {taille_ecran} pouces : trop petit pour lire depuis le fond de la salle. Il en faut {diagonale_pouces} au moins."
     },
     {
       "type": "regle",
@@ -2783,6 +3465,18 @@
       "si": "type == \"reunion\" et type_affichage == \"ecran\" et nb_ecrans >= 2",
       "niveau": "alerte",
       "message": "{nb_ecrans} écrans : vérifier que le système de visio a autant de sorties vidéo, sinon prévoir un distributeur HDMI."
+    },
+    {
+      "type": "regle",
+      "si": "type == \"reunion\" et camera dans [\"fixe\", \"ptz\", \"suivi\"]",
+      "niveau": "alerte",
+      "message": "Caméra en plus du système de visio : vérifier qu'il accepte une caméra USB externe."
+    },
+    {
+      "type": "regle",
+      "si": "type == \"reunion\" et camera dans [\"fixe\", \"ptz\", \"suivi\"] et nb_cameras >= 2",
+      "niveau": "alerte",
+      "message": "{nb_cameras} caméras : prévoir une entrée USB par caméra, ou une matrice pour choisir l'image."
     },
     {
       "type": "regle",
@@ -3283,6 +3977,318 @@
       "type": "avb",
       "longueur": "1",
       "si": "ecosysteme == \"biamp\""
+    }
+  ],
+  "marques": [
+    {
+      "question": "marque_visio",
+      "familles": [
+        "visio"
+      ],
+      "equivalents": [
+        {
+          "de": [
+            "yealink-a40",
+            "yealink-meetingbar-a25",
+            "neat-neat-bar-byod",
+            "neat-neat-bar-2",
+            "biamp-parle-vbc-2500a",
+            "huddly-c1",
+            "yealink-mvc-s40",
+            "aver-vb370a"
+          ],
+          "vers": {
+            "Yealink": "yealink-a40",
+            "Neat": "neat-neat-bar-2",
+            "Biamp": "biamp-parle-vbc-2500a",
+            "AVer": "aver-vb370a",
+            "Huddly": "huddly-c1"
+          }
+        },
+        {
+          "de": [
+            "yealink-mvc-s50",
+            "yealink-mvc-s80",
+            "yealink-mvc-s90",
+            "vaddio-venture-videobar",
+            "biamp-parle-vbc-2800",
+            "huddly-c1-crew",
+            "neat-neat-bar-pro"
+          ],
+          "vers": {
+            "Yealink": "yealink-mvc-s50",
+            "Neat": "neat-neat-bar-pro",
+            "Biamp": "biamp-parle-vbc-2800",
+            "Huddly": "huddly-c1-crew"
+          }
+        }
+      ]
+    },
+    {
+      "question": "marque_camera",
+      "familles": [
+        "camera-usb",
+        "camera-ptz"
+      ],
+      "equivalents": [
+        {
+          "de": [
+            "huddly-iq",
+            "huddly-l1"
+          ],
+          "vers": {
+            "Huddly": "huddly-l1",
+            "Biamp": "biamp-vidi-280",
+            "Panasonic": "panasonic-aw-ue4"
+          }
+        },
+        {
+          "de": [
+            "lindy-38422",
+            "vaddio-intellishot-m",
+            "aver-tr535"
+          ],
+          "vers": {
+            "AVer": "aver-tr535",
+            "Yealink": "yealink-uvc86",
+            "Vaddio": "vaddio-intellishot-m",
+            "Biamp": "biamp-vidi-280"
+          }
+        },
+        {
+          "de": [
+            "aver-ptz211",
+            "panasonic-aw-ue20",
+            "panasonic-aw-ue50",
+            "aver-tr615"
+          ],
+          "vers": {
+            "AVer": "aver-ptz211",
+            "Panasonic": "panasonic-aw-ue20",
+            "Yealink": "yealink-uvc86",
+            "Logitech": "logitech-rally-camera",
+            "Q-SYS": "q-sys-nc-20x60"
+          }
+        }
+      ],
+      "general": true
+    },
+    {
+      "question": "marque_micros",
+      "familles": [
+        "micro-conference",
+        "micro-hf"
+      ],
+      "equivalents": [
+        {
+          "si": "micro_conf == \"suspendu\" ou type_micro == \"suspendu\"",
+          "de": [
+            "shure-mxa920"
+          ],
+          "vers": {
+            "Biamp": "biamp-parle-tcm-1"
+          }
+        },
+        {
+          "si": "micro_conf == \"suspendu\" ou type_micro == \"suspendu\"",
+          "de": [
+            "shure-a900-r-gm"
+          ],
+          "vers": {
+            "Biamp": null
+          }
+        },
+        {
+          "si": "non (micro_conf == \"suspendu\" ou type_micro == \"suspendu\")",
+          "de": [
+            "shure-mxa901",
+            "shure-mxa920",
+            "shure-mxa925",
+            "yealink-cm20",
+            "yealink-cm50",
+            "biamp-parle-tcm-x"
+          ],
+          "vers": {
+            "Shure": "shure-mxa920",
+            "Biamp": "biamp-parle-tcm-x",
+            "Yealink": "yealink-cm50"
+          }
+        },
+        {
+          "de": [
+            "shure-mxa310",
+            "shure-mxa320",
+            "biamp-parle-ttm-x"
+          ],
+          "vers": {
+            "Shure": "shure-mxa310",
+            "Biamp": "biamp-parle-ttm-x"
+          }
+        },
+        {
+          "de": [
+            "shure-slxd",
+            "shure-slxd-plus"
+          ],
+          "vers": {
+            "Sennheiser": "sennheiser-ew-dx-em-2-dante"
+          }
+        }
+      ]
+    },
+    {
+      "question": "marque_dsp",
+      "familles": [
+        "dsp"
+      ],
+      "equivalents": [
+        {
+          "de": [
+            "shure-p300",
+            "yealink-ap08",
+            "biamp-tesiraforte",
+            "biamp-tesiraforte-x",
+            "biamp-devio-scx"
+          ],
+          "vers": {
+            "Biamp": "biamp-tesiraforte-x",
+            "Q-SYS": "q-sys-core-8-flex",
+            "Shure": "shure-p300",
+            "Yealink": "yealink-ap08"
+          }
+        }
+      ],
+      "implique": {
+        "marque_micros": {
+          "biamp": "biamp"
+        }
+      }
+    },
+    {
+      "question": "marque_enceintes",
+      "familles": [
+        "enceinte",
+        "enceinte-ip"
+      ],
+      "equivalents": [
+        {
+          "de": [
+            "biamp-desono-ex"
+          ],
+          "vers": {
+            "Biamp": "biamp-desono-ex",
+            "Bose Professional": "bose-freespace-fs4se",
+            "Shure": "shure-mxp3",
+            "Q-SYS": "q-sys-ad-s6t",
+            "Focal": "focal-gamme-100v-murale",
+            "Electro-Voice": "electro-voice-evid-s5-2x"
+          }
+        },
+        {
+          "de": [
+            "biamp-desono-dx",
+            "yealink-cs10-d"
+          ],
+          "vers": {
+            "Biamp": "biamp-desono-dx",
+            "Bose Professional": "bose-designmax-dm5c",
+            "Shure": "shure-mxn5-c",
+            "Q-SYS": "q-sys-ad-c6t-zb",
+            "Focal": "focal-gamme-100v-encastree",
+            "Electro-Voice": "electro-voice-evid-c6-2-g2",
+            "Yealink": "yealink-cs10-d"
+          }
+        }
+      ],
+      "general": true
+    },
+    {
+      "question": "marque_ampli",
+      "familles": [
+        "ampli"
+      ],
+      "equivalents": [
+        {
+          "de": [
+            "powersoft-mezzo",
+            "powersoft-unica"
+          ],
+          "vers": {
+            "Biamp": "biamp-voltera-d",
+            "Q-SYS": "q-sys-spa-qf-60x4"
+          }
+        },
+        {
+          "de": [
+            "cloud-serie-mpa"
+          ],
+          "vers": {
+            "Dynacord": "dynacord-u120-1m"
+          }
+        }
+      ]
+    },
+    {
+      "question": "marque_ecran",
+      "familles": [
+        "ecran",
+        "ecran-interactif"
+      ],
+      "equivalents": [
+        {
+          "de": [
+            "philips-serie-4050q",
+            "sharp-serie-me2",
+            "iiyama-le9864uhs-b1ag",
+            "yealink-meetingdisplay",
+            "yealink-meetingboard-pro-65"
+          ],
+          "vers": {
+            "Samsung": "samsung-serie-qhc",
+            "LG": "lg-serie-un640s",
+            "Philips": "philips-serie-4050q",
+            "Sharp/NEC": "sharp-serie-me2",
+            "iiyama": "iiyama-lh4375uhs-b1ag",
+            "Yealink": "yealink-meetingdisplay"
+          }
+        }
+      ],
+      "max": {
+        "Samsung": 75,
+        "LG": 86,
+        "Philips": 86,
+        "Sharp/NEC": 98,
+        "iiyama": 98,
+        "Yealink": 86
+      }
+    },
+    {
+      "question": "marque_switch",
+      "familles": [
+        "switch-reseau"
+      ],
+      "equivalents": [
+        {
+          "de": [
+            "netgear-gsm4212px",
+            "yealink-rch80"
+          ],
+          "vers": {
+            "Netgear": "netgear-gsm4212px",
+            "Yealink": "yealink-rch80"
+          }
+        },
+        {
+          "de": [
+            "netgear-gsm4328",
+            "yealink-rch240"
+          ],
+          "vers": {
+            "Netgear": "netgear-gsm4328",
+            "Yealink": "yealink-rch240"
+          }
+        }
+      ]
     }
   ]
 }

@@ -517,8 +517,7 @@
       "par": 4,
       "source": "Guide de l'audio 2025, p. 204"
     },
-    "enceintes_passives": [
-      "biamp-desono-dx",
+    "enceintes_passives": ["bose-freespace-fs4se", "bose-freespace-fs4ce", "bose-designmax-dm5c", "bose-designmax-dm5se", "q-sys-ad-s6t", "q-sys-ad-c6t-zb", "biamp-desono-dx",
       "biamp-desono-ex",
       "biamp-cic-6",
       "shure-mxp3",

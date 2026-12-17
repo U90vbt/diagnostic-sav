@@ -52,5 +52,15 @@ for (const type of ['conf', 'reunion']) for (const n of ['essentiel', 'confort',
   const has = (type_affichage, o = {}) => { const l = items({ ...(type === 'conf' ? conf('table') : reu('table', 'libre')), type_affichage, nb_ecrans: 3, ...o }, n), q = re => l.filter(x => re.test(x[0])).reduce((t, x) => t + x[1], 0); return [q(/^(epson|barco-g)/) > 0, q(/philips|sharp|iiyama|meetingdisplay/)]; };
   eq('affichage ' + type + ' ' + n, [has('ecran'), has('projecteur'), has('deux')], [[false, 3], [true, 0], [true, 3]]);
 }
+const products = new Map(Object.entries(JSON.parse(readFileSync(new URL('../data/decisions.json', import.meta.url), 'utf8')).products));
+const avec = (rep, n) => E.compute(data, E.cleanAnswers(data, rep), n, { products }), refs = (rep, n = 'essentiel') => avec(rep, n).modules.flatMap(m => m.items).map(x => x.product);
+eq('marques par type', ['q-sys-core-8-flex', 'bose-designmax-dm5c', 'powersoft-mezzo'].every(x => refs(reu('plafond', 'libre', { marque_dsp: 'qsc', marque_enceintes: 'bose' })).includes(x)), true);
+eq('micros Biamp : processeur Biamp', refs(reu('plafond', 'libre', { marque_micros: 'biamp' })).filter(x => /parle|tesira|p300/.test(x)), ['biamp-parle-tcm-x', 'biamp-tesiraforte-x']);
+eq('suspendu Biamp sans kit Shure', refs(reu('suspendu', 'libre', { marque_micros: 'biamp' })).filter(x => /parle|a900/.test(x)), ['biamp-parle-tcm-1']);
+eq('marque sans modèle adapté : signalée', avec(reu('plafond', 'libre', { type_affichage: 'ecran', nb_ecrans: 1, taille_ecran: 98, marque_ecran: 'samsung' }), 'essentiel').alerts.some(x => /pas de modèle Samsung/.test(x.message)), true);
+for (const [t, p] of [[55, 'philips-serie-4050q'], [86, 'philips-serie-4050q'], [98, 'iiyama-le9864uhs-b1ag']]) eq('taille choisie ' + t, items(reu('table', 'libre', { type_affichage: 'ecran', nb_ecrans: 2, taille_ecran: t }), 'essentiel')[0], [p, 2]);
+eq('caméras', items(reu('table', 'libre', { camera: 'ptz', nb_cameras: 3 }), 'essentiel').filter(x => /ptz/.test(x[0])), [['aver-ptz211', 3]]);
+eq('caméra du système', items(reu('table', 'libre', { camera: 'systeme', nb_cameras: 3 }), 'essentiel').filter(x => /ptz|lindy|iq/.test(x[0])), []);
+eq('captation : nombre par défaut ou choisi', [undefined, 4].map(nb_cameras => items(conf('table', { captation: 'oui', ...(nb_cameras ? { nb_cameras } : {}) }), 'confort').find(x => /ue50/.test(x[0]))[1]), [2, 4]);
 console.log(ok + '/' + (ok + ko) + ' tests réussis');
 process.exit(ko ? 1 : 0);

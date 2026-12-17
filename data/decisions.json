@@ -4394,6 +4394,13 @@
     }
   },
   "sources": {
+    "bose-web": {
+      "title": "Documents Bose Professional",
+      "edition": "(consulté le 17/12/2026)",
+      "publisher": "Bose Professional",
+      "web": true,
+      "note": "Pages et fiches techniques du constructeur, lues en ligne. Chaque donnée porte son adresse (champ url)."
+    },
     "focus-ete-2025": {
       "title": "Catalogue Focus",
       "edition": "Été 2025",
@@ -4824,6 +4831,78 @@
     }
   },
   "products": {
+    "bose-freespace-fs4se": {
+      "brand": "Bose Professional",
+      "model": "FreeSpace FS4SE",
+      "type": "Enceinte murale passive",
+      "family": "enceinte",
+      "source": "bose-web",
+      "url": "https://boseprofessional.com/en_us/products/loudspeakers/background_foreground/freespace_fs/freespace-fs4se.html",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://boseprofessional.com/en_us/products/loudspeakers/background_foreground/freespace_fs/freespace-fs4se.html"
+      }
+    },
+    "bose-freespace-fs4ce": {
+      "brand": "Bose Professional",
+      "model": "FreeSpace FS4CE",
+      "type": "Enceinte de plafond passive",
+      "family": "enceinte",
+      "source": "bose-web",
+      "url": "https://assets.boseprofessional.com/m/687ed921ef7270ec/original/tds_FreeSpace_FS4CE_ltr_enUS.pdf",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://assets.boseprofessional.com/m/687ed921ef7270ec/original/tds_FreeSpace_FS4CE_ltr_enUS.pdf"
+      }
+    },
+    "bose-designmax-dm5c": {
+      "brand": "Bose Professional",
+      "model": "DesignMax DM5C",
+      "type": "Enceinte de plafond coaxiale",
+      "family": "enceinte",
+      "source": "bose-web",
+      "url": "https://assets.boseprofessional.com/m/74dcda5954a96b67/original/tds_DesignMax_DM5C_A4_JA.pdf",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://assets.boseprofessional.com/m/74dcda5954a96b67/original/tds_DesignMax_DM5C_A4_JA.pdf"
+      }
+    },
+    "bose-designmax-dm5se": {
+      "brand": "Bose Professional",
+      "model": "DesignMax DM5SE",
+      "type": "Enceinte murale coaxiale",
+      "family": "enceinte",
+      "source": "bose-web",
+      "url": "https://pro.bose.com/ja_jp/products/loudspeakers/background_foreground/designmax/designmax_dm5se.html",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://pro.bose.com/ja_jp/products/loudspeakers/background_foreground/designmax/designmax_dm5se.html"
+      }
+    },
+    "q-sys-ad-s6t": {
+      "brand": "Q-SYS",
+      "model": "AcousticDesign AD-S6T",
+      "type": "Enceinte murale passive",
+      "family": "enceinte",
+      "source": "qsys-web",
+      "url": "https://www.qsc.com/cinema/products/loudspeakers/lobby-loudspeakers/acousticdesign-surface-mount/ad-s6t/",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://www.qsc.com/cinema/products/loudspeakers/lobby-loudspeakers/acousticdesign-surface-mount/ad-s6t/"
+      }
+    },
+    "q-sys-ad-c6t-zb": {
+      "brand": "Q-SYS",
+      "model": "AcousticDesign AD-C6T-ZB",
+      "type": "Enceinte de plafond passive",
+      "family": "enceinte",
+      "source": "qsys-web",
+      "url": "https://in.qsc.com/resource-files/productresources/spk/ad/ad-c6t-zb/q_spk_ad_c6t_zb_specsheet.pdf",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://in.qsc.com/resource-files/productresources/spk/ad/ad-c6t-zb/q_spk_ad_c6t_zb_specsheet.pdf"
+      }
+    },
     "samsung-qp105dx-5k": {
       "brand": "Samsung",
       "model": "QP105DX 5K",

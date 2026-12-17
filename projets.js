@@ -97,8 +97,8 @@
       if (p.nom && save(p)) navigate(href(p, 'besoin'));
     } },
       h('label', { class: 'visually-hidden', for: 'pj-new' }, 'Nom du projet'),
-      h('fieldset', { class: 'pj-salle' }, h('legend', { class: 'pj-salle__q' }, 'La salle est-elle déjà équipée ?'), [['', 'salle', 'Nouvelle salle', 'Vide : tout est à choisir'], ['existante', 'equipee', 'Salle déjà équipée', 'Je garde du matériel en place']].map(([v, icon, l, d]) => h('label', { class: 'pj-salle__item' },
-        h('input', { type: 'radio', name: 'salle', value: v, checked: !v }), h('span', { class: 'pj-salle__card' }, tile(icon), h('span', { class: 'pj-salle__t' }, l), h('span', { class: 'pj-salle__d' }, d))))),
+      h('fieldset', { class: 'pj-salle' }, h('legend', { class: 'visually-hidden' }, 'La salle est-elle déjà équipée ?'), [['', 'Nouvelle salle'], ['existante', 'Salle déjà équipée']].map(([v, l]) => h('label', { class: 'pj-salle__item' },
+        h('input', { type: 'radio', name: 'salle', value: v, checked: !v }), h('span', { class: 'pj-salle__card' }, l)))),
       h('div', { class: 'pj-create__row' }, name, h('button', { type: 'submit', class: 'btn btn--primary' }, 'Créer')));
   }
 
@@ -318,8 +318,6 @@
     network: '<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',
     light: '<path d="M8 3h8l2 8H6zM9 11v3h6v-3M7 18l-2 3M12 17v4M17 18l2 3"/>',
     plug: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
-    salle: '<path d="M15 20H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14"/><path d="M20 14a6 6 0 0 0-5 6" stroke-dasharray="1.500 2"/>',
-    equipee: '<path d="M15 20H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14"/><path d="M9 7h6"/><rect x="8.500" y="10" width="7" height="4" rx="1"/><path d="M7 17h3"/>',
     box: '<path d="m12 3 8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>'
   };
   const FAMILY_ICON = { ecran: 'screen', 'ecran-interactif': 'screen', 'affichage-epaper': 'screen', 'led-caisson': 'ledwall', 'led-tout-en-un': 'ledwall', 'led-controleur': 'rack', videoprojecteur: 'projector', 'processeur-mur': 'rack', 'lecteur-media': 'box',

@@ -249,7 +249,7 @@
     const maitre = Math.min(Math.max(1, Math.round(values.salle_maitre || 1)), Math.max(1, n));
     const rooms = Array.from({ length: n }, (_, i) => i + 1);
     const calculs = [];
-    const brand = brandOf(data, answers);
+    const brand = brandOf(data, answers), types = brandsByType(data, answers), vus = new Set();
     const pushCalc = (c, v, k) => calculs.push({ id: k ? c.id + '_' + k : c.id, label: k ? c.label + ' · salle ' + k : c.label, value: v,
       unite: c.unite || '', decimales: c.decimales == null ? 1 : c.decimales, source: c.source, status: c.status });
     for (const c of data.calculs || []) {
@@ -278,7 +278,7 @@
       used.forEach(r => {
         (r.items || []).forEach((it, i) => {
           const q = value(it.qte == null ? 1 : it.qte, e);
-          const qty = q === undefined ? 1 : Math.max(0, Math.round(q));
+          const qty = q === undefined ? it.sinon || 1 : Math.max(0, Math.round(q));
           if (!qty) return;
           const key = m.id + (k ? '@' + k : '') + ':' + (m.regles || []).indexOf(r) + ':' + i;
           let base = it.produit || null, auto = null;
@@ -293,9 +293,16 @@
               else alerts.push({ niveau: 'info', message: 'Pas d\'équivalent ' + brand + ' dans le catalogue pour ' + pr.brand + ' ' + pr.model + ' (' + m.titre + ') : produit conservé.' });
             }
           }
+          // marque demandée pour ce type de produit : elle passe avant la marque générale
+          const pr = base && ctx.products && ctx.products.get && ctx.products.get(base), want = pr && types.find(x => x.familles.includes(pr.family));
+          if (want) {
+            const eq = want.equivalents.find(x => x.de.includes(base) && want.marque in x.vers && test(x.si, e)), taille = values.taille_ecran || values.diagonale_pouces || 0;
+            if (pr.brand === want.marque) vus.add(want.question);
+            else if (eq && !(want.max && taille > want.max[want.marque])) { vus.add(want.question); if (!eq.vers[want.marque]) return; auto = auto || base; base = eq.vers[want.marque]; }
+          }
           const swapped = base && ctx.swaps && ctx.swaps[niveau + '|' + key];
           // remplacement par un modèle à la couverture différente : quantité recalculée (meta.quantites)
-          const law = swapped && swapped !== base && ((data.meta || {}).quantites || {})[swapped], again = law ? value(law, e) : undefined;
+          const law = (swapped || base) !== it.produit && ((data.meta || {}).quantites || {})[swapped || base], again = law ? value(law, e) : undefined;
           const mine = ctx.quantites && ctx.quantites[niveau + '|' + key];   // quantité réglée à la main
           items.push({ key, product: swapped || base, original: base, auto, qty: mine || (again === undefined ? qty : again), why: fill(it.pourquoi, e),
             libelle: it.libelle ? fill(it.libelle, e) : null, repere: subRoom(it.repere, k, maitre) || null, zone: subRoom(it.zone, k, maitre) || null,
@@ -309,6 +316,7 @@
       if (m.par_salle) for (const k of rooms) runModule(m, { values, params, niveau, salle: k }, k);
       else runModule(m, env, null);
     }
+    if (ctx.products && ctx.products.get) for (const t of types) if (answers[t.question] && !vus.has(t.question)) alerts.push({ niveau: 'alerte', message: t.label + ' : pas de modèle ' + t.marque + ' adapté à cette configuration. Le choix conseillé est gardé.' });
     // ordre : blocs par salle groupés salle par salle, puis blocs communs
     modules.sort((x, y) => (x.salle || 99) - (y.salle || 99));
     const all = modules.flatMap(m => m.items);
@@ -389,6 +397,15 @@
   }
 
   /** Marque imposée par la réponse à la question désignée dans meta.question_marque (sinon null). */
+  /** Marques demandées par type de produit : [{ familles, marque, equivalents, max }]. « implique » : une marque en entraîne une autre (micros Biamp → processeur Biamp). */
+  function brandsByType(data, answers) {
+    return (data.marques || []).map(m => {
+      const q = questions(data).find(x => x.id === m.question), imp = Object.entries(m.implique || {}).map(([k, t]) => t[answers[k]]).find(Boolean);
+      const o = q && (q.options || []).find(x => x.id === (answers[m.question] || imp));
+      if (!o && m.general) { const g = brandOf(data, answers); return g && q && q.options.some(x => x.marque === g) ? Object.assign({}, m, { marque: g, label: q.label }) : null; }
+      return o ? Object.assign({}, m, { marque: o.marque, label: q.label }) : null;
+    }).filter(Boolean);
+  }
   function brandOf(data, answers) {
     const qid = data.meta && data.meta.question_marque;
     if (!qid || !(qid in answers)) return null;
@@ -662,6 +679,12 @@
       if (!types[l.type]) w.push(where + ' : type « ' + (l.type || '') + ' » inconnu.');
       checkExpr(l.si, where + ' (condition)', known);
       checkExpr(l.longueur, where + ' (longueur)', known);
+    });
+    qs.forEach(q => (q.avec || []).forEach(id => { const x = qs.find(y => y.id === id); if (!x || !x.optionnelle) w.push('Question « ' + (q.label || q.id) + ' » : question complémentaire « ' + id + ' » absente ou non optionnelle (avec).'); }));
+    (data.marques || []).forEach((m, i) => {
+      const where = 'Marques, ' + (m.question || i + 1);
+      if (!qIds.has(m.question)) w.push(where + ' : question inconnue.');
+      (m.equivalents || []).forEach(x => { checkExpr(x.si, where + ' (condition)', known); [...(x.de || []), ...Object.values(x.vers || {})].forEach(id => { if (id && !hasProduct(id)) w.push(where + ' : produit inconnu du catalogue (« ' + id + ' »).'); }); });
     });
     const mq = data.meta && data.meta.question_marque;
     if (mq && !qIds.has(mq)) w.push('meta.question_marque : question « ' + mq + ' » inconnue.');

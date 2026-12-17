@@ -990,22 +990,11 @@
     play(new FormData(form).get('salle'));
   }
   $('#hub-projects-del').addEventListener('click', async () => { if (await window.DIAGSAV_PROJETS.supprimerProjets()) { await renderHub(); $('#hub-title').focus({ preventScroll: true }); } });
-  /** Où en est le catalogue : références vérifiées, reprises d'un catalogue, à valider, et marques à traiter ensuite. */
-  async function renderRefs() {
+  /** Taille du catalogue : produits et marques. */
+  function renderRefs() {
     const box = $('#hub-refs'), all = [...state.products.values()], n = all.length;
-    if (!n) { box.hidden = true; return; }
-    let conn = null; try { conn = await loadJson('data/connectique.json'); } catch { /* facultatif */ }
-    const ok = all.filter(p => p.verifie).length, todo = all.filter(p => p.status === 'draft' && !p.verifie), cat = n - ok - todo.length, marques = new Set(all.map(p => p.brand)).size;
-    const by = new Map(); todo.forEach(p => by.set(p.brand, (by.get(p.brand) || 0) + 1));
-    const next = [...by].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'fr')).slice(0, 6), pc = v => Math.round(v / n * 100);
-    const seg = [['ok', ok, 'vérifiées sur un document constructeur'], ['cat', cat, 'reprises du catalogue distributeur'], ['todo', todo.length, 'à valider']];
-    box.replaceChildren(
-      h('div', { class: 'refs__n' }, h('h2', { class: 'refs__h', id: 'hub-refs-title' }, h('span', null, h('strong', null, String(n)), ' produits '), h('span', null, h('strong', null, String(marques)), ' marques')), conn ? h('p', null, Object.keys(conn.produits || {}).length + ' fiches avec la liste des ports') : null, h('a', { href: '#/produits' }, 'Ouvrir le catalogue')),
-      h('div', { class: 'refs__etat' },
-        h('div', { class: 'refs__bar', role: 'img', 'aria-label': seg.map(([, v, l]) => v + ' ' + l).join(', ') }, seg.map(([k, v]) => v ? h('span', { class: 'refs__seg refs__seg--' + k, style: 'flex-grow:' + v }) : null)),
-        h('ul', { class: 'refs__legend' }, seg.map(([k, v, l]) => h('li', { class: 'refs__l refs__l--' + k }, h('strong', null, String(v)), h('span', null, l + ' (' + pc(v) + ' %)')))),
-        next.length ? h('p', { class: 'refs__next' }, 'À vérifier ensuite : ', next.map(([m, v], i) => [i ? ', ' : '', h('a', { href: '#/produits?q=' + encodeURIComponent(m) }, m), ' ' + v])) : null));
-    box.hidden = false;
+    box.hidden = !n; if (!n) return;
+    box.replaceChildren(h('h2', { class: 'refs__h', id: 'hub-refs-title' }, h('span', null, h('strong', null, String(n)), ' produits '), h('span', null, h('strong', null, String(new Set(all.map(p => p.brand)).size)), ' marques')), h('a', { class: 'btn', href: '#/produits' }, 'Ouvrir le catalogue'));
   }
 
   const newsSearch = (items, q) => { const toks = tokenize(q); return toks.length ? items.filter(it => { const t = normalize([it.title, it.summary, it.action].join(' ')); return toks.every(k => t.includes(k)); }) : items; };
@@ -2449,7 +2438,9 @@
       box.replaceChildren(h('div', { class: 'empty' }, 'Aucune recommandation n\'est encore configurée (data/reco.json).'));
       return;
     }
-    const params = route.params || {};
+    const params = Object.assign({}, route.params || {});
+    const parent = (data.questions || []).find(q => (q.avec || []).includes(params.q) && q.id in params);
+    if (parent) params.q = parent.id;   // réponse complémentaire : se modifie dans l'étape qui la porte
     let projets = null;
     try { projets = await loadProjets(); } catch (err) { console.error('[DIAG·SAV] projets :', err); }
     const lien = projets && params.projet ? projets.get(params.projet) : null;
@@ -2458,6 +2449,8 @@
     const raw = E.cleanAnswers(data, params);
     const answers = {};
     for (const q of E.questions(data)) {
+      // lien ou projet enregistré avant l'ajout de cette étape (la suite est déjà répondue) : réponse neutre
+      if (!(q.id in raw) && q.passe && E.questions(data).slice(E.questions(data).indexOf(q) + 1).some(x => !x.optionnelle && x.id in raw)) raw[q.id] = q.passe;
       if (!(q.id in raw)) continue;
       if (!E.test(q.si, { values: answers, params: data.parametres || {} })) continue;
       answers[q.id] = raw[q.id];
@@ -2475,6 +2468,8 @@
     renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Projets', href: '#/projets' }, ...(lien ? [{ label: lien.nom, href: '#/projets/' + lien.id + '/materiel' }] : []), { label: 'Trouver le matériel', href: recoHash({}) },
       ...(current ? [{ label: current.label || 'Question' }] : [{ label: 'Configuration' }])]);
 
+    // une question complétée par une autre (« avec ») se retire en même temps qu'elle
+    const recule = a => { const l = Object.entries(a), last = l.pop(), chef = (data.questions || []).find(q => (q.avec || []).includes(last[0]) && q.id in a); return Object.fromEntries(l.filter(([k]) => !chef || (k !== chef.id && !chef.avec.includes(k)))); };
     const recap = answered.length ? h('ol', { class: 'reco-recap' }, answered.map(q => h('li', null,
       h('a', { href: recoHash(answers, { q: q.id }), title: 'Modifier cette réponse', 'aria-current': editing === q ? 'step' : null },
         h('span', { class: 'reco-recap__q' }, q.label || q.texte), h('span', { class: 'reco-recap__a' }, recoAnswerLabel(q, answers[q.id])))))) : null;
@@ -2491,7 +2486,7 @@
       h('div', { class: current ? 'reco' : 'reco reco--result' },
         h('div', { class: 'reco__main' }, stage,
           h('div', { class: 'diag__controls' },
-            answered.length && !editing ? h('a', { class: 'btn btn--ghost', href: recoHash(Object.fromEntries(Object.entries(answers).slice(0, -1))) }, '← Étape précédente') : null,
+            answered.length && !editing ? h('a', { class: 'btn btn--ghost', href: recoHash(recule(answers)) }, '← Étape précédente') : null,
             editing ? h('a', { class: 'btn btn--ghost', href: recoHash(answers) }, '← Annuler la modification') : null,
             answered.length ? h('a', { class: 'btn btn--ghost', href: recoHash({}) }, '↺ Recommencer') : null)),
         recap ? h('aside', { class: 'reco__aside' }, h('h2', { class: 'reco-aside__title' }, 'Vos réponses'), recap) : null)
@@ -2507,26 +2502,49 @@
   let recoPick = '';
   function recoQuestion(data, q, answers, visible, editing, place = []) {
     const others = Object.fromEntries(Object.entries(answers).filter(([k]) => k !== q.id));
-    const go = v => navigate(recoHash(editing ? Object.assign({}, answers, { [q.id]: v }) : Object.assign(others, { [q.id]: v })));
-    const idx = visible.indexOf(q) + 1;
+    const env = { values: answers, params: data.parametres || {} }, plusTard = id => (data.questions || []).find(x => x.id === id), chefs = visible.filter(x => !visible.some(y => (y.avec || []).includes(x.id))), avec = (q.avec || []).map(plusTard).filter(Boolean);
+    const ok = (x, v) => RE().test(x.si, { values: Object.assign({}, answers, { [q.id]: v }), params: env.params });
+    const go = (v, plus = {}) => navigate(recoHash(editing ? Object.assign({}, answers, { [q.id]: v }, plus) : Object.assign(others, { [q.id]: v }, plus)));
+    const idx = chefs.indexOf(q) + 1;
+    /* Précisions facultatives de la même étape : pastilles pour un nombre, listes pour les marques. */
+    const choixDe = (x, vide, l) => h('fieldset', { class: 'reco-avec', dataset: { q: x.id } }, h('legend', null, x.texte),
+      (vide ? [['', vide], ...l] : l).map(([v, label]) => h('label', null, h('input', { type: 'radio', name: 'avec-' + x.id, value: v, checked: v === String(answers[x.id] == null ? (vide ? '' : l[0][0]) : answers[x.id]) }), h('span', null, label))));
+    const nombres = avec.filter(x => x.type === 'nombre'), marques = avec.filter(x => x.type === 'choix');
+    const groupes = avec.length ? h('div', { class: 'reco-plus' },
+      nombres.map(x => choixDe(x, x.id === 'taille_ecran' ? 'Selon la salle' : q.id === 'camera' ? '' : 'Selon le niveau', [...new Set([...x.choix, answers[x.id]])].filter(Boolean).sort((a, b) => a - b).map(v => [String(v), RE().fmtNum(v) + (x.unite ? ' ' + x.unite : '')]))),
+      marques.length ? h('fieldset', { class: 'reco-marques' }, h('legend', null, 'Une marque par type de produit'), marques.map(x => h('label', { dataset: { q: x.id } }, h('span', null, x.label),
+        h('select', { name: 'avec-' + x.id }, h('option', { value: '' }, 'Sans préférence'), x.options.map(o => h('option', { value: o.id, selected: answers[x.id] === o.id }, o.label)))))) : null) : null;
+    const montrer = v => avec.forEach(x => { groupes.querySelector('[data-q="' + x.id + '"]').hidden = !ok(x, v); });
+    const lire = v => Object.fromEntries(avec.map(x => { const el = groupes.querySelector('[name="avec-' + x.id + '"]' + (x.type === 'nombre' ? ':checked' : '')), t = ok(x, v) && el ? el.value : ''; return [x.id, t === '' ? undefined : x.type === 'nombre' ? Number(t) : t]; }));
     let body;
-    if (q.type === 'nombre') {
+    if (avec.length && q.type === 'choix') {
+      const opts = q.options.filter(o => RE().test(o.si, env)), sug = place.length || !RE().suggest ? null : RE().suggest(data, q, answers);
+      const cur = answers[q.id] || opts[0].id;
+      body = h('form', { class: 'reco-num', onsubmit: ev => { ev.preventDefault(); const c = body.querySelector('input[name="reco-choix"]:checked'), v = c ? c.value : opts[0].id; go(v, lire(v)); } },
+        opts.length > 1 ? h('fieldset', { class: 'reco-choix' + (opts.some(o => o.detail) ? '' : ' reco-choix--court') }, h('legend', { class: 'visually-hidden' }, q.texte), opts.map(o => h('label', null,
+          h('input', { type: 'radio', name: 'reco-choix', value: o.id, checked: o.id === cur, onchange: () => montrer(o.id) }),
+          h('span', null, h('b', null, o.label), o.detail ? h('small', null, o.detail) : null, sug && sug.option === o.id ? h('small', null, 'Conseillé') : null)))) : null,
+        groupes, h('button', { type: 'submit', class: 'btn btn--primary' }, 'Valider →'));
+      montrer(cur);
+    } else if (q.type === 'nombre') {
       const val = q.id in answers ? answers[q.id] : RE().proposal(data, q, answers);
       const input = h('input', { class: 'reco-num__input', type: 'number', inputmode: 'decimal', id: 'reco-num', step: 'any',
         min: q.min != null ? String(q.min) : null, max: q.max != null ? String(q.max) : null, value: String(val), required: true });
       const err = h('p', { class: 'reco-num__err', role: 'alert' });
+      if (avec.length) montrer(Number(val) || 1);
       body = h('form', { class: 'reco-num', novalidate: true, onsubmit: ev => {
         ev.preventDefault();
         const n = Number(String(input.value).replace(',', '.'));
         if (input.value === '' || !isFinite(n)) { err.textContent = 'Indiquez un nombre.'; input.focus(); return; }
         if (q.min != null && n < q.min) { err.textContent = 'Minimum : ' + RE().fmtNum(q.min) + (q.unite ? ' ' + q.unite : '') + '.'; input.focus(); return; }
         if (q.max != null && n > q.max) { err.textContent = 'Maximum : ' + RE().fmtNum(q.max) + (q.unite ? ' ' + q.unite : '') + '.'; input.focus(); return; }
-        go(n);
+        go(n, lire(n));
       } },
         h('label', { class: 'visually-hidden', for: 'reco-num' }, q.texte),
         h('div', { class: 'reco-num__row' }, input, q.unite ? h('span', { class: 'reco-num__unit' }, q.unite) : null,
-          h('button', { type: 'submit', class: 'btn btn--primary' }, 'Valider →')),
-        err);
+          avec.length ? null : h('button', { type: 'submit', class: 'btn btn--primary' }, 'Valider →')),
+        err,
+        avec.length ? [groupes, h('button', { type: 'submit', class: 'btn btn--primary' }, 'Valider →')] : null);
     } else {
       let sug = RE().suggest ? RE().suggest(data, q, answers) : null;
       // salle déjà équipée : la marque en place passe d'abord
@@ -2544,7 +2562,7 @@
         body);
     }
     return h('article', { class: 'panel question' },
-      h('header', { class: 'panel__head' }, h('span', { class: 'panel__tag' }, 'Étape ' + idx + '/' + visible.length), h('span', null, q.label || 'Question')),
+      h('header', { class: 'panel__head' }, h('span', { class: 'panel__tag' }, 'Étape ' + idx + '/' + chefs.length), h('span', null, q.label || 'Question')),
       h('div', { class: 'panel__body' },
         h('h2', { class: 'question__text', tabindex: '-1', 'data-focus': true }, q.texte),
         q.ou ? h('div', { class: 'reco-ou', role: 'group', 'aria-label': 'Manière d\'indiquer la taille' },
@@ -3246,7 +3264,7 @@
   window.DIAGSAV_STARTED = true;
 
   /* index.html et app.js doivent être de la même version. Sinon index.html reprend les bons fichiers (DIAGSAV_HEAL). */
-  const APP_VERSION = '1.39.0';
+  const APP_VERSION = '1.40.0';
   window.DIAGSAV_VERSION = APP_VERSION;
   { const v = document.getElementById('site-version'); if (v) v.textContent = 'Version ' + APP_VERSION; }
   const pageVersion = (document.querySelector('meta[name="diagsav-version"]') || {}).content;

@@ -6,6 +6,7 @@
     "note": "Caractéristiques reformulées depuis le catalogue (aucun texte commercial, aucun prix). L'identité des produits (marque, modèle, page, famille) est dans decisions.json."
   },
   "synonyms": {
+    "qsc": "q-sys",
     "lm": "lumens",
     "lumen": "lumens",
     "nit": "nits",
@@ -305,6 +306,57 @@
     }
   ],
   "products": {
+    "bose-freespace-fs4se": {
+      "facts": [
+        "Enceinte murale, haut-parleur de 4,5\" (114 mm)",
+        "Transformateur 100 V : 5, 10, 20, 40 W ; 70 V : 2,5 à 40 W ; basse impédance possible",
+        "Ouverture verticale de 125°",
+        "Vendue par paire"
+      ]
+    },
+    "bose-freespace-fs4ce": {
+      "facts": [
+        "Enceinte de plafond, haut-parleur de 4,5\"",
+        "Transformateur 100 V : 5, 10, 20, 40 W ; 70 V : 2,5 à 40 W ; basse impédance possible",
+        "Ouverture de 145°",
+        "Puissance de 50 W, 88 dB à 1 W / 1 m",
+        "Vendue par paire ; pont de dalle vendu à part pour faux plafond"
+      ]
+    },
+    "bose-designmax-dm5c": {
+      "facts": [
+        "Enceinte de plafond 2 voies coaxiale : 5,25\" et tweeter 1\"",
+        "Transformateur 100 V : 6, 12, 25, 50 W ; 70 V : 3 à 50 W ; 8 Ω possible",
+        "Ouverture de 130°, puissance de 60 W",
+        "Grille de 304 mm, profondeur de 192 mm",
+        "Pont de dalle inclus ; vendue par paire"
+      ]
+    },
+    "bose-designmax-dm5se": {
+      "facts": [
+        "Enceinte murale 2 voies coaxiale, 60 W",
+        "Transformateur 100 V : 6, 12, 25, 50 W ; 70 V : 3 à 50 W ; basse impédance possible",
+        "89 dB à 1 W / 1 m"
+      ]
+    },
+    "q-sys-ad-s6t": {
+      "facts": [
+        "Enceinte murale 2 voies : 6,5\" et tweeter 1\"",
+        "Ouverture conique de 105°",
+        "Transformateur 70 / 100 V de 60 W, ou 8 Ω",
+        "Réglages Intrinsic Correction dans les processeurs Q-SYS",
+        "Marque QSC"
+      ]
+    },
+    "q-sys-ad-c6t-zb": {
+      "facts": [
+        "Enceinte de plafond 2 voies 6,5\", sans cadre visible",
+        "Remplace l'AD-C6T, arrêtée",
+        "Réglages Intrinsic Correction dans les processeurs Q-SYS",
+        "Blanche, grille noire en option",
+        "Marque QSC"
+      ]
+    },
     "samsung-qp105dx-5k": {
       "facts": [
         "Écran 5K ultra-large 105\"",
