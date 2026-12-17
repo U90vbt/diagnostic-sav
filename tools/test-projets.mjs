@@ -163,5 +163,20 @@ ok('import nettoyé', E.clean({ nom: 'X', id: '<b>', besoins: 'x', materiel: [nu
   const F = [{ id: 'ecran', mots: '[ée]crans?' }, { id: 'micros', mots: 'micros?' }], T = t => { const x = E.typeDemande(t, F); return x ? x.id + x.qte : ''; };
   ok('type demandé', ['3 écrans 98 pouces', 'Un micro de table', 'Les participants voient l\'écran', 'Microsoft Teams'].map(T).join() === 'ecran3,micros1,,', ['3 écrans 98 pouces', 'Un micro de table', 'Les participants voient l\'écran', 'Microsoft Teams'].map(T));
 }
+{
+  const C = { switchs: { s8: { rj45: 8, poe: 8, w: 30, budget: 120 }, s24: { rj45: 24, poe: 24, w: 30, budget: 600 } }, micros: { dante: [], avb: [] }, processeurs: { pa: { reseau: ['dante'], voies: 8, analogique: 8 }, pb: { reseau: ['dante'], voies: 8, analogique: 8 } }, sans_fil: { systemes: [], distributeur: [] }, enceintes_passives: [], amplis: [], ampli_propose: [], accessoires: [], exige: [{ si: ['ampli'], un_de: ['pb'], texte: 'a besoin de pb', source: 'fiche' }] };
+  const info = r => ({ id: r.nom, sw: /^s\d/.test(r.nom), marque: 'M' }), nom = x => x, marque = () => 'M', cmp = p => E.compat(p, info, C, nom, marque).list;
+  const p = E.create({ nom: 'N', materiel: [{ nom: 'cam', qte: '1' }, { nom: 's8', qte: '1' }, { nom: 's24', qte: '1' }], ports: [{ port: 'P1', materiel: 'cam', poe: 'PoE+', origine: 'auto' }] });
+  const x = cmp(p).find(y => y.sur === 'switch-trop');
+  ok('switch de trop signalé', x && x.fix.type === 'retirer' && x.fix.nom === 's24', x);
+  if (x) E.applyFix(p, x.fix, info);
+  ok('switch de trop retiré', p.materiel.map(r => r.nom).join() === 'cam,s8' && !cmp(p).some(y => y.sur === 'switch-trop'));
+  const q = E.create({ nom: 'N', materiel: [{ nom: 's8', qte: '1', fourni: 'client' }, { nom: 's24', qte: '1', fourni: 'client' }], ports: [{ port: 'P1', materiel: 'cam', poe: 'PoE+' }] });
+  ok('switchs en place laissés tranquilles', !cmp(q).some(y => y.sur === 'switch-trop'));
+  const r = E.create({ nom: 'N', materiel: [{ nom: 'ampli', qte: '1' }, { nom: 'pa', qte: '1' }] }), v = id => E.verdict(r, 1, id, info, C, nom, marque, []);
+  const e = cmp(r).find(y => y.sur === 'ampli');
+  ok('processeur inadapté : à remplacer, pas à doubler', e && e.fix.type === 'remplacer' && e.fix.nom === 'pb', e);
+  ok('verdict sur un remplaçant', v('pb').length === 0 && v('pa').length === 1, [v('pa'), v('pb')]);
+}
 console.log(`${n - ko}/${n} tests réussis`);
 process.exit(ko ? 1 : 0);

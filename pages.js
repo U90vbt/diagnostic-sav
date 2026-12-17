@@ -417,27 +417,28 @@
       return { id, p: d.products.get(id), facts, sources };
     });
     const many = cols.length > 1, differ = fn => many && new Set(cols.map(c => A.normalize(fn(c)))).size > 1;
-    const row = (label, fn, diff = null) => h('tr', { class: diff == null || !many ? null : diff ? 'is-diff' : 'is-same' }, h('th', { scope: 'row' }, label, diff === false && many ? h('span', { class: 'cmp-same' }, 'identique') : null), cols.map((c, i) => h('td', null, fn(c, i))));
-    const text = (label, fn) => { const x = differ(fn); return row(label, c => x ? h('span', { class: 'cmp-diff' }, fn(c)) : fn(c), x); };
-    const rows = E.comparaison(cols.map(c => c.facts), criteres);
+    const row = (label, fn) => h('tr', null, h('th', { scope: 'row' }, label), cols.map((c, i) => h('td', null, fn(c, i))));
+    const vide = () => h('span', { class: 'muted' }, 'Non précisé');
+    // ce qui change d'abord, le reste ensuite : c'est l'ordre qui montre les différences, pas la couleur
+    const famille = c => (d.families.get(c.p.family) || {}).label || '—';
+    const rows = [{ label: 'Famille', diff: differ(famille), tr: () => row('Famille', famille) }].concat(E.comparaison(cols.map(c => c.facts), criteres).map(r => ({ diff: r.diff, tr: () => row(r.label, (c, i) => r.cells[i].length ? h('ul', { class: 'pp-list' }, r.cells[i].map(x => h('li', { class: r.diff && many && x.commun ? 'muted' : null }, x.t))) : vide()) })));
+    const part = (titre, cls, list) => list.length ? h('tbody', { class: cls }, h('tr', { class: 'cmp-part' }, h('th', { scope: 'rowgroup', colspan: String(cols.length + 1) }, titre)), list.map(r => r.tr ? r.tr() : r)) : null;
     const newsFor = (c) => {
       const items = news ? news.items.filter(n => (n.products || []).includes(c.id)) : [];
       return items.length ? h('ul', { class: 'pp-list' }, items.map(n => h('li', null, h('a', { href: '#/veille' }, n.title)))) : '—';
     };
     fill(root, 
-      header('Catalogue produit', 'Comparer des produits', 'Choisissez deux ou trois produits du catalogue. Les différences sont en bleu.'),
+      header('Catalogue produit', 'Comparer des produits', 'Choisissez deux ou trois produits du catalogue.'),
       h('div', { class: 'pp-cmp-pick' }, slots),
       cols.length ? h('div', { class: 'pp-table-wrap' }, h('table', { class: 'pp-table pp-cmp', style: '--n:' + cols.length },
-        h('thead', null, h('tr', null, h('td', null), cols.map(c => h('th', { scope: 'col' }, h('a', { href: '#/produits/' + encodeURIComponent(c.id) }, A.productLabel(c.p)),
-          c.p.status === 'draft' ? [' ', h('span', { class: 'badge badge--draft' }, 'À valider')] : null,
+        h('thead', null, h('tr', null, h('td', null), cols.map(c => h('th', { scope: 'col' },
+          h('a', { class: 'cmp-name', href: '#/produits/' + encodeURIComponent(c.id) }, A.productLabel(c.p)), h('span', { class: 'cmp-type' }, c.p.type),
+          c.p.status === 'draft' ? h('span', { class: 'badge badge--draft' }, 'À valider') : null,
           h('button', { type: 'button', class: 'btn btn--small cmp-add', 'aria-label': 'Ajouter ' + A.productLabel(c.p) + ' à un projet', onclick: () => P.ajouterA(c.id) }, 'Ajouter à un projet'))))),
-        h('tbody', null,
-          text('Famille', c => (d.families.get(c.p.family) || {}).label || '—'),
-          text('Type', c => c.p.type),
-          rows.map(r => row(r.label, (c, i) => r.cells[i].length ? h('ul', { class: 'pp-list' }, r.cells[i].map(x => h('li', { class: r.diff && !x.commun ? 'cmp-diff' : null }, x.t))) : h('span', { class: 'muted' }, 'Non précisé'), r.diff)),
-          row('Source', c => c.sources.join(' ; ') + (c.p.ref ? ' · réf. ' + c.p.ref : '')),
-          cols.some(c => newsFor(c) !== '—') ? row('Veille', newsFor) : null))) : h('p', { class: 'empty' }, 'Choisissez au moins un produit.'),
-      cols.length ? h('p', { class: 'pp-actions' }, many && root.isConnected ? h('label', { class: 'pp-choice cmp-only' }, h('input', { type: 'checkbox', onchange: e => root.querySelector('.pp-cmp').classList.toggle('is-only', e.target.checked) }), h('span', null, 'Voir seulement les différences')) : null, h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => A.copyText(
+        many ? part('Ce qui change', 'cmp-change', rows.filter(r => r.diff)) : part('Caractéristiques', 'cmp-change', rows),
+        many ? part('Identique', 'cmp-pareil', rows.filter(r => !r.diff)) : null,
+        part('Pour aller plus loin', 'cmp-plus', [row('Source', c => c.sources.join(' ; ') + (c.p.ref ? ' · réf. ' + c.p.ref : ''))].concat(cols.some(c => newsFor(c) !== '—') ? [row('Veille', newsFor)] : [])))) : h('p', { class: 'empty' }, 'Choisissez au moins un produit.'),
+      cols.length ? h('p', { class: 'pp-actions' }, h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => A.copyText(
         'Comparaison\n' + cols.map(c => '\n' + A.productLabel(c.p) + ' (' + c.p.type + ', ' + A.productSourceLabel(c.p) + ')\n' + c.facts.map(f => '- ' + f).join('\n')).join('\n'), 'Comparaison copiée') }, 'Copier la comparaison')) : null);
     focusTitle(root);
   }

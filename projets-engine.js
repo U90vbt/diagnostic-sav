@@ -466,6 +466,15 @@
           const id = !garde && sw.length === 1 ? pick(sw[0].i.marque) : null;
           if (garde) add('erreur', 'switch', names(sw) + (sw.length > 1 ? ' ne suffisent plus : ' : ' ne suffit plus : ') + why.join(' ; ') + '.', plus && { type: 'ajouter', nom: nom(plus), qte: 1 });
           else add('erreur', 'switch', names(sw) + (sw.length > 1 ? ' ne suffisent plus : ' : ' ne suffit plus : ') + why.join(' ; ') + '.', id && swapTo(sw[0], id, true, 1));
+        } else if (sum(sw) > 1) {
+          // un switch de trop : les autres portent déjà tout, avec 20 % de marge PoE. Un switch repéré ou câblé à la main est voulu.
+          const libre = x => !existant(x.r) && !reperes(x.r).length && !p.ports.some(r => r.origine !== 'auto' && norm(r.sw).startsWith(norm(x.r.nom)));
+          const sans = x => { const l = sw.map(y => [C.switchs[y.i.id], y.q - (y === x ? 1 : 0)]).filter(y => y[1] > 0), t = k => l.reduce((n, y) => n + y[0][k] * y[1], 0); return l.length && t('rj45') >= d.n && t('poe') >= d.poe && t('budget') * 0.8 >= d.w && Math.max(...l.map(y => y[0].w)) >= Math.min(d.max, 90); };
+          const trop = sw.filter(x => libre(x) && sans(x)).sort((a, b) => C.switchs[b.i.id].poe * 1e4 + C.switchs[b.i.id].budget - C.switchs[a.i.id].poe * 1e4 - C.switchs[a.i.id].budget)[0];
+          if (trop) {
+            const reste = names(sw.filter(x => x !== trop || x.q > 1));
+            add('alerte', 'switch-trop', 'Un switch de trop : ' + reste + ' suffit pour ' + many(d.n, 'port utilisé', 'ports utilisés') + (d.w ? ' et ' + W(d.w) + ' de PoE' : '') + '. ' + trop.r.nom + ' ne sert que si vous voulez un réseau séparé.', trop.q > 1 ? { type: 'quantite', row: trop.r, qte: trop.q - 1 } : { type: 'retirer', row: trop.r, nom: trop.r.nom });
+          }
         }
       }
     }
@@ -515,13 +524,27 @@
     }
     for (const g of C.exige) {
       const l = of(g.si);
-      if (l.length && !of(g.un_de).length && !deaf) add('erreur', g.si[0], names(l) + ' ' + g.texte + '. Source : ' + g.source + '.', { type: 'ajouter', nom: nom(g.un_de[0]), qte: 1 });
+      if (!l.length || of(g.un_de).length || deaf) continue;
+      // un autre processeur audio est déjà choisi : on le remplace au lieu d'en ajouter un second
+      const autre = dsp.filter(x => !g.un_de.includes(x.i.id) && !existant(x.r)), choix = g.un_de.filter(id => C.processeurs[id] && (C.processeurs[id].analogique || 0) >= nHf && (C.processeurs[id].voies || 0) >= total && kinds.every(k => C.processeurs[id].reseau.includes(k)));
+      const un = autre.length === 1 && dsp.length === 1 && g.un_de.some(id => C.processeurs[id]) ? choix[0] || g.un_de[0] : null;
+      add('erreur', g.si[0], names(l) + ' ' + g.texte + (un ? ', que ' + autre[0].r.nom + ' ne remplace pas' : '') + '. Source : ' + g.source + '.', un ? swapTo(autre[0], un, false) : { type: 'ajouter', nom: nom(g.un_de[0]), qte: 1 });
     }
     return { switchs: known, list };
+  }
+  /** Ce qui n'irait plus si la ligne n° i devenait le produit « id » : textes des points nouveaux. Vide : le remplaçant va avec le reste. */
+  function verdict(p, i, id, info, C, nom, marque, regles) {
+    const vus = q => { const m = new Map(); for (const x of compat(q, info, C, nom, marque).list) if (x.niveau !== 'info' && x.sur !== 'switch-trop') m.set(x.sur, x); return m; };
+    const copie = () => JSON.parse(JSON.stringify(p)), a = copie(), b = copie(), row = b.materiel[i], avant = row.nom;
+    row.nom = nom(id); row.origine = ''; rename(b, row, avant, row.nom);
+    autoCable(a, info, regles); autoCable(b, info, regles);
+    const old = vus(a), now = vus(b);
+    return [...now].filter(([k, x]) => !old.has(k) || (x.niveau === 'erreur' && (old.get(k).niveau !== 'erreur' || (old.get(k).fix || {}).row === a.materiel[i]))).map(([, x]) => x.texte);
   }
   /** Applique une correction proposée par compat. */
   function applyFix(p, fix, info) {
     if (fix.type === 'ajouter') { p.materiel.push(create({ materiel: [{ nom: fix.nom, qte: String(fix.qte || 1) }] }).materiel[0]); return; }
+    if (fix.type === 'retirer') { p.materiel = p.materiel.filter(x => x !== fix.row); return; }
     const r = fix.row, before = r.nom;
     if (fix.qte) r.qte = String(fix.qte);
     if (fix.type !== 'remplacer') return;
@@ -725,7 +748,7 @@
     }).filter(Boolean);
   }
 
-  const api = { options, reconnaitre, typeDemande, demande, reseauAudio, comparaison, existant, rolesOf, accessoire, explain, suggest, similar, sansRedite, filter, traitsOf, visible, rank, SCHEMA, ETAT, answered, stateOf, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, autoCable, compat, applyFix, adapt, dismiss, rename, orphans, parseTable };
+  const api = { options, reconnaitre, typeDemande, demande, reseauAudio, comparaison, existant, rolesOf, accessoire, explain, suggest, similar, sansRedite, filter, traitsOf, visible, rank, SCHEMA, ETAT, answered, stateOf, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, autoCable, compat, verdict, applyFix, adapt, dismiss, rename, orphans, parseTable };
   if (typeof window !== 'undefined') window.DIAGSAV_PROJETS_ENGINE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

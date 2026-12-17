@@ -580,7 +580,15 @@
         ],
         "texte": "a besoin d'un processeur Q-SYS Core",
         "source": "fiche du catalogue"
-      }
+      },
+      {"si": ["biamp-tesira-amp-450bp", "biamp-tesira-ex-ubt", "biamp-tesira-connect-tc5"], "un_de": ["biamp-tesiraforte-x", "biamp-tesiraforte", "biamp-devio-scx"], "texte": "a besoin d'un processeur Biamp Tesira ou Devio SCX", "source": "fiches Biamp"},
+      {"si": ["yealink-vch51-pro"], "un_de": ["yealink-mvc-s40", "yealink-mvc-s80", "yealink-mvc-s90", "yealink-mvc-s98", "yealink-avhub", "yealink-smartvision-40", "yealink-smartvision-80", "yealink-uvc86", "yealink-meetingboard-pro-65", "yealink-meetingboard-pro-86", "yealink-meetingboard-c-65-75"], "texte": "a besoin d'un système Yealink compatible (MVC S40, S80, S90, S98 ou MeetingBoard)", "source": "fiches Yealink"},
+      {"si": ["yealink-mtouch-plus"], "un_de": ["yealink-mcore-4", "yealink-mvc-s50", "yealink-mvc-s40", "yealink-mvc-s80", "yealink-mvc-s90", "yealink-mvc-s98"], "texte": "a besoin du mini-PC MCore 4 ou d'un kit MVC", "source": "fiche Yealink MVC S40"},
+      {"si": ["yealink-en300"], "un_de": ["yealink-de300"], "texte": "a besoin d'un décodeur DE300 de l'autre côté du réseau", "source": "guide AV sur IP Yealink"},
+      {"si": ["yealink-de300"], "un_de": ["yealink-en300"], "texte": "a besoin d'un encodeur EN300 de l'autre côté du réseau", "source": "guide AV sur IP Yealink"},
+      {"si": ["yealink-yps20"], "un_de": ["yealink-ap08"], "texte": "a besoin du processeur AP08, qui lit le capteur", "source": "fiche Yealink YPS20"},
+      {"si": ["q-sys-nv-21-hu", "q-sys-nc-20x60", "q-sys-tsc-70-g3", "q-sys-tsc-101-g3"], "un_de": ["q-sys-core-8-flex", "q-sys-nv-32-h"], "texte": "a besoin d'un processeur Q-SYS Core", "source": "fiches Q-SYS"},
+      {"si": ["neat-neat-center"], "un_de": ["neat-neat-bar-2", "neat-neat-bar-pro"], "texte": "a besoin d'une Neat Bar 2 ou Neat Bar Pro", "source": "site Neat"}
     ]
   }
 }

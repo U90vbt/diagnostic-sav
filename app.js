@@ -975,7 +975,36 @@
     showView('hub');
     renderCrumbs([{ label: 'Accueil' }]);
     state.lastRenderedHash = null;
-    loadProjets().then(async P => { const list = await P.recent(3); $('#hub-new').replaceChildren(P.nouveau()); $('#hub-projects').hidden = !list.length; $('#hub-projects-list').replaceChildren(...list); }).catch(err => console.error('[DIAG·SAV] projets :', err));
+    loadProjets().then(async P => { const list = await P.recent(3);
+      $('#hub-new').replaceChildren(P.nouveau()); planSalle();
+      $('#hub-projects').hidden = !list.length; $('#hub-projects-list').replaceChildren(...list); }).catch(err => console.error('[DIAG·SAV] projets :', err));
+    renderRefs();
+  }
+
+  /** Le plan suit le choix « nouvelle salle » ou « déjà équipée », et se redessine. */
+  function planSalle() {
+    const plan = $('#hub-plan'), play = v => { plan.dataset.salle = v || 'nouvelle'; plan.classList.remove('is-on'); void plan.getBoundingClientRect(); plan.classList.add('is-on'); };
+    const form = $('#hub-new form');
+    form.addEventListener('change', e => { if (e.target.name === 'salle') play(e.target.value); });
+    play(new FormData(form).get('salle'));
+  }
+  $('#hub-projects-del').addEventListener('click', async () => { if (await window.DIAGSAV_PROJETS.supprimerProjets()) { await renderHub(); $('#hub-title').focus({ preventScroll: true }); } });
+  /** Où en est le catalogue : références vérifiées, reprises d'un catalogue, à valider, et marques à traiter ensuite. */
+  async function renderRefs() {
+    const box = $('#hub-refs'), all = [...state.products.values()], n = all.length;
+    if (!n) { box.hidden = true; return; }
+    let conn = null; try { conn = await loadJson('data/connectique.json'); } catch { /* facultatif */ }
+    const ok = all.filter(p => p.verifie).length, todo = all.filter(p => p.status === 'draft' && !p.verifie), cat = n - ok - todo.length, marques = new Set(all.map(p => p.brand)).size;
+    const by = new Map(); todo.forEach(p => by.set(p.brand, (by.get(p.brand) || 0) + 1));
+    const next = [...by].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'fr')).slice(0, 6), pc = v => Math.round(v / n * 100);
+    const seg = [['ok', ok, 'vérifiées sur un document constructeur'], ['cat', cat, 'reprises du catalogue distributeur'], ['todo', todo.length, 'à valider']];
+    box.replaceChildren(
+      h('div', { class: 'refs__n' }, h('h2', { class: 'refs__h', id: 'hub-refs-title' }, h('span', null, h('strong', null, String(n)), ' produits '), h('span', null, h('strong', null, String(marques)), ' marques')), conn ? h('p', null, Object.keys(conn.produits || {}).length + ' fiches avec la liste des ports') : null, h('a', { href: '#/produits' }, 'Ouvrir le catalogue')),
+      h('div', { class: 'refs__etat' },
+        h('div', { class: 'refs__bar', role: 'img', 'aria-label': seg.map(([, v, l]) => v + ' ' + l).join(', ') }, seg.map(([k, v]) => v ? h('span', { class: 'refs__seg refs__seg--' + k, style: 'flex-grow:' + v }) : null)),
+        h('ul', { class: 'refs__legend' }, seg.map(([k, v, l]) => h('li', { class: 'refs__l refs__l--' + k }, h('strong', null, String(v)), h('span', null, l + ' (' + pc(v) + ' %)')))),
+        next.length ? h('p', { class: 'refs__next' }, 'À vérifier ensuite : ', next.map(([m, v], i) => [i ? ', ' : '', h('a', { href: '#/produits?q=' + encodeURIComponent(m) }, m), ' ' + v])) : null));
+    box.hidden = false;
   }
 
   const newsSearch = (items, q) => { const toks = tokenize(q); return toks.length ? items.filter(it => { const t = normalize([it.title, it.summary, it.action].join(' ')); return toks.every(k => t.includes(k)); }) : items; };

@@ -51,11 +51,42 @@
   }
   function card(p) {
     const s = status(counts(p)), l = etapes(p, s), n = p.materiel.reduce((t, r) => t + E.qty(r), 0);
-    return h('li', null, h('a', { class: 'pj-pcard', href: href(p) },
-      h('span', { class: 'pj-pcard__top' }, h('h3', { class: 'pj-pcard__name' }, p.nom || 'Sans nom'), h('span', { class: 'pj-pcard__go', 'aria-hidden': 'true' }, '→')),
+    const fait = l.filter(x => x[2]).length, suite = l.find(x => !x[2]);
+    return h('li', { class: 'pj-pitem' }, h('a', { class: 'pj-pcard', href: href(p, !suite ? '' : suite[0] === 'dossier' && s.cls !== 'ok' ? 'controle' : suite[0]) },
+      h('h3', { class: 'pj-pcard__name' }, p.nom || 'Sans nom'),
       h('p', { class: 'pj-pcard__meta' }, [p.client, n ? plural(n, 'appareil', 'appareils') : '', p.echeance ? 'fin le ' + fmtDate(p.echeance) : ''].filter(Boolean).join(', ') || 'Pas encore de matériel'),
-      h('span', { class: 'pj-pcard__steps', role: 'img', 'aria-label': 'Étapes faites : ' + (l.filter(x => x[2]).map(x => x[1]).join(', ') || 'aucune') }, l.map(x => h('span', { class: x[2] ? 'is-done' : null }, x[1]))),
+      h('p', { class: 'pj-pcard__now' }, h('strong', null, fait === l.length ? 'Terminé' : fait + ' étape' + (fait > 1 ? 's' : '') + ' sur ' + l.length), suite ? h('span', null, 'Prochaine : ' + suite[1]) : null),
+      h('span', { class: 'pj-pcard__steps', 'aria-hidden': 'true' }, l.map((x, k) => h('span', { class: x[2] ? 'is-done' : x === suite ? 'is-now' : null }, h('i', null, x[2] ? '✓' : String(k + 1)), h('b', null, x[1])))),
       h('p', { class: 'pj-state pj-state--' + s.cls }, s.text)));
+  }
+  /** Suppression définitive, sans retour ; les pièces jointes partent avec. */
+  function effacer(ids) {
+    write(all().filter(x => !ids.includes(x.id))); ids.forEach(id => F.clear(id).catch(() => {}));
+    toast(plural(ids.length, 'projet supprimé', 'projets supprimés'));
+  }
+  async function supprimer(p) {
+    if (!await askUser('« ' + (p.nom || 'Sans nom') + ' » sera supprimé de cet appareil. Sans sauvegarde, il sera perdu.', 'Supprimer', { title: 'Supprimer ce projet ?', danger: true })) return false;
+    effacer([p.id]); return true;
+  }
+  /** Un seul bouton pour un, plusieurs ou tous les projets : on coche, on supprime. Promesse : true si des projets sont partis. */
+  function supprimerProjets() {
+    return new Promise(done => {
+      const list = all().sort((a, b) => b.maj.localeCompare(a.maj)), d = dialog('pj-confirm pj-effacer', 'Supprimer des projets'); let ok = false;
+      const no = h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => d.close() }, 'Annuler');
+      const box = (label, sub, checked) => { const input = h('input', { type: 'checkbox', checked, onchange: e => change(e.target) }); return { input, el: h('label', { class: 'pj-effacer__l' }, input, h('span', null, h('span', { class: 'pj-effacer__n' }, label), sub ? h('span', { class: 'pj-effacer__s' }, sub) : null)) }; };
+      const rows = list.map(p => { const n = p.materiel.reduce((t, r) => t + E.qty(r), 0); return box(p.nom || 'Sans nom', [p.client, n ? plural(n, 'appareil', 'appareils') : 'Pas encore de matériel'].filter(Boolean).join(', '), list.length === 1); });
+      const tous = list.length > 1 ? box('Tous les projets', '', false) : null;
+      const pris = () => list.filter((p, i) => rows[i].input.checked).map(p => p.id);
+      const go = h('button', { type: 'button', class: 'btn btn--danger', onclick: () => { ok = true; effacer(pris()); d.close(); } });
+      const change = x => {
+        if (tous && x === tous.input) rows.forEach(y => { y.input.checked = x.checked; });
+        const k = pris().length; go.disabled = !k; go.textContent = k > 1 ? 'Supprimer ' + k + ' projets' : 'Supprimer';
+        if (tous) { tous.input.checked = k === list.length; tous.input.indeterminate = k > 0 && k < list.length; }
+      };
+      fill(d, h('div', { class: 'pj-confirm__in' }, h('h2', { class: 'pj-confirm__title' }, 'Supprimer des projets'), h('p', { class: 'pj-confirm__text' }, 'Ils seront supprimés de cet appareil. Sans sauvegarde, ils seront perdus.'),
+        h('div', { class: 'pj-effacer__list', role: 'group', 'aria-label': 'Projets à supprimer' }, tous ? tous.el : null, rows.map(x => x.el)), h('div', { class: 'pj-confirm__foot' }, no, go)));
+      change(null); d.addEventListener('close', () => done(ok)); d.showModal(); (tous || rows[0]).input.focus();
+    });
   }
   /** Création d'un projet : nom, salle nouvelle ou déjà équipée. Le même formulaire sert à l'accueil et dans la liste. */
   function nouveau() {
@@ -66,8 +97,9 @@
       if (p.nom && save(p)) navigate(href(p, 'besoin'));
     } },
       h('label', { class: 'visually-hidden', for: 'pj-new' }, 'Nom du projet'),
-      h('div', { class: 'pj-create__row' }, name, h('button', { type: 'submit', class: 'btn btn--primary' }, 'Créer')),
-      h('fieldset', { class: 'pj-seg' }, h('legend', { class: 'visually-hidden' }, 'La salle'), [['', 'Nouvelle salle'], ['existante', 'Salle déjà équipée']].map(([v, l]) => h('label', { class: 'pj-seg__item' }, h('input', { type: 'radio', name: 'salle', value: v, checked: !v }), h('span', null, l)))));
+      h('fieldset', { class: 'pj-salle' }, h('legend', { class: 'pj-salle__q' }, 'La salle est-elle déjà équipée ?'), [['', 'salle', 'Nouvelle salle', 'Vide : tout est à choisir'], ['existante', 'equipee', 'Salle déjà équipée', 'Je garde du matériel en place']].map(([v, icon, l, d]) => h('label', { class: 'pj-salle__item' },
+        h('input', { type: 'radio', name: 'salle', value: v, checked: !v }), h('span', { class: 'pj-salle__card' }, tile(icon), h('span', { class: 'pj-salle__t' }, l), h('span', { class: 'pj-salle__d' }, d))))),
+      h('div', { class: 'pj-create__row' }, name, h('button', { type: 'submit', class: 'btn btn--primary' }, 'Créer')));
   }
 
   async function pageList(root) {
@@ -77,7 +109,8 @@
     fill(root,
       h('h1', { class: 'pj-title pj-title--list', tabindex: '-1' }, 'Projets'),
       nouveau(),
-      list.length ? h('ul', { class: 'pj-cardlist pj-list' }, list.map(card)) : null,
+      list.length ? [h('div', { class: 'pj-list__head' }, h('h2', { class: 'pp-h2' }, plural(list.length, 'projet', 'projets')), h('button', { type: 'button', class: 'btn btn--small', onclick: async () => { if (await supprimerProjets()) pageList(root); } }, 'Supprimer des projets')),
+        h('ul', { class: 'pj-cardlist' }, list.map(card))] : null,
       h('p', { class: 'pp-note pj-foot' }, 'Projets enregistrés dans ce navigateur uniquement. ',
         h('button', { type: 'button', class: 'footer__link', onclick: () => file.click() }, 'Ouvrir une sauvegarde'), file));
   }
@@ -285,6 +318,8 @@
     network: '<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',
     light: '<path d="M8 3h8l2 8H6zM9 11v3h6v-3M7 18l-2 3M12 17v4M17 18l2 3"/>',
     plug: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
+    salle: '<path d="M15 20H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14"/><path d="M20 14a6 6 0 0 0-5 6" stroke-dasharray="1.500 2"/>',
+    equipee: '<path d="M15 20H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14"/><path d="M9 7h6"/><rect x="8.500" y="10" width="7" height="4" rx="1"/><path d="M7 17h3"/>',
     box: '<path d="m12 3 8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>'
   };
   const FAMILY_ICON = { ecran: 'screen', 'ecran-interactif': 'screen', 'affichage-epaper': 'screen', 'led-caisson': 'ledwall', 'led-tout-en-un': 'ledwall', 'led-controleur': 'rack', videoprojecteur: 'projector', 'processeur-mur': 'rack', 'lecteur-media': 'box',
@@ -386,6 +421,17 @@
     const sum = k => l.reduce((t, s) => t + (s[k] || 0), 0), ports = sum('ports') - sum('used'), w = Math.round(sum('budget') - sum('watts')), vague = l.reduce((t, s) => t + s.unknown.length, 0);
     return (ports < 0 ? plural(-ports, 'port manquant', 'ports manquants') : plural(ports, 'port libre', 'ports libres')) + ', ' + (w < 0 ? (-w).toLocaleString('fr-FR') + ' W manquants' : w.toLocaleString('fr-FR') + ' W disponibles') + (vague ? ' (' + plural(vague, 'consommation à préciser', 'consommations à préciser') + ')' : '');
   }
+  /** Remplacer la ligne par ce produit : raisons de ne pas le faire, vide si tout va ensemble. */
+  function verdicts(ctx, row) {
+    const memo = new Map(), i = ctx.p.materiel.indexOf(row), x = find(row), mine = x ? rolesDe(x.id) : [], acc = x && E.accessoire(x.id, fonctions);
+    return id => {
+      if (!memo.has(id)) {
+        const r = rolesDe(id), role = x && (acc !== E.accessoire(id, fonctions) || (mine.length ? !mine.some(y => r.includes(y)) : r.length > 0));
+        memo.set(id, role ? ['Ne remplit pas la même fonction que ' + row.nom + '.'] : E.verdict(ctx.p, i, id, info, regFit, nameOf, brandOf, regCable));
+      }
+      return memo.get(id);
+    };
+  }
   /** Configuration proposée, vue comme un projet : reste de chaque switch et points qui ne vont pas. */
   async function simule(d, base = null) {
     await (ready = ready || loadBook());
@@ -396,7 +442,7 @@
       points: points.map(x => ({ niveau: x.niveau, sur: x.sur, message: x.texte + (x.fix && x.fix.auto && x.fix.row.origine === 'reco' ? ' Le site l\'adaptera à l\'ajout au projet.' : '') })) };
   }
   const change = x => x.avant.nom !== x.nom ? x.avant.nom + ' remplacé par ' + (Number(x.qte) > 1 ? x.qte + ' × ' : '') + x.nom : x.nom + ' : quantité passée de ' + (x.avant.qte || 1) + ' à ' + x.qte;
-  const fixLabel = f => f.type === 'remplacer' ? 'Remplacer par ' + (f.qte > 1 ? f.qte + ' × ' : '') + f.nom : f.type === 'ajouter' ? 'Ajouter ' + (f.qte > 1 ? f.qte + ' × ' : '') + f.nom : 'Passer à ' + f.qte;
+  const fixLabel = f => f.type === 'remplacer' ? 'Remplacer par ' + (f.qte > 1 ? f.qte + ' × ' : '') + f.nom : f.type === 'ajouter' ? 'Ajouter ' + (f.qte > 1 ? f.qte + ' × ' : '') + f.nom : f.type === 'retirer' ? 'Retirer ' + f.nom : 'Passer à ' + f.qte;
   /** Encadré en haut du matériel : ce qui a été adapté, ce qui ne va plus. */
   function fitPanel(ctx) {
     const done = adapted.get(ctx.p.id) || [], list = fit(ctx.p).list;
@@ -412,7 +458,7 @@
         } }, 'Annuler'),
         h('button', { type: 'button', class: 'pj-close pj-ask__del', 'aria-label': 'Masquer ce message', onclick: () => { forget(x); ctx.redraw(); } }, '✕'))),
       list.map(x => line(x.niveau, x.niveau === 'info' ? 'i' : '!', h('span', null, x.texte),
-        x.fix ? h('button', { type: 'button', class: 'btn btn--small', onclick: () => { E.applyFix(ctx.p, x.fix, info); (x.fix.row || ctx.p.materiel[ctx.p.materiel.length - 1]).origine = 'reco'; ctx.gear();   /* proposition du site acceptée : elle suivra les prochains changements */ toast('Matériel mis à jour'); } }, fixLabel(x.fix)) : null))));
+        x.fix ? h('button', { type: 'button', class: 'btn btn--small', onclick: () => { if (x.fix.type === 'retirer') { drop(ctx, x.fix.row); return; } E.applyFix(ctx.p, x.fix, info); (x.fix.row || ctx.p.materiel[ctx.p.materiel.length - 1]).origine = 'reco'; ctx.gear();   /* proposition du site acceptée : elle suivra les prochains changements */ toast('Matériel mis à jour'); } }, fixLabel(x.fix)) : null))));
   }
 
   /* ---------- quantité, retrait, remplacement ---------- */
@@ -577,9 +623,10 @@
       if (lot.length) { toast(plural(lot.length, 'exigence ajoutée', 'exigences ajoutées')); push(lot.map(blank)); } else toast('Aucune ligne reconnue');
     } });
     list.append(...ctx.p.besoins.map(card)); count();
-    return h('section', { class: 'pj-needs' }, h('div', { class: 'pj-panel__head' }, h('h2', { class: 'pj-panel__h' }, 'Exigences'), tally), list,
+    const n = ctx.p.besoins.length;
+    return etape(3, n > 0 && ctx.p.besoins.every(E.answered), 'Les exigences', 'Une ligne par besoin. Un appareil du catalogue rejoint aussi le matériel.', tally, list,
       h('div', { class: 'pj-add' }, next.box, h('button', { type: 'button', class: 'btn btn--small', onclick: add }, 'Ajouter')),
-      h('p', { class: 'pp-note pj-add__help', id: 'pj-ask-help' }, 'Entrée pour ajouter. Un appareil du catalogue rejoint aussi le matériel.'));
+      h('p', { class: 'visually-hidden', id: 'pj-ask-help' }, 'Entrée pour ajouter.'));
   }
 
   /* ---------- pièces jointes ---------- */
@@ -641,7 +688,7 @@
     d.classList.add('is-compare');
     const go = z => comparer(d, x, list, z, choose, back), two = [x, y];
     const row = (title, cell) => [h('tr', { class: 'pj-vs__t' }, h('th', { colspan: '2', scope: 'colgroup' }, title)), h('tr', null, two.map(z => h('td', null, cell(z))))];
-    const rows = E.comparaison(two.map(lignes), criteres);
+    const rows = E.comparaison(two.map(lignes), criteres).sort((a, b) => b.diff - a.diff);
     fill(d, h('div', { class: 'pj-sheet__in' },
       h('header', { class: 'pj-sheet__head' }, h('button', { type: 'button', class: 'btn btn--small', onclick: () => { d.classList.remove('is-compare'); back(); } }, '← Retour à la fiche'), closer(d)),
       h('label', { class: 'pj-vs__pick' }, h('span', null, 'Comparer ' + x.value + ' avec'), h('select', { onchange: e => go(list.find(z => z.id === e.target.value)) }, list.map(z => h('option', { value: z.id, selected: z.id === y.id ? true : null }, z.value)))),
@@ -676,7 +723,7 @@
   }
   function sheet(ctx, row) {
     const x = find(row), d = dialog('pj-sheet', row.nom || 'Appareil');
-    const list = x ? lignes(x) : [], near = x ? E.similar(catalogue().list, x) : [], cap = x && capacite(x.id);
+    const list = x ? lignes(x) : [], voisins = x ? E.similar(catalogue().list, x).slice(0, 24) : [], non = x ? verdicts(ctx, row) : null, near = voisins.filter(y => !non(y.id).length), cap = x && capacite(x.id);
     const names = [row.nom, ...row.reperes.split(/[,;]/).map(y => y.trim())].filter(Boolean), me = n => names.some(y => plain(y) === plain(n));
     const wires = [...ctx.p.ports.filter(r => me(r.materiel)).map(r => [((ctx.p.switchs.find(y => y.nom === r.sw) || ctx.p.switchs[0] || {}).nom || 'Réseau') + (r.port ? ', ' + r.port : ''), r.poe]),
       ...ctx.p.liaisons.filter(l => me(l.de) || me(l.vers)).map(l => [me(l.de) ? l.vers : l.de, l.cable])];
@@ -695,6 +742,7 @@
       wires.length ? h('section', null, h('h3', { class: 'pj-sheet__h' }, 'Branché à'), h('ul', { class: 'pj-wires' }, wires.map(([a, b]) => h('li', null, h('span', null, a), b ? h('span', { class: 'muted' }, b) : null)))) : null,
       h('label', { class: 'pj-check' }, h('input', { type: 'checkbox', checked: E.existant(row), onchange: e => { row.fourni = e.target.checked ? 'client' : ''; row.origine = ''; ctx.gear(); } }), h('span', null, 'Déjà sur place, conservé')),
       proches(near, y => comparer(d, x, near, y, choose, show)),
+      voisins.length > near.length ? h('p', { class: 'pp-note' }, near.length ? plural(voisins.length - near.length, 'modèle proche écarté : il ne va pas', 'modèles proches écartés : ils ne vont pas') + ' avec le reste du projet.' : 'Aucun modèle proche ne va avec le reste du projet.') : null,
       x ? h('p', { class: 'pp-note' }, 'Source : ' + A.productSourceLabel(x.p) + (x.p.status === 'draft' ? ', à valider' : '') + '. ', x.p.url ? h('a', { href: x.p.url, target: '_blank', rel: 'noopener' }, 'Fiche constructeur') : h('a', { href: '#/produits/' + encodeURIComponent(x.id) }, 'Fiche complète')) : null),
       h('footer', { class: 'pj-sheet__foot' }, stepper(row, () => ctx.gear(), () => { d.close(); drop(ctx, row); }),
         h('button', { type: 'button', class: 'btn btn--small', onclick: () => { d.close(); picker(ctx, { replace: row }); } }, 'Remplacer'),
@@ -707,6 +755,7 @@
     const titre = replace ? 'Remplacer ' + replace.nom : existant ? 'Matériel déjà sur place' : 'Choisir du matériel', d = dialog('pj-picker', titre);
     const base = replace ? find(replace) : null, all = catalogue().list, PAGE = 24, F = A.data().families;
     const none = () => ({ groupe: '', famille: '', marques: [], traits: [], poe: 0, budget: 0 });
+    const non = replace ? verdicts(ctx, replace) : () => [];
     let sel = Object.assign(none(), base ? { groupe: base.groupe, famille: base.famille } : famille ? { groupe: (F.get(famille) || {}).group || '', famille } : {}), shown = PAGE, brands = false, hits = [], last = [];
     const input = h('input', { class: 'pj-picker__search', type: 'search', placeholder: 'Marque, modèle ou type d\'appareil', 'aria-label': 'Rechercher un appareil', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search' });
     const chips = h('div', { class: 'pj-chips', role: 'group', 'aria-label': 'Familles' }), grid = h('ul', { class: 'pj-cards' }), foot = h('footer', { class: 'pj-picker__foot' });
@@ -738,12 +787,12 @@
       fill(foot, h('div', { class: 'pj-picker__state', 'aria-live': 'polite' }, h('span', null, replace ? 'Le câblage suivra le nouvel appareil.' : existant ? plural(n, 'appareil déjà sur place', 'appareils déjà sur place') : plural(n, 'appareil dans le projet', 'appareils dans le projet')), replace || existant ? null : notice()), h('button', { type: 'button', class: 'btn btn--primary', onclick: () => d.close() }, replace ? 'Annuler' : 'Terminer'));
     };
     const cardOf = x => {
-      const row = inProject(x.value), f = (facts[x.id] || {}).facts || [], cap = capacite(x.id);
-      return h('li', { class: 'pj-card' + (row && !replace ? ' is-in' : ''), 'data-nom': x.value },
+      const row = inProject(x.value), f = (facts[x.id] || {}).facts || [], cap = capacite(x.id), bad = non(x.id);
+      return h('li', { class: 'pj-card' + (row && !replace ? ' is-in' : ''), 'data-nom': x.value, 'data-non': bad.length ? '1' : null },
         h('div', { class: 'pj-card__top' }, tile(FAMILY_ICON[x.famille]), h('div', { class: 'pj-card__id' }, h('h3', { class: 'pj-card__name' }, h('button', { type: 'button', class: 'pj-card__open', onclick: () => fiche(x.id, '', { verbe: replace ? 'Choisir' : 'Ajouter', ajouter: inProject(x.value) ? '' : replace ? 'Choisir' : 'Ajouter au projet', faire: y => { if (inProject(y.value)) toast(y.value + ' est déjà dans le projet'); else put(y.value, y.groupe); } }) }, x.value)), h('p', { class: 'pj-card__type' }, x.sub), deja(x.value) ? h('p', { class: 'pj-here' }, 'Déjà sur place : ' + E.qty(deja(x.value))) : null)),
-        h('ul', { class: 'pj-card__facts' }, (cap ? [cap] : []).concat(f.filter(t => bare(t) !== bare(x.sub) && !(cap && /^Budget PoE [\d\s]+W$/.test(t)))).slice(0, 3).map(t => h('li', null, t))),
+        bad.length ? h('p', { class: 'pj-card__non' }, h('strong', null, 'Non compatible'), bad[0]) : h('ul', { class: 'pj-card__facts' }, (cap ? [cap] : []).concat(f.filter(t => bare(t) !== bare(x.sub) && !(cap && /^Budget PoE [\d\s]+W$/.test(t)))).slice(0, 3).map(t => h('li', null, t))),
         h('div', { class: 'pj-card__act' }, row && !replace ? stepper(row, () => { ctx.gear(); footer(); }, () => { drop(ctx, row); draw(false); })
-          : h('button', { type: 'button', class: 'btn btn--small', 'aria-label': (replace ? 'Choisir ' : 'Ajouter ') + x.value, disabled: replace && plain(replace.nom) === plain(x.value), onclick: () => put(x.value, x.groupe) }, replace ? 'Choisir' : 'Ajouter')));
+          : h('button', { type: 'button', class: 'btn btn--small' + (bad.length ? ' btn--ghost' : ''), 'aria-label': (replace ? 'Choisir ' : 'Ajouter ') + x.value + (bad.length ? ' quand même' : ''), disabled: replace && plain(replace.nom) === plain(x.value), onclick: () => put(x.value, x.groupe) }, bad.length ? 'Choisir quand même' : replace ? 'Choisir' : 'Ajouter')));
     };
     const set = patch => { Object.assign(sel, patch); if (sel.famille !== 'switch-reseau') sel.poe = sel.budget = 0; shown = PAGE; draw(); };
     const clear = () => { sel = none(); shown = PAGE; draw(); };
@@ -783,6 +832,7 @@
     function draw(top = true) {
       const q = input.value.trim(), pool = E.rank(all, q, synonyms);
       hits = E.filter(pool, sel);
+      if (replace) { const ok = hits.filter(x => !non(x.id).length); hits = ok.concat(hits.filter(x => non(x.id).length)); }   // les remplaçants qui vont avec le projet d'abord
       const chip = (on, label, click, cls = '') => h('button', { type: 'button', class: 'pj-chip ' + cls, 'aria-pressed': String(on), onclick: click }, label);
       const extra = [...sel.marques.map(m => [m, () => toggle('marques', m)]), ...sel.traits.map(t => [t, () => toggle('traits', t)]),
         ...(sel.poe ? [[sel.poe + ' ports PoE ou plus', () => set({ poe: 0 })]] : []), ...(sel.budget ? [[sel.budget + ' W PoE ou plus', () => set({ budget: 0 })]] : [])];
@@ -810,22 +860,30 @@
     d.addEventListener('close', () => ctx.redraw());
     draw(); d.showModal(); if (window.matchMedia('(pointer: fine)').matches) input.focus();
   }
-  /** Salle déjà équipée : ce qui est en place, puis ce qui s'y ajoute logiquement. */
+  /** Étape numérotée de la page Besoin : titre, aide d'une ligne, outils à droite, contenu. */
+  const etape = (n, fait, titre, aide, outils, ...kids) => h('li', { class: 'pj-etape' + (fait ? ' is-done' : '') }, h('span', { class: 'pj-etape__n', 'aria-hidden': 'true' }, fait ? '✓' : String(n)),
+    h('section', { class: 'pj-etape__in' }, h('div', { class: 'pj-etape__head' }, h('div', null, h('h2', { class: 'pj-etape__h' }, titre), aide ? h('p', { class: 'pj-etape__aide' }, aide) : null), outils || null), ...kids));
+  /** Salle déjà équipée : ce qui est en place. */
   function surPlace(ctx) {
-    const list = ctx.p.materiel.filter(E.existant), plus = list.length ? integrables(ctx.p) : [];
-    const add = h('button', { type: 'button', class: 'btn' + (list.length ? '' : ' btn--primary'), onclick: () => picker(ctx, { existant: true }) }, list.length ? 'Ajouter' : 'Indiquer le matériel en place');
+    const list = ctx.p.materiel.filter(E.existant);
+    if (!list.length && ctx.p.salle !== 'existante') return etape(2, false, 'Déjà sur place', 'Salle nouvelle : rien à conserver.', h('button', { type: 'button', class: 'btn btn--small', onclick: () => { ctx.p.salle = 'existante'; ctx.changed(); ctx.redraw(); picker(ctx, { existant: true }); } }, 'La salle a déjà du matériel'));
+    const add = h('button', { type: 'button', class: 'btn btn--small', onclick: () => picker(ctx, { existant: true }) }, list.length ? 'Ajouter' : 'Indiquer le matériel en place');
     const item = row => {
       const x = find(row), id = 'pj-f-' + ctx.p.materiel.indexOf(row);
       return h('li', { class: 'pj-item' }, h('button', { type: 'button', class: 'pj-item__open', onclick: () => sheet(ctx, row) }, tile(iconOf(row)), h('span', { class: 'pj-item__main' }, h('span', { class: 'pj-item__name' }, row.nom), x ? h('span', { class: 'pj-item__type' }, capacite(x.id) || x.sub) : null)),
         x ? null : h('select', { id, class: 'pj-pill', 'aria-label': 'Fonction de ' + row.nom, onchange: e => { row.fonction = e.target.value; ctx.gear(); } }, h('option', { value: '' }, 'À quoi il sert ?'), fonctions.map(f => h('option', { value: f.id, selected: f.id === row.fonction ? true : null }, f.label))),
         stepper(row, () => ctx.gear(), () => drop(ctx, row)), h('button', { type: 'button', class: 'pj-close pj-ask__del pj-item__del', title: 'Retirer', 'aria-label': 'Retirer ' + row.nom, onclick: () => drop(ctx, row) }, '✕'));
     };
-    return h('section', { class: 'pj-room' }, h('div', { class: 'pj-panel__head' }, h('h2', { class: 'pj-panel__h' }, 'Déjà sur place'), list.length ? add : null),
-      list.length ? h('ul', { class: 'pj-gear' }, list.map(item)) : h('div', { class: 'pj-room__empty' }, h('p', null, 'Indiquez ce qui reste dans la salle. Les propositions en tiendront compte.'), add),
-      list.length ? h('div', { class: 'pj-room__next' }, h('h3', { class: 'pj-sheet__h' }, 'Ce qui peut s\'y ajouter'),
-        plus.length ? h('ul', { class: 'pj-near__list' }, plus.map(y => { const x = find({ nom: y.nom }); return h('li', { class: 'pj-plus' }, h('span', { class: 'pj-near__id' }, h('button', { type: 'button', class: 'pj-card__open pj-near__name', onclick: () => x && fiche(x.id) }, (y.qte > 1 ? y.qte + ' ' : '') + y.nom), h('span', { class: 'pj-near__type' }, y.why)),
-          h('button', { type: 'button', class: 'btn btn--small', 'aria-label': 'Ajouter ' + y.nom, onclick: () => { ctx.p.materiel.push(E.create({ materiel: [{ nom: y.nom, qte: String(y.qte) }] }).materiel[0]); ctx.gear(); toast(y.nom + ' ajouté au matériel'); } }, 'Ajouter')); })) : null,
-        h('p', { class: 'pj-room__go' }, h('a', { class: 'btn', href: recoLink(ctx.p) }, 'Compléter à partir du besoin'))) : null);
+    return etape(2, list.length > 0, 'Déjà sur place', list.length ? 'Conservé dans la salle : les propositions en tiennent compte.' : 'Indiquez ce qui reste dans la salle, pour que les propositions en tiennent compte.', add,
+      list.length ? h('ul', { class: 'pj-gear' }, list.map(item)) : null);
+  }
+  /** Fin de la page Besoin : ce qui complète le matériel en place, puis le passage au matériel. */
+  function suite(ctx) {
+    const plus = ctx.p.materiel.some(E.existant) ? integrables(ctx.p) : [], neuf = ctx.p.materiel.some(r => !E.existant(r));
+    return h('section', { class: 'pj-suite' },
+      plus.length ? [h('h2', { class: 'pj-etape__h' }, 'À ajouter au matériel en place'), h('ul', { class: 'pj-near__list' }, plus.map(y => { const x = find({ nom: y.nom }); return h('li', { class: 'pj-plus' }, h('span', { class: 'pj-near__id' }, h('button', { type: 'button', class: 'pj-card__open pj-near__name', onclick: () => x && fiche(x.id) }, (y.qte > 1 ? y.qte + ' ' : '') + y.nom), h('span', { class: 'pj-near__type' }, y.why)),
+        h('button', { type: 'button', class: 'btn btn--small', 'aria-label': 'Ajouter ' + y.nom, onclick: () => { ctx.p.materiel.push(E.create({ materiel: [{ nom: y.nom, qte: String(y.qte) }] }).materiel[0]); ctx.gear(); toast(y.nom + ' ajouté au matériel'); } }, 'Ajouter')); }))] : null,
+      h('div', { class: 'pj-suite__go' }, neuf ? h('a', { class: 'btn btn--primary', href: href(ctx.p, 'materiel') }, 'Voir le matériel choisi') : null, h('a', { class: 'btn' + (neuf ? '' : ' btn--primary'), href: recoLink(ctx.p) }, neuf ? 'Nouvelle proposition' : 'Trouver le matériel')));
   }
   function needSwitch(ctx) {
     const s = E.switchStats(ctx.p)[0] || { used: 0, watts: 0 };
@@ -840,12 +898,10 @@
 
   const VIEWS = {
     besoin: ctx => {
-      const brief = grow('pj-brief__text', { id: 'pj-brief', rows: 4, placeholder: 'Collez ici la demande du client, mot pour mot.' }, ctx.p.brief, v => { ctx.p.brief = v; ctx.changed(); });
-      const salle = ctx.p.salle === 'existante' || ctx.p.materiel.some(E.existant);
-      return [salle ? surPlace(ctx) : null, h('div', { class: 'pj-besoin' },
-        h('section', { class: 'pj-brief' }, h('div', { class: 'pj-panel__head' }, h('h2', { class: 'pj-panel__h' }, h('label', { for: 'pj-brief' }, 'Brief du client'))), brief.box, attach(ctx, 'besoins'),
-          salle ? null : h('button', { type: 'button', class: 'pj-filters__more pj-brief__room', onclick: () => { ctx.p.salle = 'existante'; ctx.changed(); ctx.redraw(); } }, 'La salle a déjà du matériel')),
-        needs(ctx))];
+      const brief = grow('pj-brief__text', { id: 'pj-brief', rows: 3, placeholder: 'Collez ici la demande du client.' }, ctx.p.brief, v => { ctx.p.brief = v; ctx.changed(); });
+      return [h('ol', { class: 'pj-etapes' },
+        etape(1, !!ctx.p.brief.trim(), h('label', { for: 'pj-brief' }, 'La demande du client'), 'Le brief, mot pour mot, ou un document joint.', null, brief.box, attach(ctx, 'besoins')),
+        surPlace(ctx), needs(ctx)), suite(ctx)];
     },
 
     choix: ctx => [block('Choix', '',
@@ -864,13 +920,16 @@
       // un switch montre ses ports et son budget PoE, et ce qu'il en reste
       const sub = row => { const x = find(row), c = x && capacite(x.id); return c ? [c, h('br'), reste(ctx.p, row)] : describe(row) || (fonctions.find(f => f.id === row.fonction) || {}).label || 'Hors catalogue'; };
       const groups = new Map();
-      for (const row of list) { const g = groupOf(row); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(row); }
+      for (const row of list) { if (ctx.vue && (ctx.vue === 'place') !== E.existant(row) && list.some(E.existant)) continue; const g = groupOf(row); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(row); }
       const n = list.reduce((t, x) => t + E.qty(x), 0), here = list.filter(E.existant).reduce((t, x) => t + E.qty(x), 0);
-      return [fitPanel(ctx), h('div', { class: 'pj-bar' }, h('p', { class: 'pj-bar__count' }, plural(n, 'appareil', 'appareils') + (here ? ', dont ' + here + ' déjà sur place' : '')), h('div', { class: 'pj-bar__actions' }, reco(ctx.p.reco ? 'Revoir la proposition' : 'Partir du besoin'), add)),
+      if (!here || here === n) ctx.vue = '';
+      const tri = [['', 'Tout', n], ['neuf', 'À installer', n - here], ['place', 'Déjà sur place', here]];
+      return [fitPanel(ctx), h('div', { class: 'pj-bar' }, here && here < n ? h('div', { class: 'pj-tri', role: 'group', 'aria-label': 'Afficher' }, tri.map(([k, l, q]) => h('button', { type: 'button', class: 'pj-tri__b' + (k === 'place' ? ' pj-tri__b--place' : ''), 'aria-pressed': String((ctx.vue || '') === k), onclick: e => { ctx.vue = k; ctx.redraw(); const b = document.querySelector('.pj-tri [aria-pressed="true"]'); if (b) b.focus({ preventScroll: true }); } }, l, h('span', null, String(q)))))
+        : h('p', { class: 'pj-bar__count' }, plural(n, 'appareil', 'appareils') + (here ? ', déjà sur place' : '')), h('div', { class: 'pj-bar__actions' }, reco(ctx.p.reco ? 'Revoir la proposition' : 'Partir du besoin'), add)),
         GROUPS.concat('Autres').filter(g => groups.has(g)).map(g => h('section', { class: 'pj-group' }, h('h2', { class: 'pj-group__title' }, g),
-          h('ul', { class: 'pj-gear' }, groups.get(g).map(row => h('li', { class: 'pj-item' },
+          h('ul', { class: 'pj-gear' }, groups.get(g).map(row => h('li', { class: 'pj-item' + (E.existant(row) ? ' is-place' : '') },
             h('button', { type: 'button', class: 'pj-item__open', onclick: () => sheet(ctx, row) }, tile(iconOf(row)),
-              h('span', { class: 'pj-item__main' }, h('span', { class: 'pj-item__name' }, row.nom || 'Sans nom'), h('span', { class: 'pj-item__type' }, sub(row)), E.existant(row) ? h('span', { class: 'pj-here' }, 'Déjà sur place') : null, E.demande(ctx.p, row) ? h('span', { class: 'pj-here pj-here--ask' }, 'Demandé par le client') : null)),
+              h('span', { class: 'pj-item__main' }, h('span', { class: 'pj-item__name' }, row.nom || 'Sans nom', E.existant(row) ? h('span', { class: 'pj-place' }, 'Déjà sur place') : null), h('span', { class: 'pj-item__type' }, sub(row)), E.demande(ctx.p, row) ? h('span', { class: 'pj-here pj-here--ask' }, 'Demandé par le client') : null)),
             stepper(row, () => ctx.gear(), () => drop(ctx, row)),
             h('button', { type: 'button', class: 'pj-close pj-ask__del pj-item__del', title: 'Retirer', 'aria-label': 'Retirer ' + (row.nom || 'cet appareil'), onclick: () => drop(ctx, row) }, '✕')))))), bring];
     },
@@ -921,7 +980,7 @@
           A.downloadFile(slug(ctx.p.nom) + '.json', JSON.stringify(fichiers && fichiers.length ? Object.assign({}, ctx.p, { fichiers }) : ctx.p, null, 2), 'application/json'); ctx.redraw();
         } }, 'Télécharger la sauvegarde'),
         h('button', { type: 'button', class: 'btn btn--ghost', onclick: async () => { const c = E.create(Object.assign({}, ctx.p, { id: null, nom: ctx.p.nom + ' (copie)', sauve: '' })); if (save(c)) { let ok = true; try { await F.copy(ctx.p.id, c.id); } catch { ok = false; } toast(ok ? 'Copie créée' : 'Copie créée, sans les pièces jointes'); navigate(href(c)); } } }, 'Dupliquer en nouvelle version'),
-        h('button', { type: 'button', class: 'btn btn--ghost', onclick: async () => { if (await askUser('« ' + ctx.p.nom + ' » sera supprimé de cet appareil. Sans sauvegarde, il sera perdu.', 'Supprimer', { title: 'Supprimer ce projet ?', danger: true })) { write(all().filter(x => x.id !== ctx.p.id)); F.clear(ctx.p.id).catch(() => {}); toast('Projet supprimé'); navigate('#/projets'); } } }, 'Supprimer le projet')))]
+        h('button', { type: 'button', class: 'btn btn--ghost', onclick: async () => { if (await supprimer(ctx.p)) navigate('#/projets'); } }, 'Supprimer le projet')))]
   };
   /** Le fonctionnement : proposé d'après le matériel, puis libre. */
   function explication(ctx) {
@@ -1013,7 +1072,7 @@
       },
       redraw() { ctx.onChange = null; fill(body, VIEWS[tab](ctx)); }
     };
-    if (tab === 'cablage') { E.autoCable(p, info, regCable); save(p, false); }
+    E.autoCable(p, info, regCable); if (tab === 'cablage') save(p, false);   // les alertes ont besoin du câblage à jour, quel que soit l'onglet
     const edit = h('button', { type: 'button', class: 'pj-close pj-name__edit', 'aria-label': 'Modifier le nom, le client et la date', onclick: () => infos(ctx) }, glyph('', PENCIL));
     live = ctx;
     ctx.bad = fit(p).list.filter(x => x.niveau !== 'info').map(x => x.sur);
@@ -1052,5 +1111,5 @@
   const recent = async n => { await (ready = ready || loadBook()); return all().sort((a, b) => b.maj.localeCompare(a.maj)).slice(0, n).map(card); };
   const get = id => all().find(x => x.id === id) || null;
 
-  window.DIAGSAV_PROJETS = { render, recent, get, fromReco, fiche, simule, capacite, prevus, rolesDe, chercheur, ajouterA, nouveau, pret: () => (ready = ready || loadBook()) };
+  window.DIAGSAV_PROJETS = { render, recent, get, fromReco, fiche, simule, capacite, prevus, rolesDe, chercheur, ajouterA, nouveau, supprimerProjets, pret: () => (ready = ready || loadBook()) };
 })();
