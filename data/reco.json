@@ -117,6 +117,37 @@
       "ou": "superficie_salle"
     },
     {
+      "id": "type_affichage",
+      "label": "Affichage",
+      "type": "choix",
+      "texte": "Quel affichage pour la salle ?",
+      "options": [
+        {
+          "id": "ecran",
+          "label": "Écran"
+        },
+        {
+          "id": "projecteur",
+          "label": "Vidéoprojecteur"
+        },
+        {
+          "id": "deux",
+          "label": "Les deux"
+        }
+      ],
+      "si": "type dans [\"conf\", \"reunion\"]"
+    },
+    {
+      "id": "nb_ecrans",
+      "label": "Nombre d'écrans",
+      "type": "nombre",
+      "texte": "Combien d'écrans ?",
+      "min": 1,
+      "max": 20,
+      "defaut": 1,
+      "si": "type dans [\"conf\", \"reunion\"] et type_affichage dans [\"ecran\", \"deux\"]"
+    },
+    {
       "id": "nb_salles",
       "label": "Nombre de salles",
       "type": "nombre",
@@ -959,7 +990,7 @@
       "titre": "Affichage",
       "regles": [
         {
-          "si": "type == \"reunion\" et ecosysteme == \"yealink\"",
+          "si": "type == \"reunion\" et ecosysteme == \"yealink\" et non (type_affichage dans [\"projecteur\", \"deux\"])",
           "niveaux": [
             "essentiel",
             "confort"
@@ -967,28 +998,28 @@
           "items": [
             {
               "produit": "yealink-meetingdisplay",
-              "qte": 1,
+              "qte": "max(1, nb_ecrans)",
               "pourquoi": "Écran 55 à 86\" synchronisé avec le système Teams Rooms."
             }
           ],
           "note": "Diagonale d'au moins {diagonale_pouces} pouces."
         },
         {
-          "si": "type == \"reunion\" et ecosysteme == \"yealink\"",
+          "si": "type == \"reunion\" et ecosysteme == \"yealink\" et non (type_affichage dans [\"projecteur\", \"deux\"])",
           "niveaux": [
             "premium"
           ],
           "items": [
             {
               "produit": "yealink-meetingboard-pro-65",
-              "qte": 1,
+              "qte": "max(1, nb_ecrans)",
               "pourquoi": "Écran interactif 65 à 86\", tableau blanc."
             }
           ],
           "note": "Diagonale d'au moins {diagonale_pouces} pouces."
         },
         {
-          "si": "type == \"conf\" et longueur <= 12",
+          "si": "((type == \"conf\" et non (type_affichage == \"ecran\")) ou (type == \"reunion\" et type_affichage dans [\"projecteur\", \"deux\"])) et longueur <= 12",
           "niveaux": [
             "essentiel"
           ],
@@ -1002,7 +1033,7 @@
           "note": "Image d'au moins {diagonale_pouces} pouces en 16:9."
         },
         {
-          "si": "type == \"conf\"",
+          "si": "((type == \"conf\" et non (type_affichage == \"ecran\")) ou (type == \"reunion\" et type_affichage dans [\"projecteur\", \"deux\"]))",
           "niveaux": [
             "essentiel",
             "confort"
@@ -1017,7 +1048,7 @@
           "note": "Image d'au moins {diagonale_pouces} pouces en 16:9."
         },
         {
-          "si": "type == \"conf\"",
+          "si": "((type == \"conf\" et non (type_affichage == \"ecran\")) ou (type == \"reunion\" et type_affichage dans [\"projecteur\", \"deux\"]))",
           "niveaux": [
             "premium"
           ],
@@ -1149,57 +1180,99 @@
           ]
         },
         {
-          "si": "type == \"reunion\" et diagonale_pouces <= 65",
+          "si": "type == \"reunion\" et diagonale_pouces <= 65 et non (type_affichage dans [\"projecteur\", \"deux\"])",
           "niveaux": [
             "essentiel"
           ],
           "items": [
             {
               "produit": "philips-serie-4050q",
-              "qte": 1,
+              "qte": "max(1, nb_ecrans)",
               "pourquoi": "Écran UHD."
             }
           ],
           "note": "Diagonale d'au moins {diagonale_pouces} pouces."
         },
         {
-          "si": "type == \"reunion\" et diagonale_pouces <= 65",
+          "si": "type == \"reunion\" et diagonale_pouces <= 65 et non (type_affichage dans [\"projecteur\", \"deux\"])",
           "niveaux": [
             "confort"
           ],
           "items": [
             {
               "produit": "sharp-serie-me2",
-              "qte": 1,
+              "qte": "max(1, nb_ecrans)",
               "pourquoi": "Écran 4K."
             }
           ],
           "note": "Diagonale d'au moins {diagonale_pouces} pouces."
         },
         {
-          "si": "type == \"reunion\" et visio dans [\"salle\", \"deux\"]",
+          "si": "type == \"reunion\" et visio dans [\"salle\", \"deux\"] et non (type_affichage dans [\"projecteur\", \"deux\"])",
           "niveaux": [
             "premium"
           ],
           "items": [
             {
               "produit": "yealink-meetingdisplay",
-              "qte": 1,
+              "qte": "max(1, nb_ecrans)",
               "pourquoi": "Écran synchronisé avec le système Teams Rooms."
             }
           ],
           "note": "Diagonale d'au moins {diagonale_pouces} pouces."
         },
         {
-          "si": "type == \"reunion\"",
+          "si": "type == \"reunion\" et non (type_affichage dans [\"projecteur\", \"deux\"])",
           "items": [
             {
               "produit": "iiyama-le9864uhs-b1ag",
-              "qte": 1,
+              "qte": "max(1, nb_ecrans)",
               "pourquoi": "Écran 98\" lisible du fond de la salle."
             }
           ],
           "note": "Diagonale d'au moins {diagonale_pouces} pouces."
+        }
+      ]
+    },
+    {
+      "id": "ecrans",
+      "titre": "Écrans",
+      "regles": [
+        {
+          "si": "((type == \"conf\" et type_affichage == \"ecran\") ou (type dans [\"conf\", \"reunion\"] et type_affichage == \"deux\")) et (diagonale_pouces <= 86 ou type_affichage == \"deux\")",
+          "niveaux": [
+            "essentiel"
+          ],
+          "items": [
+            {
+              "produit": "philips-serie-4050q",
+              "qte": "max(1, nb_ecrans)",
+              "pourquoi": "Écran UHD, tailles 32 à 86\"."
+            }
+          ]
+        },
+        {
+          "si": "((type == \"conf\" et type_affichage == \"ecran\") ou (type dans [\"conf\", \"reunion\"] et type_affichage == \"deux\")) et (diagonale_pouces <= 98 ou type_affichage == \"deux\")",
+          "niveaux": [
+            "confort"
+          ],
+          "items": [
+            {
+              "produit": "sharp-serie-me2",
+              "qte": "max(1, nb_ecrans)",
+              "pourquoi": "Écran 4K, tailles 43 à 98\"."
+            }
+          ]
+        },
+        {
+          "si": "((type == \"conf\" et type_affichage == \"ecran\") ou (type dans [\"conf\", \"reunion\"] et type_affichage == \"deux\"))",
+          "items": [
+            {
+              "produit": "iiyama-le9864uhs-b1ag",
+              "qte": "max(1, nb_ecrans)",
+              "pourquoi": "Écran 98\" lisible du fond de la salle."
+            }
+          ]
         }
       ]
     },
@@ -2625,9 +2698,9 @@
     },
     {
       "type": "regle",
-      "si": "type dans [\"conf\", \"reunion\"] et diagonale_pouces > 98 et type == \"reunion\"",
+      "si": "diagonale_pouces > 98 et (type_affichage == \"ecran\" ou (type == \"reunion\" et non (type_affichage dans [\"projecteur\", \"deux\"])))",
       "niveau": "alerte",
-      "message": "Image de {diagonale_pouces} pouces nécessaire : au-delà des écrans proposés, envisager un vidéoprojecteur ou un mur LED."
+      "message": "Image de {diagonale_pouces} pouces nécessaire : au-delà des écrans proposés. Envisager un vidéoprojecteur, un mur LED, ou plusieurs écrans répartis dans la salle."
     },
     {
       "type": "ports"
@@ -2677,6 +2750,18 @@
       "si": "type == \"salles\"",
       "niveau": "info",
       "message": "Mettre à jour tous les appareils avec le firmware Yealink recommandé avant de les brancher sur le réseau AV, sinon l'AVHub peut mal les reconnaître."
+    },
+    {
+      "type": "regle",
+      "si": "type == \"reunion\" et type_affichage == \"ecran\" et nb_ecrans >= 2",
+      "niveau": "alerte",
+      "message": "{nb_ecrans} écrans : vérifier que le système de visio a autant de sorties vidéo, sinon prévoir un distributeur HDMI."
+    },
+    {
+      "type": "regle",
+      "si": "type dans [\"conf\", \"reunion\"] et type_affichage == \"deux\"",
+      "niveau": "info",
+      "message": "Vidéoprojecteur et écrans ensemble : prévoir de quoi envoyer la même image partout (matrice ou distributeur HDMI)."
     }
   ],
   "zones": [
