@@ -20,8 +20,8 @@
     {"label": "Garantie", "motif": "[Gg]arantie"}
   ],
   "fonctions": [
-    {"id": "ecran", "label": "Écran", "familles": ["ecran", "ecran-interactif", "led-tout-en-un", "led-caisson"], "aussi": ["neat-neat-board-32", "neat-neat-board-50", "neat-neat-board-pro", "yealink-meetingboard-pro-65", "yealink-meetingboard-pro-86", "yealink-meetingboard-c-65-75", "dten-d7x-55-75", "dten-d7x-dual"]},
-    {"id": "projecteur", "label": "Vidéoprojecteur", "familles": ["videoprojecteur"]},
+    {"id": "ecran", "label": "Écran", "familles": ["ecran", "ecran-interactif", "led-tout-en-un", "led-caisson"], "aussi": ["neat-neat-board-32", "neat-neat-board-50", "neat-neat-board-pro", "yealink-meetingboard-pro-65", "yealink-meetingboard-pro-86", "yealink-meetingboard-c-65-75", "dten-d7x-55-75", "dten-d7x-dual"], "seuils": {"unite": "pouce", "valeurs": [65, 75, 86, 98], "label": "{v} pouces ou plus"}},
+    {"id": "projecteur", "label": "Vidéoprojecteur", "familles": ["videoprojecteur"], "seuils": {"unite": "lumen", "valeurs": [5000, 8000, 12000], "label": "{v} lumens ou plus"}},
     {"id": "visio", "label": "Visioconférence", "familles": ["visio"], "sauf": ["yealink-mcore-4", "yealink-mtouch-plus", "yealink-avhub"]},
     {"id": "camera", "label": "Caméra", "familles": ["camera-usb", "camera-ptz"], "sauf": ["panasonic-aw-rp60"]},
     {"id": "micros", "label": "Micros", "familles": ["micro-conference", "micro-hf"], "accessoires": ["shure-a900-r-gm", "shure-ua844-swb", "shure-ua874"]},
@@ -30,8 +30,10 @@
     {"id": "enceintes", "label": "Enceintes", "familles": ["enceinte", "enceinte-ip"], "aussi": ["sonos-era-300"]},
     {"id": "partage", "label": "Partage d'écran", "familles": ["presentation-sans-fil"]},
     {"id": "regie", "label": "Captation", "familles": ["regie-captation"]},
-    {"id": "switch", "label": "Switch réseau", "familles": ["switch-reseau"]},
-    {"id": "reservation", "label": "Réservation de salle", "familles": ["gestion-salle"], "sauf": ["roomz-sensors", "yealink-yps20", "yealink-roomsensor"]}
+    {"id": "switch", "label": "Switch réseau", "familles": ["switch-reseau"], "seuils": {"unite": "port_poe", "valeurs": [8, 24, 48], "label": "{v} ports PoE ou plus"}},
+    {"id": "reservation", "label": "Réservation de salle", "familles": ["gestion-salle"], "sauf": ["roomz-sensors", "yealink-yps20", "yealink-roomsensor"]},
+    {"id": "controleur", "label": "Contrôleur d'image", "familles": ["led-controleur", "processeur-mur"]},
+    {"id": "distribution", "label": "Distribution d'image", "familles": ["av-ip", "commutateur-video"]}
   ],
   "filtres": [
     {"label": "PoE", "motif": "\\bPoE"},

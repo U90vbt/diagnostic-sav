@@ -648,6 +648,11 @@
     return filtres.filter(f => { if (f.familles && !f.familles.includes(famille)) return false; const re = new RegExp(f.motif); return dits.some(t => re.test(t)); }).map(f => f.label);
   };
 
+  /** Réseau audio connu par les données de compatibilité, même si la fiche ne le cite pas : phrases à ajouter pour les filtres. */
+  function reseauAudio(id, C) {
+    const m = (C || {}).micros || {}, p = ((C || {}).processeurs || {})[id];
+    return ['dante', 'avb'].filter(k => (m[k] || []).includes(id) || (p && (p.reseau || []).includes(k))).map(k => k === 'avb' ? 'AVB' : 'Dante');
+  }
   /** Produits les plus proches : même famille, type et caractéristiques en commun, nombre de ports PoE voisin pour un switch. */
   function similar(items, x) {
     const words = y => norm(y.sub).split(' ').filter(w => w.length > 2 && !SMALL.has(w)).map(w => w.replace(/s$/, ''));
@@ -679,7 +684,7 @@
     }).filter(Boolean);
   }
 
-  const api = { options, comparaison, existant, rolesOf, accessoire, explain, suggest, similar, sansRedite, filter, traitsOf, visible, rank, SCHEMA, ETAT, answered, stateOf, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, autoCable, compat, applyFix, adapt, dismiss, rename, orphans, parseTable };
+  const api = { options, reseauAudio, comparaison, existant, rolesOf, accessoire, explain, suggest, similar, sansRedite, filter, traitsOf, visible, rank, SCHEMA, ETAT, answered, stateOf, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, autoCable, compat, applyFix, adapt, dismiss, rename, orphans, parseTable };
   if (typeof window !== 'undefined') window.DIAGSAV_PROJETS_ENGINE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

@@ -298,7 +298,7 @@
   function catalogue() {
     if (book) return book;
     const { products: P, families: F } = A.data();
-    const list = [...P.entries()].map(([id, p]) => { const f = F.get(p.family) || {}, e = facts[id] || {}, g = ((regFit || {}).switchs || {})[id] || {}; return { marque: p.brand, poe: g.poe || 0, budget: g.budget || 0, traits: E.traitsOf([p.type, ...(e.facts || []), ...(e.extra || []).flatMap(x => x.facts || [])], p.family, filtres), id, p, value: A.productLabel(p), sub: p.type, mots: [f.label, p.ref].join(' '), famille: p.family, groupe: GROUPS.includes(f.group) ? f.group : 'Autres' }; })
+    const list = [...P.entries()].map(([id, p]) => { const f = F.get(p.family) || {}, e = facts[id] || {}, g = ((regFit || {}).switchs || {})[id] || {}; return { marque: p.brand, poe: g.poe || 0, budget: g.budget || 0, traits: E.traitsOf([...E.reseauAudio(id, regFit), p.type, ...(e.facts || []), ...(e.extra || []).flatMap(x => x.facts || [])], p.family, filtres), id, p, value: A.productLabel(p), sub: p.type, mots: [f.label, p.ref].join(' '), famille: p.family, groupe: GROUPS.includes(f.group) ? f.group : 'Autres' }; })
       .sort((a, b) => a.value.localeCompare(b.value, 'fr'));
     return (book = { list, by: new Map(list.map(x => [plain(x.value), x])) });
   }

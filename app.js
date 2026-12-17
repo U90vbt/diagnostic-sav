@@ -564,7 +564,7 @@
         try { return decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch { return m[1]; }
       };
       const id = parts[1] ? parts[1].split('?')[0] : null;
-      return { view: 'products', productId: id, query: param('q'), group: param('rayon'), brand: param('marque') };
+      return { view: 'products', productId: id, query: param('q'), group: param('rayon'), brand: param('marque'), type: param('type'), traits: param('c').split(',').filter(Boolean), min: Number(param('min')) || 0 };
     }
     return { view: 'hub' };
   }
@@ -1728,11 +1728,55 @@
   /* ---------------------------------------------------------------------
      Catalogue : parcours par rayon, marque et famille (quand la recherche est vide)
      --------------------------------------------------------------------- */
-  function catalogueHash(b) {
-    const p = [];
-    if (b.group) p.push('rayon=' + encodeURIComponent(b.group));
-    if (b.brand) p.push('marque=' + encodeURIComponent(b.brand));
+  function catalogueHash(b, q = '') {
+    const p = [], add = (k, v) => { if (v) p.push(k + '=' + encodeURIComponent(v)); };
+    add('q', q); add('rayon', b.group); add('marque', b.brand); add('type', b.type); add('c', (b.traits || []).join(',')); add('min', b.min);
     return '#/produits' + (p.length ? '?' + p.join('&') : '');
+  }
+
+  /* Caractéristiques à cocher : type d'appareil, fonctions citées dans les fiches, seuil chiffré (data/projets.json). */
+  async function loadFacets() {
+    if (state.pFacets) return;
+    const [E, pj] = await Promise.all([loadScript('projets-engine.js', 'DIAGSAV_PROJETS_ENGINE'), loadJson('data/projets.json')]);
+    const sw = (pj.compatibilite || {}).switchs || {};
+    for (const e of state.pIndex) {
+      e.roles = E.rolesOf({ id: e.id, famille: e.pr.family }, pj.fonctions || []);
+      e.traits = E.traitsOf([...E.reseauAudio(e.id, pj.compatibilite), e.pr.type, ...e.facts.map(f => f.text)], e.pr.family, pj.filtres || []);
+      e.poe = (sw[e.id] || {}).poe || 0;
+    }
+    state.pFacets = { types: pj.fonctions || [], traits: pj.filtres || [] };
+  }
+  const facetOn = b => !!(b && (b.type || (b.traits || []).length || b.min));
+  /** Seuil du type choisi : { unite, valeurs, label } ou rien. */
+  const facetStep = b => ((state.pFacets.types.find(t => t.id === b.type) || {}).seuils) || null;
+  const reaches = (e, step, v) => step.unite === 'port_poe' ? e.poe >= v : e.facts.some(f => f.nums.some(n => n.unit === step.unite && n.v >= v));
+  function facetFilter(list, b) {
+    const step = facetStep(b);
+    return list.filter(e => (!b.type || e.roles.includes(b.type)) && (b.traits || []).every(t => e.traits.includes(t)) && (!b.min || !step || reaches(e, step, b.min)));
+  }
+  function renderFacets() {
+    const box = $('#pfacets'), F = state.pFacets, b = state.pBrowse;
+    if (!F || !box) return;
+    const q = $('#psearch-input').value.trim();
+    let base = state.pIndex;
+    if (q) { const s = productSearch(q); base = s.partial ? [] : s.results.map(r => r.entry); }
+    const hits = facetFilter(base, b), step = facetStep(b);
+    const go = next => { const n = Object.assign({ type: '', traits: [], min: 0 }, b, { group: '', brand: '' }, next); navigate(catalogueHash(n, q), { replace: true }); };
+    const chip = (key, label, n, on, next) => h('button', { type: 'button', class: 'pfacet', 'aria-pressed': String(on), dataset: { focusKey: key }, onclick: () => { state.pFacetKey = key; go(next); } }, label, n == null ? null : h('span', { class: 'pfacet__n' }, String(n)));
+    const row = (label, list) => list.length ? h('div', { class: 'pfacets__row', role: 'group', 'aria-label': label }, list) : null;
+    const types = F.types.map(t => [t, facetFilter(base, Object.assign({}, b, { type: t.id, min: 0 })).length]).filter(([t, n]) => n || b.type === t.id)
+      .map(([t, n]) => chip('t:' + t.id, t.label, n, b.type === t.id, { type: b.type === t.id ? '' : t.id, min: 0 }));
+    const steps = step ? step.valeurs.map(v => [v, facetFilter(base, Object.assign({}, b, { min: v })).length]).filter(([v, n]) => n || b.min === v)
+      .map(([v, n]) => chip('m:' + v, step.label.replace('{v}', v.toLocaleString('fr-FR')), n, b.min === v, { min: b.min === v ? 0 : v })) : [];
+    const traits = F.traits.filter(f => facetOn(b) || q || !f.familles).map(f => [f.label, hits.filter(e => e.traits.includes(f.label)).length]).filter(([t, n]) => b.traits.includes(t) || (n && n < hits.length))
+      .map(([t, n]) => chip('c:' + t, t, n, b.traits.includes(t), { traits: b.traits.includes(t) ? b.traits.filter(x => x !== t) : [...b.traits, t] }));
+    const pos = [...box.querySelectorAll('.pfacets__row')].map(x => x.scrollLeft);
+    box.replaceChildren(...[row('Type d\'appareil', types), row('Caractéristiques', [...steps, ...traits]),
+      facetOn(b) ? h('button', { type: 'button', class: 'pfacets__clear', onclick: () => go({ type: '', traits: [], min: 0 }) }, 'Tout effacer') : null].filter(Boolean));
+    box.querySelectorAll('.pfacets__row').forEach((x, i) => { x.scrollLeft = pos[i] || 0; });
+    const back = state.pFacetKey && [...box.querySelectorAll('[data-focus-key]')].find(x => x.dataset.focusKey === state.pFacetKey);
+    state.pFacetKey = null;
+    if (back) { back.focus({ preventScroll: true }); back.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   }
 
   function renderCatalogue(box) {
@@ -1803,23 +1847,32 @@
     const box = $('#products-results');
     const statusEl = $('#products-status');
     const q = query.trim();
-    if (!q) {
+    const b = state.pBrowse || {}, on = facetOn(b) && !!state.pFacets;
+    renderFacets();
+    if (!q && !on) {
       statusEl.replaceChildren();
       renderCatalogue(box);
       return;
     }
-    const { results, partial } = productSearch(q);
+    let { results, partial } = q ? productSearch(q) : { results: [], partial: false };
+    if (on) {   // caractéristiques cochées : elles s'ajoutent à la recherche, et les phrases concernées ressortent
+      const motifs = state.pFacets.traits.filter(f => b.traits.includes(f.label)).map(f => new RegExp(f.motif)), step = facetStep(b);
+      const lit = e => { const set = new Set(); e.facts.forEach((f, i) => { if (motifs.some(m => m.test(f.text)) || (b.min && step && f.nums.some(n => n.unit === step.unite && n.v >= b.min))) set.add(i); }); return set; };
+      const found = q ? (partial ? [] : results) : state.pIndex.map(entry => ({ entry, matchedFacts: new Set() })).sort((x, y) => productLabel(x.entry.pr).localeCompare(productLabel(y.entry.pr), 'fr')), ok = new Set(facetFilter(found.map(r => r.entry), b));
+      results = found.filter(r => ok.has(r.entry)).map(r => Object.assign({}, r, { matchedFacts: new Set([...r.matchedFacts, ...lit(r.entry)]) })); partial = false;
+    }
+    const said = [q ? '« ' + q + ' »' : '', ...(on ? [(state.pFacets.types.find(t => t.id === b.type) || {}).label, b.min && facetStep(b) ? facetStep(b).label.replace('{v}', b.min.toLocaleString('fr-FR')) : '', ...b.traits] : [])].filter(Boolean).join(', ');
     if (!results.length) {
       statusEl.replaceChildren(h('p', { class: 'pstatus__none' },
-        'Aucun produit du catalogue ne correspond à « ' + q + ' ». ',
-        'Essayez avec moins de mots, une marque ou une référence.'));
+        'Aucun produit du catalogue pour ' + said + '. ',
+        on ? 'Enlevez une caractéristique.' : 'Essayez avec moins de mots, une marque ou une référence.'));
       box.replaceChildren();
       return;
     }
     statusEl.replaceChildren(h('p', { class: partial ? 'pstatus__partial' : null },
       partial
         ? 'Aucun produit ne remplit tous les critères. ' + results.length + ' produit' + (results.length > 1 ? 's' : '') + ' en remplissent une partie :'
-        : results.length + ' produit' + (results.length > 1 ? 's' : '') + ' correspond' + (results.length > 1 ? 'ent' : '') + ' à « ' + q + ' » :'));
+        : results.length + ' produit' + (results.length > 1 ? 's' : '') + ' : ' + said));
     const list = h('ul', { class: 'presults' }, results.slice(0, limit).map(productCard));
     const more = results.length > limit
       ? h('button', { type: 'button', class: 'btn btn--ghost presults__more', onclick: () => renderProductResults(query, limit + P_PAGE) },
@@ -1836,6 +1889,7 @@
     statusEl.textContent = 'Chargement du catalogue…';
     try {
       await loadCatalogue();
+      await loadFacets().catch(err => console.error('[DIAG·SAV] caractéristiques :', err));
     } catch (err) {
       console.error('[DIAG·SAV] Catalogue :', err);
       statusEl.replaceChildren(h('p', { class: 'pstatus__error' }, 'Le catalogue produit n\'a pas pu être chargé. ', h('code', null, err.message)));
@@ -1849,7 +1903,7 @@
     $('#view-products').classList.remove('is-detail');
     if (route.query !== undefined && input.value !== route.query) input.value = route.query;
     state.lastPQuery = input.value;
-    state.pBrowse = { group: route.group || '', brand: route.brand || '' };
+    state.pBrowse = { group: route.group || '', brand: route.brand || '', type: route.type || '', traits: route.traits || [], min: route.min || 0 };
     $('#product-detail').replaceChildren();
     renderProductResults(input.value);
   }
@@ -1890,8 +1944,8 @@
     box.dataset.pid = pid;
     $('#products-results').replaceChildren();
     $('#view-products').classList.add('is-detail');
-    const back = h('a', { class: 'btn btn--small btn--ghost', href: state.lastPQuery ? '#/produits?q=' + encodeURIComponent(state.lastPQuery) : catalogueHash(state.pBrowse || {}) },
-      '← ' + (state.lastPQuery ? 'Résultats pour « ' + state.lastPQuery + ' »' : 'Catalogue'));
+    const back = h('a', { class: 'btn btn--small btn--ghost', href: catalogueHash(state.pBrowse || {}, state.lastPQuery || '') },
+      '← ' + (state.lastPQuery ? 'Résultats pour « ' + state.lastPQuery + ' »' : facetOn(state.pBrowse) ? 'Résultats' : 'Catalogue'));
     if (!pr) {
       $('#products-status').textContent = '';
       box.replaceChildren(h('div', { class: 'empty' }, 'Ce produit n\'existe pas dans le catalogue. ', back));
@@ -2029,7 +2083,7 @@
     clearTimeout(pTimer);
     pTimer = setTimeout(() => {
       const q = $('#psearch-input').value;
-      history.replaceState(null, '', '#/produits' + (q.trim() ? '?q=' + encodeURIComponent(q.trim()) : ''));
+      history.replaceState(null, '', catalogueHash(facetOn(state.pBrowse) ? state.pBrowse : {}, q.trim()));
       if ($('#view-products').classList.contains('is-detail')) onRoute();   // on quitte la fiche pour les résultats
       else if (state.pIndex) { state.lastPQuery = q; renderProductResults(q); }
     }, 120);
@@ -2934,10 +2988,6 @@
 
     $('#psearch-input').addEventListener('input', onProductInput);
     $('#psearch-form').addEventListener('submit', (e) => { e.preventDefault(); onProductInput(); $('#psearch-input').blur(); });
-    document.querySelectorAll('[data-psuggest]').forEach(btn => btn.addEventListener('click', () => {
-      $('#psearch-input').value = btn.dataset.psuggest;
-      onProductInput();
-    }));
 
     $('#btn-exit-preview').addEventListener('click', () => stopPreview(true));
     $('#gsearch-input').addEventListener('input', () => {

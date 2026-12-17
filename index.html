@@ -188,20 +188,14 @@
       <div class="phead">
         <p class="eyebrow">Catalogue</p>
         <h1 id="products-title" class="phead__title">Catalogue produit</h1>
-        <p class="phead__lead">Parcourez le catalogue par rayon et par marque, ou posez une question : chaque réponse cite le produit et la page.</p>
+        <p class="phead__lead">Choisissez un type et des caractéristiques, ou tapez une marque ou un modèle.</p>
         <form class="search" role="search" id="psearch-form" autocomplete="off">
           <label for="psearch-input" class="visually-hidden">Rechercher un produit ou une caractéristique</label>
           <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           <input id="psearch-input" class="search__input" type="search" inputmode="search" enterkeyhint="search"
-                 placeholder="ex. switch PoE 48 ports, projecteur 8000 lumens, MCTRL4K…">
+                 placeholder="Marque, modèle ou référence">
         </form>
-        <p class="search__hint">
-          Exemples :
-          <button type="button" class="slink" data-psuggest="switch PoE 48 ports">switch PoE 48 ports</button>
-          <button type="button" class="slink" data-psuggest="vidéoprojecteur 8000 lumens">projecteur 8000 lumens</button>
-          <button type="button" class="slink" data-psuggest="micro Dante PoE">micro Dante PoE</button>
-          <button type="button" class="slink" data-psuggest="contrôleur LED 4K">contrôleur LED 4K</button>
-        </p>
+        <div id="pfacets" class="pfacets" role="group" aria-label="Choisir des caractéristiques"></div>
       </div>
       <div id="products-status" class="pstatus" aria-live="polite"></div>
       <div id="products-results"></div>

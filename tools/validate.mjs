@@ -351,6 +351,7 @@ if (PJ) {
     uniqueIds(F, 'fonctions', PJ.fonctions || []);
     (PJ.fonctions || []).forEach(f => {
       if (!f.label) err(F, `fonctions.${f.id}`, 'label obligatoire');
+      if (f.seuils && !(f.seuils.unite && f.seuils.label && (f.seuils.valeurs || []).length)) err(F, `fonctions.${f.id}`, 'seuils : unite, valeurs et label attendus');
       (f.familles || []).forEach(k => { if (!(D.families || {})[k]) err(F, `fonctions.${f.id}`, `famille « ${k} » introuvable`); });
       [...(f.aussi || []), ...(f.sauf || []), ...(f.accessoires || [])].forEach(id => { if (!productIds.has(id)) err(F, `fonctions.${f.id}`, `produit « ${id} » introuvable`); });
     });
