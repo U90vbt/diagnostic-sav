@@ -175,8 +175,8 @@
       "aver-ptz310uv2": "PoE+",
       "aver-tr615": "",
       "aver-mt500": "",
-      "shure-mxa320": "PoE à préciser",
-      "shure-mxa925": "PoE à préciser",
+      "shure-mxa320": "PoE",
+      "shure-mxa925": "PoE",
       "shure-mxa710": "PoE",
       "shure-mxa310": "PoE",
       "shure-mxn5-c": "PoE+",
@@ -185,12 +185,12 @@
       "powersoft-unica": "PoE à préciser",
       "biamp-voltera-d": "",
       "biamp-tesiraforte": "",
-      "biamp-bma360d-i": "PoE à préciser",
+      "biamp-bma360d-i": "PoE+",
       "sonos-port": "",
       "philips-32bdl5150i": "",
       "q-sys-core-8-flex": "",
       "q-sys-spa-qf-60x4": "",
-      "q-sys-nc-20x60": "PoE à préciser"
+      "q-sys-nc-20x60": "PoE"
     }
   },
   "raccordements": [

@@ -5866,7 +5866,11 @@
       "family": "dsp",
       "ref": "BIAMPTFX800",
       "source": "focus-ete-2025",
-      "page": 72
+      "page": 72,
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.biamp.com/Tesira/Miscellaneous/TesiraFORTE_X"
+      }
     },
     "biamp-tesiraforte": {
       "brand": "Biamp",
@@ -5874,7 +5878,11 @@
       "type": "Processeur audio numérique",
       "family": "dsp",
       "source": "focus-ete-2025",
-      "page": 72
+      "page": 72,
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_tesiraforte_apr21.pdf?sfvrsn=3b35ae1c_18"
+      }
     },
     "biamp-devio-scx": {
       "brand": "Biamp",
@@ -5882,7 +5890,11 @@
       "type": "Hub de salle de réunion",
       "family": "dsp",
       "source": "focus-ete-2025",
-      "page": 72
+      "page": 72,
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.biamp.com/Devio/Hardware-Software/Devio_SCX"
+      }
     },
     "biamp-parle-micros": {
       "brand": "Biamp",
@@ -5890,7 +5902,11 @@
       "type": "Micros de plafond et table",
       "family": "micro-conference",
       "source": "focus-ete-2025",
-      "page": 72
+      "page": 72,
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.biamp.com/Parl%C3%A9/Parl%C3%A9_microphones/Parl%C3%A9-series_Beamtracking_Microphones"
+      }
     },
     "shure-mxw-next-2": {
       "brand": "Shure",
@@ -5916,7 +5932,11 @@
       "family": "micro-conference",
       "ref": "SHUREMXA920WS60CM",
       "source": "focus-ete-2025",
-      "page": 74
+      "page": 74,
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://pubs.shure.com/view/guide/MXA920/en-US.pdf"
+      }
     },
     "shure-mxa901": {
       "brand": "Shure",
@@ -5925,7 +5945,11 @@
       "family": "micro-conference",
       "ref": "SHUREMXA901WR",
       "source": "focus-ete-2025",
-      "page": 74
+      "page": 74,
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://www.shure.com/en-US/docs/guide/MXA901-R"
+      }
     },
     "shure-mxa902-aniusb": {
       "brand": "Shure",
@@ -5934,7 +5958,11 @@
       "family": "micro-conference",
       "ref": "MXA902WSUSB",
       "source": "focus-ete-2025",
-      "page": 74
+      "page": 74,
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://pubs.shure.com/view/guide/MXA902/en-US.pdf"
+      }
     },
     "shure-p300": {
       "brand": "Shure",
@@ -5960,7 +5988,11 @@
       "type": "Système de micros HF numériques",
       "family": "micro-hf",
       "source": "focus-ete-2025",
-      "page": 75
+      "page": 75,
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://content-files.shure.com/publications/specSheet/en/slx-d-spec-sheet.pdf"
+      }
     },
     "shure-mxn-amp": {
       "brand": "Shure",
@@ -6564,18 +6596,24 @@
       "model": "Max Connect",
       "type": "Système de présentation sans fil",
       "family": "presentation-sans-fil",
-      "source": "focus-ete-2026",
-      "page": 40,
-      "status": "draft"
+      "source": "biamp-web",
+      "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_max-connect_may26.pdf?sfvrsn=33cd599f_14",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_max-connect_may26.pdf?sfvrsn=33cd599f_14"
+      }
     },
     "biamp-parle-vbc-2800": {
       "brand": "Biamp",
       "model": "Parlé VBC 2800",
       "type": "Barre de visioconférence",
       "family": "visio",
-      "source": "focus-ete-2026",
-      "page": 40,
-      "status": "draft"
+      "source": "biamp-web",
+      "url": "https://support.biamp.com/Parl%C3%A9/Conferencing_Bars/Parl%C3%A9_VBC_2800_overview",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://support.biamp.com/Parl%C3%A9/Conferencing_Bars/Parl%C3%A9_VBC_2800_overview"
+      }
     },
     "yealink-meetingbar-a25": {
       "brand": "Yealink",
@@ -6861,36 +6899,48 @@
       "model": "BMA360D-I",
       "type": "Dalle micro de plafond multi-capsules",
       "family": "micro-conference",
-      "source": "focus-ete-2026",
-      "page": 61,
-      "status": "draft"
+      "source": "biamp-web",
+      "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_bma-360d-i_jun26.pdf?sfvrsn=65936468_5",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_bma-360d-i_jun26.pdf?sfvrsn=65936468_5"
+      }
     },
     "shure-mxa925": {
       "brand": "Shure",
       "model": "MXA925",
       "type": "Micro de plafond multicapsules",
       "family": "micro-conference",
-      "source": "focus-ete-2026",
-      "page": 65,
-      "status": "draft"
+      "source": "shure-web",
+      "url": "https://www.shure.com/en-US/docs/guide/mxa925",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://www.shure.com/en-US/docs/guide/mxa925"
+      }
     },
     "shure-mxa320": {
       "brand": "Shure",
       "model": "MXA320",
       "type": "Micro de table multicapsules",
       "family": "micro-conference",
-      "source": "focus-ete-2026",
-      "page": 65,
-      "status": "draft"
+      "source": "shure-web",
+      "url": "https://www.shure.com/en-US/docs/guide/mxa320",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://www.shure.com/en-US/docs/guide/mxa320"
+      }
     },
     "shure-slxd-plus": {
       "brand": "Shure",
       "model": "SLX-D+",
       "type": "Système micro HF numérique",
       "family": "micro-hf",
-      "source": "focus-ete-2026",
-      "page": 67,
-      "status": "draft"
+      "source": "shure-web",
+      "url": "https://www.shure.com/en-US/products/wireless-systems/slxd-plus/slxd4qplus",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://www.shure.com/en-US/products/wireless-systems/slxd-plus/slxd4qplus"
+      }
     },
     "bosch-dicentis-multimedia": {
       "brand": "Bosch",
@@ -7062,27 +7112,36 @@
       "model": "MXA710",
       "type": "Micro multicapsules linéaire",
       "family": "micro-conference",
-      "source": "guide-audio-2025",
-      "page": 178,
-      "status": "draft"
+      "source": "shure-web",
+      "url": "https://content-files.shure.com/Pubs/mxa710/mxa710-spec-sheet-letter-en.pdf",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://content-files.shure.com/Pubs/mxa710/mxa710-spec-sheet-letter-en.pdf"
+      }
     },
     "shure-mxa310": {
       "brand": "Shure",
       "model": "MXA310",
       "type": "Micro de table multicapsules",
       "family": "micro-conference",
-      "source": "guide-audio-2025",
-      "page": 182,
-      "status": "draft"
+      "source": "shure-web",
+      "url": "https://www.shure.com/en-US/docs/guide/MXA310",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://www.shure.com/en-US/docs/guide/MXA310"
+      }
     },
     "shure-mxn5-c": {
       "brand": "Shure",
       "model": "MXN5-C",
       "type": "Haut-parleur de plafond amplifié Dante",
       "family": "enceinte-ip",
-      "source": "guide-audio-2025",
-      "page": 182,
-      "status": "draft"
+      "source": "shure-web",
+      "url": "https://content-files.shure.com/publications/specSheet/en/mxn5-c-spec-sheet.pdf",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://content-files.shure.com/publications/specSheet/en/mxn5-c-spec-sheet.pdf"
+      }
     },
     "netgear-gsm4210pd": {
       "brand": "Netgear",
@@ -7182,18 +7241,24 @@
       "model": "UA844+SWB",
       "type": "Distributeur d'antennes actif",
       "family": "micro-hf",
-      "source": "guide-audio-2025",
-      "page": 204,
-      "status": "draft"
+      "source": "shure-web",
+      "url": "https://pubs.shure.com/view/guide/UA844SWBplus/en-US.pdf",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://pubs.shure.com/view/guide/UA844SWBplus/en-US.pdf"
+      }
     },
     "shure-ua874": {
       "brand": "Shure",
       "model": "UA874",
       "type": "Antenne directive active",
       "family": "micro-hf",
-      "source": "guide-audio-2025",
-      "page": 204,
-      "status": "draft"
+      "source": "shure-web",
+      "url": "https://pubs.shure.com/view/guide/UA874/en-US.pdf",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://pubs.shure.com/view/guide/UA874/en-US.pdf"
+      }
     },
     "yealink-avhub": {
       "brand": "Yealink",
@@ -7344,63 +7409,84 @@
       "model": "Parlé TCM-X",
       "type": "Micro de plafond Beamtracking",
       "family": "micro-conference",
-      "source": "guide-audio-2025",
-      "page": 19,
-      "status": "draft"
+      "source": "biamp-web",
+      "url": "https://downloads.biamp.com/assets/docs/default-source/manuals/biamp_manual_parle_tcm-x_microphone_oct25.pdf?sfvrsn=3da57781_25",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://downloads.biamp.com/assets/docs/default-source/manuals/biamp_manual_parle_tcm-x_microphone_oct25.pdf?sfvrsn=3da57781_25"
+      }
     },
     "biamp-parle-tcm-1": {
       "brand": "Biamp",
       "model": "Parlé TCM-1",
       "type": "Micro suspendu Beamtracking",
       "family": "micro-conference",
-      "source": "guide-audio-2025",
-      "page": 19,
-      "status": "draft"
+      "source": "biamp-web",
+      "url": "https://downloads.biamp.com/assets/docs/default-source/manuals/biamp_manual_parle_tcm-1_mic_operation_manual_oct25.pdf?sfvrsn=ef9fe3ab_37",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://downloads.biamp.com/assets/docs/default-source/manuals/biamp_manual_parle_tcm-1_mic_operation_manual_oct25.pdf?sfvrsn=ef9fe3ab_37"
+      }
     },
     "biamp-parle-ttm-x": {
       "brand": "Biamp",
       "model": "Parlé TTM-X",
       "type": "Micro de table plat Beamtracking",
       "family": "micro-conference",
-      "source": "guide-audio-2025",
-      "page": 19,
-      "status": "draft"
+      "source": "biamp-web",
+      "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_parle_ttm-x_nov25.pdf?sfvrsn=91b562f_25",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_parle_ttm-x_nov25.pdf?sfvrsn=91b562f_25"
+      }
     },
     "biamp-tesira-ex-ubt": {
       "brand": "Biamp",
       "model": "Tesira EX-UBT",
       "type": "Extendeur USB et Bluetooth AVB",
       "family": "dsp",
-      "source": "guide-audio-2025",
-      "page": 13,
-      "status": "draft"
+      "source": "biamp-web",
+      "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_tesira_ex-ubt_feb25.pdf?sfvrsn=7913d11f_17",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_tesira_ex-ubt_feb25.pdf?sfvrsn=7913d11f_17"
+      }
     },
     "biamp-tesira-connect-tc5": {
       "brand": "Biamp",
       "model": "Tesira Connect TC-5",
       "type": "Concentrateur d'extendeurs AVB",
       "family": "dsp",
-      "source": "guide-audio-2025",
-      "page": 13,
-      "status": "draft"
+      "source": "biamp-web",
+      "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_tesiraconnect_tc-5.pdf?sfvrsn=f983bf57_18",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_tesiraconnect_tc-5.pdf?sfvrsn=f983bf57_18"
+      }
     },
     "biamp-cic-6": {
       "brand": "Biamp",
       "model": "CIC-6",
       "type": "Paire d'enceintes de plafond pour la visio",
       "family": "enceinte",
-      "source": "guide-audio-2025",
-      "page": 13,
-      "status": "draft"
+      "source": "biamp-web",
+      "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_desono_c_ic6_april23.pdf?sfvrsn=78a77a2a_39",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_desono_c_ic6_april23.pdf?sfvrsn=78a77a2a_39"
+      }
     },
     "biamp-tesira-amp-450bp": {
       "brand": "Biamp",
       "model": "Tesira AMP-450BP",
       "type": "Amplificateur PoE+ 4 canaux",
       "family": "ampli",
-      "source": "guide-audio-2025",
-      "page": 13,
-      "status": "draft"
+      "source": "biamp-web",
+      "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_tesira_amp-450bp.pdf?sfvrsn=a04a6c8c_18",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_tesira_amp-450bp.pdf?sfvrsn=a04a6c8c_18"
+      }
     },
     "shure-a900-r-gm": {
       "brand": "Shure",
@@ -7417,8 +7503,11 @@
       "type": "Processeur audio, vidéo et contrôle",
       "family": "dsp",
       "source": "qsys-web",
-      "url": "https://help.qsys.com/q-sys_9.4/content/Hardware/Processing/Core_8_Flex.htm",
-      "status": "draft"
+      "url": "https://help.qsys.com/q-sys_9.1/Content/Hardware/Cores/Core_8_Flex.htm",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://help.qsys.com/q-sys_9.1/Content/Hardware/Cores/Core_8_Flex.htm"
+      }
     },
     "q-sys-nv-32-h": {
       "brand": "Q-SYS",
@@ -7426,8 +7515,11 @@
       "type": "Encodeur et décodeur vidéo réseau",
       "family": "av-ip",
       "source": "qsys-web",
-      "url": "https://www.qsys.com/products/q-sys/video/nv-series/",
-      "status": "draft"
+      "url": "https://www.qsys.com/resource-files/productresources/dn/nv-32-h_series/q_dn_qsys_nv32h_cc_usermanual.pdf",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://www.qsys.com/resource-files/productresources/dn/nv-32-h_series/q_dn_qsys_nv32h_cc_usermanual.pdf"
+      }
     },
     "q-sys-nv-21-hu": {
       "brand": "Q-SYS",
@@ -7435,8 +7527,11 @@
       "type": "Encodeur ou décodeur vidéo réseau",
       "family": "av-ip",
       "source": "qsys-web",
-      "url": "https://www.qsys.com/products/q-sys/video/nv-series/nv-21-hu/",
-      "status": "draft"
+      "url": "https://www.qsys.com/resource-files/productresources/dn/nv21/q_rep_nv_21_hu_specsheet.pdf",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://www.qsys.com/resource-files/productresources/dn/nv21/q_rep_nv_21_hu_specsheet.pdf"
+      }
     },
     "q-sys-nc-20x60": {
       "brand": "Q-SYS",
@@ -7444,8 +7539,11 @@
       "type": "Caméra PTZ réseau",
       "family": "camera-ptz",
       "source": "qsys-web",
-      "url": "https://www.qsys.com/products/q-sys/video/nc-series/nc-series-ptz-conference-cameras/",
-      "status": "draft"
+      "url": "https://www.qsys.com/products-solutions/q-sys/video/nc-series/nc-series-ptz-conference-cameras/",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://www.qsys.com/products-solutions/q-sys/video/nc-series/nc-series-ptz-conference-cameras/"
+      }
     },
     "q-sys-spa-qf-60x4": {
       "brand": "Q-SYS",
@@ -7454,7 +7552,10 @@
       "family": "ampli",
       "source": "qsys-web",
       "url": "https://www.qsys.com/products/power-amplifiers/installed/network/spa-q-series/spa-q-60x4/",
-      "status": "draft"
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://www.qsys.com/products/power-amplifiers/installed/network/spa-q-series/spa-q-60x4/"
+      }
     },
     "q-sys-tsc-70-g3": {
       "brand": "Q-SYS",
@@ -7462,8 +7563,11 @@
       "type": "Écran tactile de contrôle 7 pouces",
       "family": "pilotage-salle",
       "source": "qsys-web",
-      "url": "https://in.qsys.com/products-solutions/q-sys/control-io-controllers/q-sys-touch-screen-controllers/",
-      "status": "draft"
+      "url": "https://www.qsys.com/products-solutions/q-sys/control-io-controllers/q-sys-touch-screen-controllers/tsc-70-g3/",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://www.qsys.com/products-solutions/q-sys/control-io-controllers/q-sys-touch-screen-controllers/tsc-70-g3/"
+      }
     },
     "q-sys-tsc-101-g3": {
       "brand": "Q-SYS",
@@ -7471,8 +7575,11 @@
       "type": "Écran tactile de contrôle 10 pouces",
       "family": "pilotage-salle",
       "source": "qsys-web",
-      "url": "https://in.qsys.com/products-solutions/q-sys/control-io-controllers/q-sys-touch-screen-controllers/",
-      "status": "draft"
+      "url": "https://www.qsys.com/products-solutions/q-sys/control-io-controllers/q-sys-touch-screen-controllers/tsc-101-g3/",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://www.qsys.com/products-solutions/q-sys/control-io-controllers/q-sys-touch-screen-controllers/tsc-101-g3/"
+      }
     },
     "audinate-avio-a-2out-eb": {
       "brand": "Audinate",

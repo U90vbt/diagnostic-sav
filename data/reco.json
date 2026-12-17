@@ -1789,7 +1789,7 @@
             {
               "produit": "biamp-parle-tcm-x",
               "qte": "nb_parle",
-              "pourquoi": "{nb_parle} cercle(s) de 5 m pour une salle de {longueur} x {largeur} m, AVB, PoE+."
+              "pourquoi": "{nb_parle} cercle(s) de 5 m pour une salle de {longueur} x {largeur} m, AVB, PoE."
             }
           ]
         },
@@ -1799,7 +1799,7 @@
             {
               "produit": "biamp-parle-tcm-1",
               "qte": "nb_parle",
-              "pourquoi": "{nb_parle} cercle(s) de 5 m pour une salle de {longueur} x {largeur} m, AVB, PoE+."
+              "pourquoi": "{nb_parle} cercle(s) de 5 m pour une salle de {longueur} x {largeur} m, AVB, PoE."
             }
           ]
         },
@@ -1809,7 +1809,7 @@
             {
               "produit": "biamp-parle-ttm-x",
               "qte": "nb_micros_table",
-              "pourquoi": "{nb_micros_table} micro(s) pour {jauge} personnes, 4 par micro. AVB, PoE+."
+              "pourquoi": "{nb_micros_table} micro(s) pour {jauge} personnes, 4 par micro. AVB, PoE."
             }
           ]
         }
@@ -2260,7 +2260,7 @@
             {
               "produit": "biamp-parle-tcm-x",
               "qte": "mic_parle",
-              "pourquoi": "{mic_parle} micro(s) de plafond Parlé pour {superficie} m², AVB, PoE+.",
+              "pourquoi": "{mic_parle} micro(s) de plafond Parlé pour {superficie} m², AVB, PoE.",
               "repere": "s{salle}_mic",
               "zone": "salle{salle}"
             },
@@ -2279,7 +2279,7 @@
             {
               "produit": "biamp-parle-tcm-1",
               "qte": "mic_parle",
-              "pourquoi": "{mic_parle} micro(s) suspendu(s) Parlé pour {superficie} m², AVB, PoE+.",
+              "pourquoi": "{mic_parle} micro(s) suspendu(s) Parlé pour {superficie} m², AVB, PoE.",
               "repere": "s{salle}_mic",
               "zone": "salle{salle}"
             },
@@ -2298,7 +2298,7 @@
             {
               "produit": "biamp-parle-ttm-x",
               "qte": "mic_table",
-              "pourquoi": "{mic_table} micro(s) de table Parlé pour {superficie} m², AVB, PoE+.",
+              "pourquoi": "{mic_table} micro(s) de table Parlé pour {superficie} m², AVB, PoE.",
               "repere": "s{salle}_mic",
               "zone": "salle{salle}"
             },

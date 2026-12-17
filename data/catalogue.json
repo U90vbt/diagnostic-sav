@@ -283,6 +283,25 @@
         "yealink-rch80",
         "yealink-rch240"
       ]
+    },
+    {
+      "produit": "biamp-cic-6",
+      "avec": [
+        "biamp-tesira-amp-450bp"
+      ]
+    },
+    {
+      "produit": "shure-mxa310",
+      "avec": [
+        "shure-mxn5-c"
+      ]
+    },
+    {
+      "produit": "biamp-tesira-ex-ubt",
+      "avec": [
+        "biamp-tesiraforte-x",
+        "biamp-devio-scx"
+      ]
     }
   ],
   "products": {
@@ -1902,6 +1921,17 @@
             "AVB 128 x 128, Dante 32 x 32",
             "Switch intégré : 4 ports PoE+ Dante/AVB et 1 port de contrôle"
           ]
+        },
+        {
+          "source": "biamp-web",
+          "url": "https://support.biamp.com/Tesira/Miscellaneous/TesiraFORTE_X",
+          "verifie": "2026-12-17",
+          "facts": [
+            "4 ports PoE+ et 1 port réseau simple, tous en Gigabit",
+            "2 entrées et 2 sorties analogiques, 1 USB-B, GPIO",
+            "AVB, Dante et AES67 en même temps",
+            "Configuration automatique : 8 micros Parlé au maximum ; 16 canaux en configuration manuelle"
+          ]
         }
       ]
     },
@@ -1920,8 +1950,20 @@
           "facts": [
             "DAN AI : Dante 32x32, analogique 12x8 (matriçage)",
             "DAN VT4 : Dante 32x32, analogique 4x4, 4 AEC ; AVB VT4 : AVB 128x128, 4x4, 4 AEC",
-            "DAN CI : Dante 32x32, 4x4, 12 AEC ; AVB CI : AVB 128x128, 4x4, 12 AEC",
+            "DAN CI et AVB CI : 12 AEC (le catalogue indique 4x4, Biamp indique 12 entrées et 8 sorties)",
             "AEC intégré sauf versions AI"
+          ]
+        },
+        {
+          "source": "biamp-web",
+          "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_tesiraforte_apr21.pdf?sfvrsn=3b35ae1c_18",
+          "verifie": "2026-12-17",
+          "facts": [
+            "AI : 12 entrées et 8 sorties, sans AEC",
+            "CI : 12 entrées et 8 sorties, AEC sur les 12 entrées",
+            "VT4 : 4 entrées et 4 sorties, AEC sur les 4 entrées, téléphonie",
+            "AVB 128 x 128 ou Dante 32 x 32 selon la version",
+            "1U, USB 8 canaux, RS-232, GPIO ; second port réseau sur les DAN AI et DAN CI"
           ]
         }
       ]
@@ -1954,6 +1996,17 @@
             "VoIP 1 ligne, USB, AVB, switch 4 ports PoE+",
             "Avec des équipements tiers à configurer manuellement (liaisons HF…), préférer Tesira X"
           ]
+        },
+        {
+          "source": "biamp-web",
+          "url": "https://support.biamp.com/Devio/Hardware-Software/Devio_SCX",
+          "verifie": "2026-12-17",
+          "facts": [
+            "5 ports Gigabit : 4 PoE+ pour les micros et amplis, 1 pour le contrôle et la téléphonie",
+            "4 ou 8 canaux micro avec AEC, USB vers le PC de la salle",
+            "AVB vers les micros Parlé, les amplis et l'EX-UBT",
+            "Configuration automatique : jusqu'à 8 canaux d'ampli"
+          ]
         }
       ]
     },
@@ -1970,6 +2023,16 @@
           "facts": [
             "Micros Beamtracking plafond, table ou suspendus, 4 zones de 90°",
             "Extension Parlé N100 : supervision, mises à jour et configuration via Workplace"
+          ]
+        },
+        {
+          "source": "biamp-web",
+          "url": "https://support.biamp.com/Parl%C3%A9/Parl%C3%A9_microphones/Parl%C3%A9-series_Beamtracking_Microphones",
+          "verifie": "2026-12-17",
+          "facts": [
+            "TCM-X (plafond) et TTM-X (table) : 1 extension ; TCM-1 (suspendu) : 2 extensions",
+            "Suspendu : 3 zones de 120° ; plafond et table : 4 zones de 90°",
+            "Versions TCM-XA et TCM-1A avec ampli intégré"
           ]
         }
       ]
@@ -2040,6 +2103,15 @@
             "Alimentation PoE classe 0, consommation max 10,1 W",
             "Versions ronde et carrée 60 x 60 cm (dalle de faux plafond)"
           ]
+        },
+        {
+          "source": "shure-web",
+          "url": "https://pubs.shure.com/view/guide/MXA920/en-US.pdf",
+          "verifie": "2026-12-17",
+          "facts": [
+            "PoE classe 0, 10,1 W au maximum",
+            "Dante : 1 sortie mixée en couverture automatique ; 8 sorties directes et 1 mixée sinon"
+          ]
         }
       ]
     },
@@ -2067,6 +2139,16 @@
           "facts": [
             "1 zone dynamique de 6 x 6 m, 1 mix, AEC"
           ]
+        },
+        {
+          "source": "shure-web",
+          "url": "https://www.shure.com/en-US/docs/guide/MXA901-R",
+          "verifie": "2026-12-17",
+          "facts": [
+            "Zone de 6,1 x 6,1 m, hauteur de pose conseillée : 3,7 m au maximum",
+            "PoE classe 0, 10,1 W au maximum",
+            "Dante et AES67 ; kit de suspension A901-R-GM"
+          ]
         }
       ]
     },
@@ -2093,6 +2175,16 @@
           "facts": [
             "MXA902 : micro 60 x 60 cm avec haut-parleur 2,5\" intégré",
             "1 zone dynamique de 6 x 6 m, alimentation PoE+"
+          ]
+        },
+        {
+          "source": "shure-web",
+          "url": "https://pubs.shure.com/view/guide/MXA902/en-US.pdf",
+          "verifie": "2026-12-17",
+          "facts": [
+            "MXA902 : PoE+ classe 4, 24 W au maximum",
+            "Sur un port PoE simple, le micro marche mais pas l'enceinte",
+            "Zone de 6,1 x 6,1 m, Dante et AES67"
           ]
         }
       ]
@@ -2161,6 +2253,16 @@
             "Scan et Group Scan automatiques des fréquences",
             "Batterie SB903 avec temps restant, station de charge SBC203",
             "Récepteurs simple SLXD4E et double SLXD4DE ; kit rack et déport d'antennes inclus"
+          ]
+        },
+        {
+          "source": "shure-web",
+          "url": "https://content-files.shure.com/publications/specSheet/en/slx-d-spec-sheet.pdf",
+          "verifie": "2026-12-17",
+          "facts": [
+            "Récepteur simple SLXD4 : 42 x 197 x 152 mm, 816 g",
+            "Sorties XLR et jack 6,35 mm, antennes en BNC",
+            "1 port Ethernet 10/100, alimentation externe 15 V"
           ]
         }
       ]
@@ -3014,28 +3116,40 @@
     },
     "biamp-max-connect": {
       "facts": [
-        "Jusqu'à 6 contributeurs à la fois",
-        "Connexion par application MAX Connect, navigateur web ou HDMI filaire",
-        "Tableau blanc virtuel",
-        "Télécommande incluse ; tablette Apprimo Touch 8 MAX en option"
+        "6 contenus à l'écran en même temps : AirPlay, Google Cast, application, navigateur, HDMI ou USB-C",
+        "Renvoi de l'image vers 30 appareils de participants",
+        "Visio depuis le portable avec la caméra et les micros de la salle (BYOM)",
+        "1 entrée HDMI, 2 USB-A, 1 USB-C, jusqu'à 2 écrans",
+        "Réseau Gigabit, PoE 30 W",
+        "Tableau blanc intégré"
+      ],
+      "extra": [
+        {
+          "source": "focus-ete-2026",
+          "page": 40,
+          "status": "draft",
+          "facts": [
+            "Télécommande incluse ; tablette Apprimo Touch 8 MAX en option"
+          ]
+        }
       ]
     },
     "biamp-parle-vbc-2800": {
       "facts": [
-        "Caméra 4K 50 MP et 8 MP",
-        "27 micros",
-        "Biamp Audio Intelligence et Video Intelligence",
-        "Certifiée Microsoft Teams et Zoom, configuration Biamp Launch"
+        "2 caméras : 50 MP (86° en horizontal) et 8 MP (120°)",
+        "27 micros, 2 haut-parleurs, ampli 2 x 20 W",
+        "Petites et moyennes salles",
+        "USB-C verrouillable vers le PC ; alimentation 12 V fournie si le PC ne suffit pas",
+        "Port réseau à partir du firmware 1.6.0 ; prise 3,5 mm pour boucle auditive ou entrée audio",
+        "Supports de table et mural fournis"
       ],
       "extra": [
         {
-          "source": "biamp-web",
-          "url": "https://323.tv/wp-content/uploads/2025/01/Biamp_Data_Sheet_Parle_VBC_2800_Oct24_v2_11998.pdf",
-          "verifie": "2026-12-17",
+          "source": "focus-ete-2026",
+          "page": 40,
+          "status": "draft",
           "facts": [
-            "Un seul câble USB-C vers le PC, 60 W par USB-C ou alimentation 12 V fournie",
-            "Entrée audio jack 3,5 mm, sortie pour boucle auditive",
-            "Supports de table et mural fournis"
+            "Certifiée Microsoft Teams et Zoom, configuration Biamp Launch"
           ]
         }
       ]
@@ -3389,46 +3503,68 @@
     },
     "biamp-bma360d-i": {
       "facts": [
-        "Dalle de plafond 60 x 60 cm",
-        "Dante : faisceaux individuels non traités et mix global",
-        "Amplification intégrée 4 x 15 W ou 2 x 30 W",
-        "Suivi caméra ; compatible DSP Biamp Tesira"
+        "Dalle de plafond 600 x 600 mm, support VESA possible",
+        "12 faisceaux non traités en Dante, 1 sortie mixée avec AEC et réduction du bruit",
+        "Compatible avec tout processeur Dante",
+        "Ampli intégré : 4 x 15 W ou 2 x 30 W",
+        "PoE+ sans enceintes ; injecteur PoE++ 90 W dès qu'on branche des enceintes"
       ]
     },
     "shure-mxa925": {
       "facts": [
-        "Reprend les fonctions du MXA920",
-        "Couverture automatique jusqu'à 30 x 30 pieds",
-        "Suivi caméra, renforcement sonore ; sorties mix automatique ou jusqu'à 8 canaux",
-        "DSP IntelliMix : AEC, réduction du bruit et de la réverbération",
-        "2 ports RJ45 (redondance)"
+        "Couverture automatique de 9 x 9 m",
+        "DSP IntelliMix avec IA : AEC et réduction du bruit",
+        "2 ports RJ45 : le premier alimente en PoE, le second est un secours réseau sans PoE",
+        "PoE classe 0, 12,5 W au maximum",
+        "Certifié Microsoft Teams et Zoom"
+      ],
+      "extra": [
+        {
+          "source": "focus-ete-2026",
+          "page": 65,
+          "status": "draft",
+          "facts": [
+            "Suivi caméra, renforcement sonore ; sorties mix automatique ou jusqu'à 8 canaux"
+          ]
+        }
       ]
     },
     "shure-mxa320": {
       "facts": [
-        "Steerable Coverage (zones de captation orientables)",
+        "Micro de table, 4 canaux orientables séparément (Steerable Coverage)",
+        "Dante : 4 sorties directes, 1 sortie mixée, 1 entrée de référence AEC",
         "DSP IntelliMix : AEC, réduction du bruit",
-        "Directivités cardioïde, omnidirectionnelle, stéréo",
-        "Barre LED d'état ; Dante et PoE"
+        "Un seul câble réseau, PoE classe 0 ou 2"
+      ],
+      "extra": [
+        {
+          "source": "focus-ete-2026",
+          "page": 65,
+          "status": "draft",
+          "facts": [
+            "Directivités cardioïde, omnidirectionnelle, stéréo",
+            "Barre LED d'état ; Dante et PoE"
+          ]
+        }
       ]
     },
     "shure-slxd-plus": {
       "facts": [
-        "Bande large de 138 MHz",
-        "Audio numérique 24 bits, plage dynamique supérieure à 118 dB",
-        "ShowLink Ease : fréquence, puissance et mises à jour à distance",
-        "Anti-larsen automatique, chiffrement AES-256",
-        "Jusqu'à 8 h d'autonomie (piles AA ou batterie)"
+        "Récepteurs 4 canaux sur 1U : SLXD4Q+, ou SLXD4QDAN+ avec Dante",
+        "Bande de 138 MHz selon la région, dynamique de 118 dB, AES-256",
+        "Jusqu'à 14 systèmes dans un canal TV de 8 MHz",
+        "4 sorties XLR et 4 jack 6,35 mm, 2 ports Ethernet",
+        "Mélange vers 1 à 4 sorties ; 3 SLXD4Q+ en cascade font 12 canaux",
+        "ShowLink Ease : réglage des émetteurs à distance ; anti-larsen DFR",
+        "Alimentation externe 15 V"
       ],
       "extra": [
         {
-          "source": "shure-web",
-          "url": "https://www.shure.com/en-IN/products/wireless-systems/slxd-plus/slxd4q-dan-plus",
-          "verifie": "2026-12-17",
+          "source": "focus-ete-2026",
+          "page": 67,
+          "status": "draft",
           "facts": [
-            "Récepteurs 4 canaux sur 1U : SLXD4Q+, et SLXD4QDAN+ en version Dante",
-            "Jusqu'à 14 systèmes dans un canal TV de 8 MHz",
-            "Mélange des canaux vers 1 à 4 sorties ; deux récepteurs en cascade font 8 canaux"
+            "Jusqu'à 8 h d'autonomie (piles AA ou batterie)"
           ]
         }
       ]
@@ -3573,36 +3709,48 @@
     },
     "shure-mxa710": {
       "facts": [
-        "Versions 60 cm et 120 cm",
-        "Dante, IntelliMix, mixage automatique et AEC intégrés",
-        "Alimentation PoE classe 0, consommation max 10 W"
+        "Micro linéaire en 636 mm (2FT) ou 1 248 mm (4FT)",
+        "Au mur, au plafond ou sur la table",
+        "Dante et AES67, DSP IntelliMix : AEC, réduction du bruit, mixage automatique",
+        "PoE classe 0, 10 W au maximum"
       ]
     },
     "shure-mxa310": {
       "facts": [
-        "4 canaux directs + 1 mix, sans AEC",
-        "Dante, mixage automatique",
-        "Alimentation PoE classe 0, consommation max 4 W",
-        "Flasque d'encastrement A310-FM en option"
+        "Micro de table, 4 canaux à directivité réglable, dont tore à 360°",
+        "Dante : 4 sorties directes et 1 sortie mixée",
+        "4 touches mute et anneau lumineux réglable",
+        "Un seul câble réseau, PoE classe 0, 4 W au maximum",
+        "Shure l'associe au processeur P300"
       ],
       "extra": [
         {
-          "source": "shure-web",
-          "url": "https://goknight.com/content/documentation/MXA310_SpecSheet_%20(2).pdf",
-          "verifie": "2026-12-17",
+          "source": "guide-audio-2025",
+          "page": 182,
+          "status": "draft",
           "facts": [
-            "4 canaux directs et 1 canal de mixage automatique en Dante",
-            "Directivité réglable par canal, de cardioïde à omnidirectionnelle",
-            "Un seul câble réseau RJ45, PoE classe 0, 4 W au maximum"
+            "4 canaux directs + 1 mix, sans AEC",
+            "Flasque d'encastrement A310-FM en option"
           ]
         }
       ]
     },
     "shure-mxn5-c": {
       "facts": [
-        "Haut-parleur plafond 5\" amplifié",
-        "Dante, alimentation PoE / PoE+",
-        "Supports pour plafond suspendu ou cloison sèche"
+        "Haut-parleur de plafond 5,25\", 2 voies, ampli intégré",
+        "2 entrées et 1 sortie Dante, AES67",
+        "PoE : 12 W au maximum ; PoE+ : 24 W au maximum",
+        "DSP : égaliseur, retard, limiteur"
+      ],
+      "extra": [
+        {
+          "source": "guide-audio-2025",
+          "page": 182,
+          "status": "draft",
+          "facts": [
+            "Supports pour plafond suspendu ou cloison sèche"
+          ]
+        }
       ]
     },
     "netgear-gsm4210pd": {
@@ -3728,14 +3876,20 @@
     },
     "shure-ua844-swb": {
       "facts": [
-        "4 sorties et une sortie de cascade",
-        "470 – 952 MHz",
-        "Version avec alimentation et câbles BNC"
+        "Partage une paire d'antennes entre plusieurs récepteurs : 5 au maximum",
+        "4 sorties et une cascade ; jusqu'à 5 distributeurs sur 2 niveaux",
+        "470 à 960 MHz, connecteurs BNC",
+        "Alimente 4 récepteurs en 15 V (2,5 A au total) et les antennes actives",
+        "1U ; alimentation externe, câbles et kit d'antennes en façade fournis"
       ]
     },
     "shure-ua874": {
       "facts": [
-        "Antenne directive active, 470 – 698 MHz"
+        "Antenne directive active, gain réglable sur 4 positions",
+        "Compense les pertes du câble coaxial",
+        "UA874US : 470 à 698 MHz ; UA874E : 470 à 790 MHz",
+        "Ne marche pas sans 10 à 15 V fournis par le récepteur ou le distributeur",
+        "Sur pied, au mur ou au plafond"
       ]
     },
     "yealink-avhub": {
@@ -3870,54 +4024,125 @@
     },
     "biamp-parle-tcm-x": {
       "facts": [
-        "Micro de plafond, AVB, PoE+ requis",
-        "Boîte de connexion pour un micro d'extension TCM-XEX",
-        "Version TCM-XA avec ampli 2 canaux pour la diffusion du site distant",
-        "À associer à un Devio SCX ou un Tesira AVB"
+        "Micro de plafond Beamtracking : 4 zones de 90°, 360° au total",
+        "Réseau AVB, pour les processeurs Biamp Tesira et Devio SCX",
+        "PoE classe 3, 15,4 W (le guide de l'audio indique PoE+)",
+        "Boîtier avec traitement audio et seconde prise RJ45 pour 1 micro d'extension TCM-XEX",
+        "Version TCM-XA avec ampli 2 canaux : PoE+, 30 W"
+      ],
+      "extra": [
+        {
+          "source": "guide-audio-2025",
+          "page": 19,
+          "status": "draft",
+          "facts": [
+            "À associer à un Devio SCX ou un Tesira AVB"
+          ]
+        }
       ]
     },
     "biamp-parle-tcm-1": {
       "facts": [
-        "Micro principal suspendu avec boîte de connexion et sortie d'extension",
-        "AVB, PoE+ requis",
-        "Jusqu'à 2 micros d'extension TCM-1EX par ligne",
-        "Version TCM-1A avec ampli 2 canaux (sorties Phoenix)"
+        "Micro suspendu Beamtracking : 3 zones de 120°, 360° au total",
+        "Réseau AVB, pour les processeurs Biamp Tesira et Devio SCX",
+        "PoE classe 3, 15,4 W (le guide de l'audio indique PoE+)",
+        "Jusqu'à 2 micros d'extension TCM-1EX en chaîne, 3 micros au total",
+        "Version TCM-1A avec ampli 2 canaux : PoE+, 30 W"
       ]
     },
     "biamp-parle-ttm-x": {
       "facts": [
-        "Micro de table plat avec boîte de connexion",
-        "Un micro d'extension TTM-XEX possible",
-        "AVB, PoE+ requis",
-        "Prévoir ampli et enceintes à part"
+        "Micro de table plat Beamtracking : 4 zones de 90°, 360° au total",
+        "Réseau AVB, pour les processeurs Biamp Tesira et Devio SCX",
+        "PoE classe 3, 15,4 W (le guide de l'audio indique PoE+)",
+        "Boîtier sous la table, avec une prise pour 1 micro d'extension TTM-XEX",
+        "Un seul canal d'AEC par micro"
+      ],
+      "extra": [
+        {
+          "source": "guide-audio-2025",
+          "page": 19,
+          "status": "draft",
+          "facts": [
+            "Prévoir ampli et enceintes à part"
+          ]
+        }
       ]
     },
     "biamp-tesira-ex-ubt": {
       "facts": [
-        "Extendeur USB et Bluetooth, présent dans les configurations certifiées Teams Rooms et Zoom Rooms",
-        "Déport pour de multiples connexions (espaces divisibles)",
-        "Compatible processeurs AVB",
-        "Version EX-USB sans Bluetooth"
+        "Extension USB et Bluetooth : jusqu'à 8 canaux audio USB",
+        "Fonctionne avec un processeur Tesira ou Devio SCX, sur le réseau AVB",
+        "PoE classe 2, 7 W (le guide de l'audio indique PoE+)",
+        "Câble USB de 5 m au maximum, donc à poser près du PC"
+      ],
+      "extra": [
+        {
+          "source": "guide-audio-2025",
+          "page": 13,
+          "status": "draft",
+          "facts": [
+            "Extendeur USB et Bluetooth, présent dans les configurations certifiées Teams Rooms et Zoom Rooms",
+            "Version EX-USB sans Bluetooth"
+          ]
+        }
       ]
     },
     "biamp-tesira-connect-tc5": {
       "facts": [
-        "Connecte jusqu'à 4 extendeurs Tesira AVB sur un DSP AVB",
-        "Version TC-5D : ajoute Dante 32 x 32 à un DSP AVB"
+        "5 ports Gigabit AVB, dont 4 PoE+",
+        "Budget PoE 120 W, soit 30 W par port",
+        "Le cinquième port relie le processeur ou un autre TC-5 : jusqu'à 4 en chaîne",
+        "Sans configuration ; alimentation fournie"
+      ],
+      "extra": [
+        {
+          "source": "guide-audio-2025",
+          "page": 13,
+          "status": "draft",
+          "facts": [
+            "Version TC-5D : ajoute Dante 32 x 32 à un DSP AVB"
+          ]
+        }
       ]
     },
     "biamp-cic-6": {
       "facts": [
-        "Paire de plafonniers 8 Ω optimisés pour la visioconférence, HP 6,5\" + tweeter",
-        "Connexion Phoenix ou RJ45 analogique (AMP-450BP, TCM-XA)",
-        "Version CIC-6LP à faible encastrement"
+        "Enceinte de plafond passive, HP 6,5\" et tweeter 1\"",
+        "Ouverture de 130°, profondeur inférieure à 151 mm",
+        "Câble réseau ou câble haut-parleur",
+        "Se branche directement sur l'ampli Tesira AMP-450BP",
+        "Certifiée Microsoft Teams et Zoom"
+      ],
+      "extra": [
+        {
+          "source": "guide-audio-2025",
+          "page": 13,
+          "status": "draft",
+          "facts": [
+            "Paire de plafonniers 8 Ω optimisés pour la visioconférence, HP 6,5\" + tweeter",
+            "Version CIC-6LP à faible encastrement"
+          ]
+        }
       ]
     },
     "biamp-tesira-amp-450bp": {
       "facts": [
-        "Amplificateur 4 canaux alimenté en PoE+",
-        "Sorties RJ45 pour les enceintes passives Biamp CIC",
-        "Version AMP-450P à sorties Phoenix"
+        "4 canaux : 3 W continus par canal, 30 W en crête sous 8 Ω",
+        "Réseau AVB, pour les processeurs Biamp Tesira et Devio SCX",
+        "PoE+ classe 4, 30 W à réserver sur le switch",
+        "4 sorties RJ45 vers les enceintes C-IC6, sans connecteur à monter",
+        "Se fixe au dos d'une C-IC6"
+      ],
+      "extra": [
+        {
+          "source": "guide-audio-2025",
+          "page": 13,
+          "status": "draft",
+          "facts": [
+            "Version AMP-450P à sorties Phoenix"
+          ]
+        }
       ]
     },
     "shure-a900-r-gm": {
@@ -3933,16 +4158,21 @@
         "USB audio 8 x 8 et pont AV vers le PC ; 8 traitements d'annulation d'écho",
         "8 entrées et 8 sorties GPIO, 2 ports RS-232",
         "32 périphériques Q-SYS au maximum : caméras, NV et écrans tactiles comptent",
-        "Demi-rack 1U, alimentation secteur intégrée"
+        "Demi-rack 1U, alimentation secteur intégrée",
+        "2 ports réseau (principal et secours), 4 USB-A, 1 USB-B, 1 USB-C",
+        "40 W en usage courant"
       ]
     },
     "q-sys-nv-32-h": {
       "facts": [
         "3 entrées et 2 sorties HDMI, HDCP 1.4 et 2.2",
         "Jusqu'en 4K60 4:4:4 avec le codec Q-SYS Shift",
-        "PoE++ type 4, classe 8, ou alimentation 48 V",
-        "Audio 3,5 mm : 2 canaux en entrée, 2 en sortie ; routage USB HID",
-        "Peut aussi fonctionner en mode Core, comme processeur"
+        "Peut aussi fonctionner en mode Core, comme processeur",
+        "Ne marche ni en PoE ni en PoE+ : PoE++ type 4 (71 W au maximum) ou alimentation 48 V",
+        "2 ports réseau : le second sert seulement en mode Core",
+        "USB-B vers le PC, USB-A, audio 3,5 mm en entrée et en sortie",
+        "2 entrées et 3 sorties GPIO, 1 RS-232",
+        "Mode Core : 32 x 32 canaux réseau, 8 AEC ; Dante en option sous licence"
       ]
     },
     "q-sys-nv-21-hu": {
@@ -3951,15 +4181,29 @@
         "Encodeur ou décodeur, au choix dans le logiciel",
         "PoE++ type 3, classe 5 : 45 W côté switch, 40 W à l'appareil",
         "Alimenté en PoE, il ne recharge pas les appareils branchés en USB-C : il faut une alimentation externe",
-        "Pont AV vers un PC par USB-C ; port réseau 1 et 2,5 Gbit/s"
+        "Pont AV vers un PC par USB-C ; port réseau 1 et 2,5 Gbit/s",
+        "Charge USB-C jusqu'à 65 W avec l'alimentation 12 V vendue séparément",
+        "1 USB-A, RS-232 ; 185 x 131 x 30 mm"
       ]
     },
     "q-sys-nc-20x60": {
       "facts": [
         "Zoom optique 20x, champ horizontal de 60°",
-        "Capteur 4K, flux réseau réglable jusqu'en 1080p",
-        "Alimentation PoE ; la page consultée n'indique pas la classe de ce modèle, à relever sur la fiche technique",
-        "Cadrage automatique des visages ; support mural fourni"
+        "PoE type 1, classe 3 : 12,95 W au maximum",
+        "Sorties HDMI (4K à 30 i/s) et 3G-SDI (1080p), pas les deux en même temps",
+        "Rotation de 170° de chaque côté ; pose au plafond possible",
+        "Une version G2 existe, avec suivi par IA"
+      ],
+      "extra": [
+        {
+          "source": "qsys-web",
+          "url": "https://www.qsys.com/products/q-sys/video/nc-series/nc-series-ptz-conference-cameras/",
+          "status": "draft",
+          "facts": [
+            "Cadrage automatique des visages ; support mural fourni",
+            "Capteur 4K, flux réseau réglable jusqu'en 1080p"
+          ]
+        }
       ]
     },
     "q-sys-spa-qf-60x4": {
@@ -3968,7 +4212,8 @@
         "Lignes 70 V et 100 V possibles : 120 W",
         "2 canaux Flex : entrée micro ou ligne avec alimentation 48 V, ou sortie ligne",
         "Refroidi sans ventilateur, alimentation secteur",
-        "Nécessite un processeur Q-SYS Core"
+        "Nécessite un processeur Q-SYS Core",
+        "Demi-rack 1U : 221 x 286 x 44 mm"
       ]
     },
     "q-sys-tsc-70-g3": {
@@ -3976,7 +4221,9 @@
         "Écran capacitif 7 pouces, 1280 x 800 pixels, 10 points de contact",
         "PoE classe 3",
         "Capteurs de luminosité et de proximité",
-        "Montage mural ; support de table en accessoire"
+        "Montage mural ; support de table en accessoire",
+        "185 x 115 mm, 400 nits",
+        "USB-C : pont audio et caméra Q-SYS vers un portable, sous licence"
       ]
     },
     "q-sys-tsc-101-g3": {
@@ -3984,7 +4231,9 @@
         "Écran capacitif 10 pouces, 1920 x 1200 pixels, 10 points de contact",
         "PoE+ classe 4",
         "Capteurs de luminosité et de proximité",
-        "Montage mural ; support de table en accessoire"
+        "Montage mural ; support de table en accessoire",
+        "253 x 158 mm, 380 nits",
+        "USB-C : pont audio et caméra Q-SYS vers un portable, sous licence"
       ]
     },
     "audinate-avio-a-2out-eb": {

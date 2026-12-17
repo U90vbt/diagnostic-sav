@@ -23,7 +23,9 @@
     "line_out": "Sortie ligne",
     "jack": "Jack 3,5 mm",
     "xlr_out": "Sortie XLR",
-    "mtouch": "MTouch (RJ45 alimenté)"
+    "mtouch": "MTouch (RJ45 alimenté)",
+    "flex": "Flex analogique (entrée ou sortie)",
+    "hp_rj45": "Sortie enceinte (RJ45)"
   },
   "produits": {
     "yealink-avhub": {
@@ -325,9 +327,10 @@
         }
       ],
       "poe": "poe",
-      "source": "guide-audio-2025",
-      "page": 178,
-      "status": "draft"
+      "poe_w": 10.1,
+      "source": "shure-web",
+      "url": "https://pubs.shure.com/view/guide/MXA920/en-US.pdf",
+      "verifie": "2026-12-17"
     },
     "yealink-ct200": {
       "ports": [
@@ -461,11 +464,23 @@
         {
           "type": "usb_b",
           "nombre": 1
+        },
+        {
+          "type": "line_in",
+          "nombre": 2
+        },
+        {
+          "type": "line_out",
+          "nombre": 2
+        },
+        {
+          "type": "gpio",
+          "nombre": 1
         }
       ],
-      "source": "guide-audio-2025",
-      "page": 10,
-      "status": "draft"
+      "source": "biamp-web",
+      "url": "https://support.biamp.com/Tesira/Miscellaneous/TesiraFORTE_X",
+      "verifie": "2026-12-17"
     },
     "biamp-tesira-connect-tc5": {
       "ports": [
@@ -478,9 +493,10 @@
           "nombre": 1
         }
       ],
-      "source": "guide-audio-2025",
-      "page": 13,
-      "status": "draft"
+      "poe_budget": 120,
+      "source": "biamp-web",
+      "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_tesiraconnect_tc-5.pdf?sfvrsn=f983bf57_18",
+      "verifie": "2026-12-17"
     },
     "biamp-tesira-ex-ubt": {
       "ports": [
@@ -493,10 +509,11 @@
           "nombre": 1
         }
       ],
-      "poe": "poe+",
-      "source": "guide-audio-2025",
-      "page": 13,
-      "status": "draft"
+      "poe": "poe",
+      "poe_w": 7,
+      "source": "biamp-web",
+      "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_tesira_ex-ubt_feb25.pdf?sfvrsn=7913d11f_17",
+      "verifie": "2026-12-17"
     },
     "biamp-parle-tcm-x": {
       "ports": [
@@ -505,10 +522,11 @@
           "nombre": 1
         }
       ],
-      "poe": "poe+",
-      "source": "guide-audio-2025",
-      "page": 19,
-      "status": "draft"
+      "poe": "poe",
+      "poe_w": 15.4,
+      "source": "biamp-web",
+      "url": "https://downloads.biamp.com/assets/docs/default-source/manuals/biamp_manual_parle_tcm-x_microphone_oct25.pdf?sfvrsn=3da57781_25",
+      "verifie": "2026-12-17"
     },
     "biamp-parle-tcm-1": {
       "ports": [
@@ -517,10 +535,11 @@
           "nombre": 1
         }
       ],
-      "poe": "poe+",
-      "source": "guide-audio-2025",
-      "page": 19,
-      "status": "draft"
+      "poe": "poe",
+      "poe_w": 15.4,
+      "source": "biamp-web",
+      "url": "https://downloads.biamp.com/assets/docs/default-source/manuals/biamp_manual_parle_tcm-1_mic_operation_manual_oct25.pdf?sfvrsn=ef9fe3ab_37",
+      "verifie": "2026-12-17"
     },
     "biamp-parle-ttm-x": {
       "ports": [
@@ -529,22 +548,28 @@
           "nombre": 1
         }
       ],
-      "poe": "poe+",
-      "source": "guide-audio-2025",
-      "page": 19,
-      "status": "draft"
+      "poe": "poe",
+      "poe_w": 15.4,
+      "source": "biamp-web",
+      "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_parle_ttm-x_nov25.pdf?sfvrsn=91b562f_25",
+      "verifie": "2026-12-17"
     },
     "biamp-tesira-amp-450bp": {
       "ports": [
         {
           "type": "rj45",
           "nombre": 1
+        },
+        {
+          "type": "hp_rj45",
+          "nombre": 4
         }
       ],
       "poe": "poe+",
-      "source": "guide-audio-2025",
-      "page": 13,
-      "status": "draft"
+      "poe_w": 30,
+      "source": "biamp-web",
+      "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_tesira_amp-450bp.pdf?sfvrsn=a04a6c8c_18",
+      "verifie": "2026-12-17"
     },
     "netgear-gsm4210pd": {
       "ports": [
@@ -760,7 +785,7 @@
       "poe": "poe",
       "poe_w": 4,
       "source": "shure-web",
-      "url": "https://goknight.com/content/documentation/MXA310_SpecSheet_%20(2).pdf",
+      "url": "https://www.shure.com/en-US/docs/guide/MXA310",
       "verifie": "2026-12-17"
     },
     "shure-mxa925": {
@@ -770,8 +795,10 @@
           "nombre": 2
         }
       ],
+      "poe": "poe",
+      "poe_w": 12.5,
       "source": "shure-web",
-      "url": "https://www.shure.com/en-ASIA/newsroom/shure-new-ai-enabled-mxa925-and-expanded-mxa901",
+      "url": "https://www.shure.com/en-US/docs/guide/mxa925",
       "verifie": "2026-12-17"
     },
     "shure-ulxd4d": {
@@ -917,11 +944,16 @@
         },
         {
           "type": "jack",
-          "nombre": 2
+          "nombre": 1
+        },
+        {
+          "type": "rj45",
+          "nombre": 1
         }
       ],
+      "reseau_facultatif": true,
       "source": "biamp-web",
-      "url": "https://323.tv/wp-content/uploads/2025/01/Biamp_Data_Sheet_Parle_VBC_2800_Oct24_v2_11998.pdf",
+      "url": "https://support.biamp.com/Parl%C3%A9/Conferencing_Bars/Parl%C3%A9_VBC_2800_overview",
       "verifie": "2026-12-17"
     },
     "biamp-parle-vbc-2500a": {
@@ -936,7 +968,7 @@
         }
       ],
       "source": "biamp-web",
-      "url": "https://323.tv/wp-content/uploads/2025/03/parle_vbc_2500a_biamp_data_sheet_feb24_9357.pdf",
+      "url": "https://support.biamp.com/Tesira/Parle_microphones/Parle_VBC_2500_overview",
       "verifie": "2026-12-17"
     },
     "huddly-c1": {
@@ -1320,6 +1352,293 @@
       "poe": "poe",
       "source": "yealink-fiche",
       "url": "https://support.yealink.com/docs/roompanel-plus-e2/yealink-roompanel-plus-e2-datasheet/51e856f79d05413bad45458c87899bd0",
+      "verifie": "2026-12-17"
+    },
+    "biamp-bma360d-i": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe+",
+      "source": "biamp-web",
+      "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_bma-360d-i_jun26.pdf?sfvrsn=65936468_5",
+      "verifie": "2026-12-17"
+    },
+    "biamp-max-connect": {
+      "ports": [
+        {
+          "type": "hdmi_in",
+          "nombre": 1
+        },
+        {
+          "type": "hdmi_out",
+          "nombre": 2
+        },
+        {
+          "type": "usb_a",
+          "nombre": 2
+        },
+        {
+          "type": "usb_c",
+          "nombre": 1
+        },
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe+",
+      "poe_w": 30,
+      "source": "biamp-web",
+      "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_max-connect_may26.pdf?sfvrsn=33cd599f_14",
+      "verifie": "2026-12-17"
+    },
+    "biamp-tesiraforte": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 1
+        },
+        {
+          "type": "usb_b",
+          "nombre": 1
+        }
+      ],
+      "source": "biamp-web",
+      "url": "https://downloads.biamp.com/assets/docs/default-source/data-sheets/biamp_data_sheet_tesiraforte_apr21.pdf?sfvrsn=3b35ae1c_18",
+      "verifie": "2026-12-17"
+    },
+    "biamp-devio-scx": {
+      "ports": [
+        {
+          "type": "poe_out",
+          "nombre": 4
+        },
+        {
+          "type": "rj45",
+          "nombre": 1
+        },
+        {
+          "type": "usb_b",
+          "nombre": 1
+        }
+      ],
+      "source": "biamp-web",
+      "url": "https://support.biamp.com/Devio/Hardware-Software/Devio_SCX",
+      "verifie": "2026-12-17"
+    },
+    "shure-mxa901": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe",
+      "poe_w": 10.1,
+      "source": "shure-web",
+      "url": "https://www.shure.com/en-US/docs/guide/MXA901-R",
+      "verifie": "2026-12-17"
+    },
+    "shure-mxa320": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe",
+      "source": "shure-web",
+      "url": "https://www.shure.com/en-US/docs/guide/mxa320",
+      "verifie": "2026-12-17"
+    },
+    "shure-mxa710": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe",
+      "poe_w": 10,
+      "source": "shure-web",
+      "url": "https://content-files.shure.com/Pubs/mxa710/mxa710-spec-sheet-letter-en.pdf",
+      "verifie": "2026-12-17"
+    },
+    "shure-mxn5-c": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe+",
+      "poe_w": 24,
+      "source": "shure-web",
+      "url": "https://content-files.shure.com/publications/specSheet/en/mxn5-c-spec-sheet.pdf",
+      "verifie": "2026-12-17"
+    },
+    "shure-slxd-plus": {
+      "ports": [
+        {
+          "type": "xlr_out",
+          "nombre": 4
+        },
+        {
+          "type": "rj45",
+          "nombre": 2
+        }
+      ],
+      "reseau_facultatif": true,
+      "source": "shure-web",
+      "url": "https://www.shure.com/en-US/products/wireless-systems/slxd-plus/slxd4qplus",
+      "verifie": "2026-12-17"
+    },
+    "q-sys-core-8-flex": {
+      "ports": [
+        {
+          "type": "flex",
+          "nombre": 8
+        },
+        {
+          "type": "rj45",
+          "nombre": 2
+        },
+        {
+          "type": "usb_a",
+          "nombre": 4
+        },
+        {
+          "type": "usb_b",
+          "nombre": 1
+        },
+        {
+          "type": "usb_c",
+          "nombre": 1
+        },
+        {
+          "type": "gpio",
+          "nombre": 8
+        }
+      ],
+      "source": "qsys-web",
+      "url": "https://help.qsys.com/q-sys_9.1/Content/Hardware/Cores/Core_8_Flex.htm",
+      "verifie": "2026-12-17"
+    },
+    "q-sys-nv-32-h": {
+      "ports": [
+        {
+          "type": "hdmi_in",
+          "nombre": 3
+        },
+        {
+          "type": "hdmi_out",
+          "nombre": 2
+        },
+        {
+          "type": "usb_b",
+          "nombre": 1
+        },
+        {
+          "type": "rj45",
+          "nombre": 2
+        },
+        {
+          "type": "jack",
+          "nombre": 2
+        },
+        {
+          "type": "gpio",
+          "nombre": 2
+        }
+      ],
+      "poe": "poe++4",
+      "source": "qsys-web",
+      "url": "https://www.qsys.com/resource-files/productresources/dn/nv-32-h_series/q_dn_qsys_nv32h_cc_usermanual.pdf",
+      "verifie": "2026-12-17"
+    },
+    "q-sys-nv-21-hu": {
+      "ports": [
+        {
+          "type": "hdmi_in",
+          "nombre": 1
+        },
+        {
+          "type": "hdmi_out",
+          "nombre": 1
+        },
+        {
+          "type": "usb_c",
+          "nombre": 1
+        },
+        {
+          "type": "usb_a",
+          "nombre": 1
+        },
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe++3",
+      "poe_w": 45,
+      "source": "qsys-web",
+      "url": "https://www.qsys.com/resource-files/productresources/dn/nv21/q_rep_nv_21_hu_specsheet.pdf",
+      "verifie": "2026-12-17"
+    },
+    "q-sys-nc-20x60": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 1
+        },
+        {
+          "type": "hdmi_out",
+          "nombre": 1
+        },
+        {
+          "type": "sdi_out",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe",
+      "poe_w": 12.95,
+      "source": "qsys-web",
+      "url": "https://www.qsys.com/products-solutions/q-sys/video/nc-series/nc-series-ptz-conference-cameras/",
+      "verifie": "2026-12-17"
+    },
+    "q-sys-tsc-70-g3": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 1
+        },
+        {
+          "type": "usb_c",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe",
+      "source": "qsys-web",
+      "url": "https://www.qsys.com/products-solutions/q-sys/control-io-controllers/q-sys-touch-screen-controllers/tsc-70-g3/",
+      "verifie": "2026-12-17"
+    },
+    "q-sys-tsc-101-g3": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 1
+        },
+        {
+          "type": "usb_c",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe+",
+      "source": "qsys-web",
+      "url": "https://www.qsys.com/products-solutions/q-sys/control-io-controllers/q-sys-touch-screen-controllers/tsc-101-g3/",
       "verifie": "2026-12-17"
     }
   }
