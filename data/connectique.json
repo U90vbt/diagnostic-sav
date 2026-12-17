@@ -1,8 +1,8 @@
 {
   "meta": {
     "version": "1.0.0",
-    "updated": "2026-12-07",
-    "note": "Ports et alimentation des produits, relevés dans les catalogues (document et page) ou sur la fiche web du constructeur (marqués à valider). Sert au synoptique, au contrôle des ports et au budget PoE de la recommandation avant-vente. Champs facultatifs : poe_w (consommation maximale de la fiche, en W, pour le budget en consommation réelle), poe_appareils_max et poe_appareils_port (nombre d'appareils qu'un équipement peut alimenter sur ce type de port, ex. 4 sur les ports VCH de l'AVHub), *_url (source de la valeur)."
+    "updated": "2026-12-17",
+    "note": "Ports et alimentation des produits, relevés dans les catalogues (document et page) ou sur la fiche web du constructeur (marqués à valider). Sert au synoptique, au contrôle des ports et au budget PoE de la recommandation avant-vente. Champs facultatifs : poe_w (consommation maximale de la fiche, en W, pour le budget en consommation réelle), poe_appareils_max et poe_appareils_port (nombre d'appareils qu'un équipement peut alimenter sur ce type de port, ex. 4 sur les ports VCH de l'AVHub), *_url (source de la valeur). reseau_facultatif : le port réseau existe mais ne sert qu'au contrôle, il n'est pas câblé d'office. verifie : date de lecture de la fiche du constructeur."
   },
   "types_port": {
     "hdmi_in": "Entrée HDMI",
@@ -15,7 +15,15 @@
     "poe_out": "RJ45 avec PoE fourni",
     "sfp": "SFP / SFP+",
     "codec": "Codec (liaison entre AVHub)",
-    "gpio": "GPIO"
+    "gpio": "GPIO",
+    "sdi_out": "Sortie SDI",
+    "hdbaset": "Entrée HDBaseT (RJ45)",
+    "usb": "USB (type non précisé)",
+    "line_in": "Entrée ligne",
+    "line_out": "Sortie ligne",
+    "jack": "Jack 3,5 mm",
+    "xlr_out": "Sortie XLR",
+    "mtouch": "MTouch (RJ45 alimenté)"
   },
   "produits": {
     "yealink-avhub": {
@@ -175,8 +183,9 @@
         }
       ],
       "poe_budget": 240,
-      "source": "focus-ete-2026",
-      "page": 52
+      "source": "netgear-web",
+      "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series",
+      "verifie": "2026-12-17"
     },
     "netgear-gsm4328": {
       "ports": [
@@ -209,8 +218,9 @@
         }
       ],
       "poe_budget": 480,
-      "source": "focus-ete-2025",
-      "page": 60
+      "source": "netgear-web",
+      "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series",
+      "verifie": "2026-12-17"
     },
     "netgear-gsm4248px": {
       "ports": [
@@ -219,17 +229,14 @@
           "nombre": 40
         },
         {
-          "type": "rj45",
-          "nombre": 2
-        },
-        {
           "type": "sfp",
           "nombre": 8
         }
       ],
       "poe_budget": 960,
-      "source": "focus-ete-2025",
-      "page": 60
+      "source": "netgear-web",
+      "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series",
+      "verifie": "2026-12-17"
     },
     "netgear-gsm4248ux": {
       "ports": [
@@ -238,17 +245,14 @@
           "nombre": 40
         },
         {
-          "type": "rj45",
-          "nombre": 2
-        },
-        {
           "type": "sfp",
           "nombre": 8
         }
       ],
       "poe_budget": 2880,
-      "source": "focus-ete-2026",
-      "page": 52
+      "source": "netgear-web",
+      "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series",
+      "verifie": "2026-12-17"
     },
     "shure-mxa920": {
       "ports": [
@@ -461,6 +465,525 @@
       "source": "guide-audio-2025",
       "page": 13,
       "status": "draft"
+    },
+    "netgear-gsm4210pd": {
+      "ports": [
+        {
+          "type": "poe_out",
+          "nombre": 8
+        },
+        {
+          "type": "rj45",
+          "nombre": 1
+        },
+        {
+          "type": "sfp",
+          "nombre": 1
+        }
+      ],
+      "poe_budget": 110,
+      "source": "netgear-web",
+      "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series",
+      "verifie": "2026-12-17"
+    },
+    "netgear-gsm4210px": {
+      "ports": [
+        {
+          "type": "poe_out",
+          "nombre": 8
+        },
+        {
+          "type": "sfp",
+          "nombre": 2
+        }
+      ],
+      "poe_budget": 220,
+      "source": "netgear-web",
+      "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series",
+      "verifie": "2026-12-17"
+    },
+    "netgear-gsm4212p": {
+      "ports": [
+        {
+          "type": "poe_out",
+          "nombre": 8
+        },
+        {
+          "type": "rj45",
+          "nombre": 2
+        },
+        {
+          "type": "sfp",
+          "nombre": 2
+        }
+      ],
+      "poe_budget": 125,
+      "source": "netgear-web",
+      "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series",
+      "verifie": "2026-12-17"
+    },
+    "netgear-gsm4212ux": {
+      "ports": [
+        {
+          "type": "poe_out",
+          "nombre": 8
+        },
+        {
+          "type": "rj45",
+          "nombre": 2
+        },
+        {
+          "type": "sfp",
+          "nombre": 2
+        }
+      ],
+      "poe_budget": 720,
+      "source": "netgear-web",
+      "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series",
+      "verifie": "2026-12-17"
+    },
+    "netgear-gsm4230p": {
+      "ports": [
+        {
+          "type": "poe_out",
+          "nombre": 24
+        },
+        {
+          "type": "rj45",
+          "nombre": 2
+        },
+        {
+          "type": "sfp",
+          "nombre": 4
+        }
+      ],
+      "poe_budget": 300,
+      "source": "netgear-web",
+      "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series",
+      "verifie": "2026-12-17"
+    },
+    "netgear-gsm4230up": {
+      "ports": [
+        {
+          "type": "poe_out",
+          "nombre": 24
+        },
+        {
+          "type": "rj45",
+          "nombre": 2
+        },
+        {
+          "type": "sfp",
+          "nombre": 4
+        }
+      ],
+      "poe_budget": 1440,
+      "source": "netgear-web",
+      "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series",
+      "verifie": "2026-12-17"
+    },
+    "netgear-gsm4248p": {
+      "ports": [
+        {
+          "type": "poe_out",
+          "nombre": 40
+        },
+        {
+          "type": "sfp",
+          "nombre": 8
+        }
+      ],
+      "poe_budget": 480,
+      "source": "netgear-web",
+      "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series",
+      "verifie": "2026-12-17"
+    },
+    "panasonic-aw-ue20": {
+      "ports": [
+        {
+          "type": "sdi_out",
+          "nombre": 1
+        },
+        {
+          "type": "hdmi_out",
+          "nombre": 1
+        },
+        {
+          "type": "usb_c",
+          "nombre": 1
+        },
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe+",
+      "source": "panasonic-web",
+      "url": "https://pro-av.panasonic.net/en/products/aw-ue20/spec.html",
+      "verifie": "2026-12-17"
+    },
+    "panasonic-aw-ue50": {
+      "ports": [
+        {
+          "type": "sdi_out",
+          "nombre": 1
+        },
+        {
+          "type": "hdmi_out",
+          "nombre": 1
+        },
+        {
+          "type": "usb_c",
+          "nombre": 1
+        },
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe+",
+      "source": "panasonic-web",
+      "url": "https://latam.connect.panasonic.com/pa/en/download-specifications/139",
+      "verifie": "2026-12-17"
+    },
+    "shure-p300": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 1
+        },
+        {
+          "type": "usb",
+          "nombre": 1
+        },
+        {
+          "type": "line_in",
+          "nombre": 2
+        },
+        {
+          "type": "line_out",
+          "nombre": 2
+        }
+      ],
+      "poe": "poe+",
+      "source": "shure-web",
+      "url": "https://www.shure.com/en-MEA/products/mixers/p300",
+      "verifie": "2026-12-17"
+    },
+    "shure-mxa310": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe",
+      "poe_w": 4,
+      "source": "shure-web",
+      "url": "https://goknight.com/content/documentation/MXA310_SpecSheet_%20(2).pdf",
+      "verifie": "2026-12-17"
+    },
+    "shure-mxa925": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 2
+        }
+      ],
+      "source": "shure-web",
+      "url": "https://www.shure.com/en-ASIA/newsroom/shure-new-ai-enabled-mxa925-and-expanded-mxa901",
+      "verifie": "2026-12-17"
+    },
+    "shure-ulxd4d": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 2
+        },
+        {
+          "type": "xlr_out",
+          "nombre": 2
+        }
+      ],
+      "source": "shure-web",
+      "url": "https://shure.com/en-gb/products/wireless-systems/ulx-d_digital_wireless",
+      "verifie": "2026-12-17"
+    },
+    "shure-ulxd4q": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 2
+        },
+        {
+          "type": "xlr_out",
+          "nombre": 4
+        }
+      ],
+      "source": "shure-web",
+      "url": "https://www.shure.com/en-eu/products/wireless-systems/ulx-d_digital_wireless/ulxd4q",
+      "verifie": "2026-12-17"
+    },
+    "barco-clickshare-cx-50-gen-2": {
+      "ports": [
+        {
+          "type": "hdmi_out",
+          "nombre": 1
+        },
+        {
+          "type": "usb_c",
+          "nombre": 2
+        },
+        {
+          "type": "usb_a",
+          "nombre": 2
+        },
+        {
+          "type": "rj45",
+          "nombre": 1
+        },
+        {
+          "type": "jack",
+          "nombre": 1
+        }
+      ],
+      "source": "barco-web",
+      "url": "https://www.barco.com/en/product/clickshare-cx-50-gen2",
+      "verifie": "2026-12-17"
+    },
+    "epson-eb-l890e": {
+      "ports": [
+        {
+          "type": "hdmi_in",
+          "nombre": 2
+        },
+        {
+          "type": "hdbaset",
+          "nombre": 1
+        },
+        {
+          "type": "hdmi_out",
+          "nombre": 1
+        },
+        {
+          "type": "usb_a",
+          "nombre": 2
+        },
+        {
+          "type": "usb_b",
+          "nombre": 1
+        },
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "reseau_facultatif": true,
+      "source": "epson-web",
+      "url": "https://www.epson.com.au/products/projectors-for-business-education/l-series/eb-l890e",
+      "verifie": "2026-12-17"
+    },
+    "neat-neat-bar-2": {
+      "ports": [
+        {
+          "type": "hdmi_out",
+          "nombre": 2
+        },
+        {
+          "type": "hdmi_in",
+          "nombre": 1
+        },
+        {
+          "type": "usb_c",
+          "nombre": 1
+        },
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "source": "neat-web",
+      "url": "https://neat.no/bar-2",
+      "verifie": "2026-12-17"
+    },
+    "neat-neat-bar-pro": {
+      "ports": [
+        {
+          "type": "hdmi_out",
+          "nombre": 3
+        },
+        {
+          "type": "hdmi_in",
+          "nombre": 1
+        },
+        {
+          "type": "usb_c",
+          "nombre": 1
+        },
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "source": "neat-web",
+      "url": "https://neat.no/bar-pro",
+      "verifie": "2026-12-17"
+    },
+    "biamp-parle-vbc-2800": {
+      "ports": [
+        {
+          "type": "usb_c",
+          "nombre": 1
+        },
+        {
+          "type": "jack",
+          "nombre": 2
+        }
+      ],
+      "source": "biamp-web",
+      "url": "https://323.tv/wp-content/uploads/2025/01/Biamp_Data_Sheet_Parle_VBC_2800_Oct24_v2_11998.pdf",
+      "verifie": "2026-12-17"
+    },
+    "biamp-parle-vbc-2500a": {
+      "ports": [
+        {
+          "type": "usb_c",
+          "nombre": 1
+        },
+        {
+          "type": "jack",
+          "nombre": 1
+        }
+      ],
+      "source": "biamp-web",
+      "url": "https://323.tv/wp-content/uploads/2025/03/parle_vbc_2500a_biamp_data_sheet_feb24_9357.pdf",
+      "verifie": "2026-12-17"
+    },
+    "huddly-c1": {
+      "ports": [
+        {
+          "type": "hdmi_in",
+          "nombre": 1
+        },
+        {
+          "type": "usb_c",
+          "nombre": 1
+        },
+        {
+          "type": "rj45",
+          "nombre": 2
+        },
+        {
+          "type": "jack",
+          "nombre": 1
+        }
+      ],
+      "reseau_facultatif": true,
+      "source": "huddly-web",
+      "url": "https://avpartsmaster-static.symphonycommerce.io/uploads/c88a2f5426e2f438d41bafc3e99394cc/Spec-sheet-Huddly-C1-040625.pdf",
+      "verifie": "2026-12-17"
+    },
+    "sharp-serie-me2": {
+      "ports": [
+        {
+          "type": "hdmi_in",
+          "nombre": 3
+        },
+        {
+          "type": "usb_c",
+          "nombre": 1
+        },
+        {
+          "type": "usb_a",
+          "nombre": 3
+        },
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "reseau_facultatif": true,
+      "source": "sharp-web",
+      "url": "https://business.sharpusa.com/Portals/0/downloads/Literature/me432-me502-me552-me652-brochure.pdf",
+      "verifie": "2026-12-17"
+    },
+    "yealink-mcore-4": {
+      "ports": [
+        {
+          "type": "hdmi_out",
+          "nombre": 3
+        },
+        {
+          "type": "hdmi_in",
+          "nombre": 1
+        },
+        {
+          "type": "usb_a",
+          "nombre": 4
+        },
+        {
+          "type": "rj45",
+          "nombre": 2
+        },
+        {
+          "type": "mtouch",
+          "nombre": 1
+        }
+      ],
+      "source": "yealink-fiche",
+      "url": "https://www.ipphone-warehouse.com/content/product-datasheets/MVC_S80-C5U-000.pdf",
+      "verifie": "2026-12-17"
+    },
+    "yealink-smartvision-80": {
+      "ports": [
+        {
+          "type": "vch",
+          "nombre": 2
+        },
+        {
+          "type": "usb_b",
+          "nombre": 1
+        },
+        {
+          "type": "usb_a",
+          "nombre": 1
+        },
+        {
+          "type": "rj45",
+          "nombre": 1
+        },
+        {
+          "type": "hdmi_out",
+          "nombre": 1
+        },
+        {
+          "type": "line_in",
+          "nombre": 1
+        },
+        {
+          "type": "line_out",
+          "nombre": 1
+        }
+      ],
+      "reseau_facultatif": true,
+      "source": "yealink-fiche",
+      "url": "https://www.ipphone-warehouse.com/content/product-datasheets/MVC_S80-C5U-000.pdf",
+      "verifie": "2026-12-17"
+    },
+    "sennheiser-ew-dx-em-4-dante": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 4
+        },
+        {
+          "type": "line_out",
+          "nombre": 4
+        }
+      ],
+      "source": "sennheiser-web",
+      "url": "https://www.sennheiser.com/en-us/catalog/products/wireless-systems/ew-dx-em-4-dante/ew-dx-em-4-dante-q1-9-509370",
+      "verifie": "2026-12-17"
     }
   }
 }

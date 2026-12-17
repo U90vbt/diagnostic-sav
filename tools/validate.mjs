@@ -146,8 +146,9 @@ if (D) {
     if ('url' in pr && !/^https:\/\/\S+$/.test(pr.url)) err(F, p, '« url » : adresse https attendue');
     if (sources[pr.source] && sources[pr.source].web) {
       if (!isStr(pr.url)) err(F, p, 'source web : « url » de la fiche constructeur obligatoire');
-      if (pr.status !== 'draft') err(F, p, 'source web : le produit doit être marqué « draft » (à valider)');
+      if (pr.status !== 'draft' && !pr.verifie) err(F, p, 'source web : le produit doit être marqué « draft » (à valider) ou porter « verifie »');
     } else if (pr.source && !('page' in pr)) warn(F, p, 'page de la source non indiquée');
+    if (pr.verifie && !(/^\d{4}-\d{2}-\d{2}$/.test(pr.verifie.date) && /^https:\/\//.test(pr.verifie.url || ''))) err(F, p, '« verifie » : date et url de la fiche du constructeur attendues');
     const key = (pr.brand + ' ' + pr.model).toLowerCase().replace(/[^a-z0-9+]+/g, '');   // « + » distingue SLX-D et SLX-D+
     if (seenModel.has(key)) err(F, p, `même marque et modèle que « ${seenModel.get(key)} » (doublon)`);
     seenModel.set(key, pid);
@@ -168,7 +169,8 @@ if (C && D) {
     (x.extra || []).forEach((e, i) => {
       const q = `${p}.extra[${i}]`;
       if (!sources[e.source]) err(F, q, `source « ${e.source} » non déclarée dans decisions.json`);
-      if (!(Number.isInteger(e.page) && e.page > 0)) err(F, q, '« page » : entier positif attendu');
+      if (sources[e.source] && sources[e.source].web) { if (!/^https:\/\//.test(e.url || '')) err(F, q, 'source web : « url » obligatoire'); if (e.status !== 'draft' && !e.verifie) err(F, q, 'source web : « status » draft ou « verifie » attendu'); }
+      else if (!(Number.isInteger(e.page) && e.page > 0)) err(F, q, '« page » : entier positif attendu');
       if (e.status !== undefined && e.status !== 'draft') err(F, q, '« status » ne peut valoir que "draft"');
       if (!Array.isArray(e.facts) || !e.facts.length || e.facts.some(f => !isStr(f))) err(F, q, '« facts » : liste de textes attendue');
     });
@@ -289,7 +291,7 @@ if (K && D) {
     if (x.poe_budget !== undefined && !(typeof x.poe_budget === 'number' && x.poe_budget > 0)) err(F, p, '« poe_budget » : nombre de watts attendu');
     const src = sources[x.source];
     if (!src) err(F, p, `source « ${x.source} » non déclarée dans decisions.json`);
-    else if (src.web) { if (!isStr(x.url)) err(F, p, 'source web : « url » obligatoire'); if (x.status !== 'draft') err(F, p, 'source web : « status » doit valoir "draft"'); }
+    else if (src.web) { if (!isStr(x.url)) err(F, p, 'source web : « url » obligatoire'); if (x.status !== 'draft' && !x.verifie) err(F, p, 'source web : « status » draft ou « verifie » attendu'); }
     else if (!(Number.isInteger(x.page) && x.page > 0)) err(F, p, '« page » : entier positif attendu');
   }
 }

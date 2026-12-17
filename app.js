@@ -1978,6 +1978,7 @@
         h('p', { class: 'eyebrow' }, pr.type),
         h('h2', { class: 'pdetail__title', tabindex: '-1', 'data-focus': true }, productLabel(pr)),
         pr.status === 'draft' ? h('p', { class: 'pdetail__draft' }, draftMark(), pr.url && !pr.page ? ' Fiche créée à partir de la page web du constructeur, sans notice : caractéristiques à vérifier sur la notice.' : ' Fiche créée à partir d\'un guide distributeur : caractéristiques à vérifier sur la notice constructeur.') : null,
+        pr.verifie ? h('p', { class: 'pdetail__ok' }, '✓ Vérifié sur la ', h('a', { href: pr.verifie.url, rel: 'noopener', target: '_blank' }, 'fiche du constructeur'), ' le ' + fmtDate(pr.verifie.date) + '.') : null,
         h('dl', { class: 'pdetail__meta' },
           h('dt', null, 'Famille'), h('dd', null, fam ? fam.label : '—'),
           pr.ref ? [h('dt', null, 'Référence'), h('dd', null, pr.ref)] : null,
@@ -1992,7 +1993,7 @@
             : h('p', { class: 'muted' }, 'Aucune caractéristique saisie pour ce produit.'),
           h('p', { class: 'pcard__src' }, 'Source : ' + productSourceLabel(pr) + (pr.ref ? ' · réf. ' + pr.ref : '')),
           ((entry && entry.extra) || []).map(ex => [
-            h('h4', { class: 'pdetail__extra' }, 'Complément — ' + sourceLabel(ex.source, ex.page), ex.status === 'draft' ? [' ', draftMark()] : null),
+            h('h4', { class: 'pdetail__extra' }, h('span', null, 'Complément — ', ex.url ? h('a', { href: ex.url, rel: 'noopener', target: '_blank' }, sourceLabel(ex.source)) : sourceLabel(ex.source, ex.page)), ex.status === 'draft' ? [' ', draftMark()] : null),
             h('ul', { class: 'pcard__facts' }, (ex.facts || []).map(f => h('li', null, f)))]))),
       h('div', { id: 'pdetail-with' }),
       h('details', { class: 'pfold' },
@@ -2054,17 +2055,28 @@
     return [...out.values()].sort((a, b) => a.rank - b.rank).slice(0, 12);
   }
 
+  /** Ports d'un produit, d'après connectique.json : une pastille par type, alimentation PoE comprise. */
+  const POE_NOM = { poe: 'PoE', 'poe+': 'PoE+', 'poe++3': 'PoE++', 'poe++4': 'PoE++ type 4' };
+  function portsListe(conn, pid) {
+    const c = ((conn || {}).produits || {})[pid];
+    if (!c || !(c.ports || []).length) return null;
+    return h('ul', { class: 'ports' }, c.ports.map(p => h('li', { class: 'ports__i' }, (conn.types_port || {})[p.type] || p.type, p.nombre > 1 ? h('strong', null, ' × ' + p.nombre) : null)),
+      c.poe ? h('li', { class: 'ports__i' }, 'Alimenté en ' + (POE_NOM[c.poe] || 'PoE')) : null, c.poe_budget ? h('li', { class: 'ports__i' }, 'Budget PoE ' + c.poe_budget.toLocaleString('fr-FR') + ' W') : null);
+  }
   /** Suite de la fiche : produits associés, et firmware connu (dans le volet Diagnostic). Fichiers facultatifs. */
   async function renderProductLinks(pid) {
-    const [reco, projets, fwData] = await Promise.all([
+    const [reco, projets, conn, fwData] = await Promise.all([
       loadJson('data/reco.json').catch(() => null),
       loadJson('data/projets.json').catch(() => null),
+      loadJson('data/connectique.json').catch(() => null),
       loadJson('data/firmware.json').catch(() => null)]);
     const fw = fwData && fwData.produits ? fwData.produits[pid] : null;
     const slot = $('#pdetail-links'), near = $('#pdetail-with');
     if (!slot || $('#product-detail').dataset.pid !== pid) return;
     const list = associatedProducts(pid, reco, projets && projets.compatibilite);
-    near.replaceChildren(...(list.length ? [h('section', { class: 'pdetail__block' },
+    const ports = portsListe(conn, pid), c = ports && conn.produits[pid];
+    near.replaceChildren(...(ports ? [h('section', { class: 'pdetail__block' }, h('h3', { class: 'pfold__title pwith__title' }, 'Ports'), ports,
+      h('p', { class: 'pcard__src' }, 'Source : ' + sourceLabel(c.source, c.page), c.url ? [' · ', h('a', { href: c.url, rel: 'noopener', target: '_blank' }, 'Document')] : null))] : []), ...(list.length ? [h('section', { class: 'pdetail__block' },
       h('h3', { class: 'pfold__title pwith__title' }, 'Produits associés'),
       h('ul', { class: 'pwith' }, list.map(x => h('li', null, h('a', { class: 'pwith__item', href: '#/produits/' + encodeURIComponent(x.id) },
         h('span', { class: 'pwith__name' }, productLabel(state.products.get(x.id))), h('span', { class: 'pwith__note' }, x.note))))))] : []));
@@ -2165,7 +2177,7 @@
     },
     startPreview, stopPreview, navigate,
     // pour pages.js
-    loadJson, loadCatalogue, renderCrumbs, sourceLabel, diagHash, associatedProducts, loadProjets: () => loadProjets(), productLabel, productSourceLabel, copyText, downloadFile, loadScript,
+    loadJson, loadCatalogue, renderCrumbs, sourceLabel, diagHash, associatedProducts, portsListe, loadProjets: () => loadProjets(), productLabel, productSourceLabel, copyText, downloadFile, loadScript,
     data: () => ({ products: state.products, families: state.families, symptoms: state.symptoms, nodes: state.nodes, productsBySymptom: state.productsBySymptom, categories: state.categories }),
     reducedMotion: () => !motionOk()
   };
@@ -3184,7 +3196,7 @@
   window.DIAGSAV_STARTED = true;
 
   /* index.html et app.js doivent être de la même version. Sinon index.html reprend les bons fichiers (DIAGSAV_HEAL). */
-  const APP_VERSION = '1.38.0';
+  const APP_VERSION = '1.39.0';
   window.DIAGSAV_VERSION = APP_VERSION;
   { const v = document.getElementById('site-version'); if (v) v.textContent = 'Version ' + APP_VERSION; }
   const pageVersion = (document.querySelector('meta[name="diagsav-version"]') || {}).content;

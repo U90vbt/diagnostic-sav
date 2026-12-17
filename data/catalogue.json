@@ -71,7 +71,8 @@
       "avec": [
         "yealink-smartvision-40",
         "yealink-mcore-4",
-        "yealink-mtouch-plus"
+        "yealink-mtouch-plus",
+        "yealink-roomsensor"
       ],
       "lien": "compris"
     },
@@ -89,7 +90,8 @@
       "avec": [
         "yealink-smartvision-80",
         "yealink-mcore-4",
-        "yealink-mtouch-plus"
+        "yealink-mtouch-plus",
+        "yealink-roomsensor"
       ],
       "lien": "compris"
     },
@@ -208,6 +210,51 @@
         "q-sys-tsc-70-g3",
         "q-sys-tsc-101-g3"
       ]
+    },
+    {
+      "produit": "shure-p300",
+      "avec": [
+        "shure-mxa920",
+        "shure-mxa310"
+      ]
+    },
+    {
+      "produit": "shure-p300",
+      "avec": [
+        "barco-clickshare-cx-20-cx-30-gen-2",
+        "barco-clickshare-cx-50-gen-2"
+      ]
+    },
+    {
+      "produit": "barco-clickshare-hub-pro",
+      "avec": [
+        "huddly-c1"
+      ]
+    },
+    {
+      "produit": "barco-clickshare-hub-core",
+      "avec": [
+        "huddly-c1"
+      ]
+    },
+    {
+      "produit": "neat-neat-bar-2",
+      "avec": [
+        "neat-neat-center"
+      ]
+    },
+    {
+      "produit": "shure-slxd-plus",
+      "avec": [
+        "shure-ua844-swb",
+        "shure-ua874"
+      ]
+    },
+    {
+      "produit": "neat-neat-bar-pro",
+      "avec": [
+        "neat-neat-center"
+      ]
     }
   ],
   "products": {
@@ -314,6 +361,18 @@
         "Tailles 43\" à 98\"",
         "Luminosité 400 à 450 cd/m²",
         "Android 13 embarqué"
+      ],
+      "extra": [
+        {
+          "source": "sharp-web",
+          "url": "https://business.sharpusa.com/Portals/0/downloads/Literature/me432-me502-me552-me652-brochure.pdf",
+          "verifie": "2026-12-17",
+          "facts": [
+            "3 entrées HDMI 2.0 et 1 USB-C avec image (modèles 43 à 65\")",
+            "Réseau Gigabit, RS-232C, 3 USB",
+            "Fonctionnement 18 h par jour, 7 jours sur 7"
+          ]
+        }
       ]
     },
     "sharp-serie-e": {
@@ -586,6 +645,18 @@
         "Ratio 1,35 à 2,20:1",
         "Image de 50\" à 500\"",
         "20 000 h (30 000 h en mode étendu)"
+      ],
+      "extra": [
+        {
+          "source": "epson-web",
+          "url": "https://www.epson.com.au/products/projectors-for-business-education/l-series/eb-l890e",
+          "verifie": "2026-12-17",
+          "facts": [
+            "2 entrées HDMI, 1 entrée HDBaseT, 1 sortie HDMI",
+            "Réseau RJ45, RS-232C, 2 USB-A",
+            "Wi-Fi intégré, 440 x 122 x 304 mm, 8,5 kg"
+          ]
+        }
       ]
     },
     "epson-eb-w56s": {
@@ -716,6 +787,14 @@
             "Gestion cloud et mises à jour à distance",
             "Garantie annoncée 5 ans"
           ]
+        },
+        {
+          "source": "barco-web",
+          "url": "https://webobjects2.cdw.com/is/content/CDW/cdw/on-domain-cdw/brands/barco/clickshare-family-comparison-sheet.pdf",
+          "verifie": "2026-12-17",
+          "facts": [
+            "Présentation seulement : pas de visio sans fil avec la caméra de la salle"
+          ]
         }
       ]
     },
@@ -736,6 +815,16 @@
             "CX-30 : prêt en moins de 7 secondes (annoncé)",
             "Garantie annoncée 5 ans"
           ]
+        },
+        {
+          "source": "barco-web",
+          "url": "https://webobjects2.cdw.com/is/content/CDW/cdw/on-domain-cdw/brands/barco/clickshare-family-comparison-sheet.pdf",
+          "verifie": "2026-12-17",
+          "facts": [
+            "CX-20 : petite salle, 1 bouton, 1 source à l'écran",
+            "CX-30 : salle moyenne, 2 boutons, 2 sources à l'écran",
+            "Un seul écran ; le double écran demande le CX-50 Gen 2"
+          ]
         }
       ]
     },
@@ -754,6 +843,17 @@
             "Un seul câble USB-C : alimentation et vidéo",
             "BYOD et BYOM",
             "Garantie annoncée 5 ans ; certification ANSSI annoncée"
+          ]
+        },
+        {
+          "source": "barco-web",
+          "url": "https://www.barco.com/en/product/clickshare-cx-50-gen2",
+          "verifie": "2026-12-17",
+          "facts": [
+            "Sortie HDMI 4K à 60 Hz, seconde sortie image en USB-C",
+            "USB-C à l'avant : entrée vidéo 4K à 30 Hz",
+            "À l'arrière : 1 USB-C, 2 USB-A, réseau 2,5 Gbit/s, sortie audio jack",
+            "74,5 W au maximum"
           ]
         }
       ]
@@ -854,6 +954,17 @@
             "Certifiée Zoom, Microsoft Teams et Google Meet ; modes Neat Open et BYOD",
             "Salles jusqu'à 10 personnes"
           ]
+        },
+        {
+          "source": "neat-web",
+          "url": "https://neat.no/bar-2",
+          "verifie": "2026-12-17",
+          "facts": [
+            "Jusqu'à 2 écrans 4K",
+            "Partage par câble en USB-C ou HDMI",
+            "Portable du participant : caméra, micros et écran sur un seul câble USB-C",
+            "Compatible avec la caméra Neat Center"
+          ]
         }
       ]
     },
@@ -872,6 +983,17 @@
             "2 caméras 50 MP, zoom numérique x16, 16 micros",
             "Certifiée Zoom, Microsoft Teams et Google Meet",
             "Compatible avec des solutions audio externes"
+          ]
+        },
+        {
+          "source": "neat-web",
+          "url": "https://neat.no/bar-pro",
+          "verifie": "2026-12-17",
+          "facts": [
+            "3 sorties HDMI, 1 entrée HDMI, 1 USB-C : jusqu'à 3 écrans",
+            "Portable du participant : 2 câbles, HDMI et USB-C",
+            "Neat Pad nécessaire, compatible avec la caméra Neat Center",
+            "890 x 80 x 80 mm, 3,1 kg"
           ]
         }
       ]
@@ -1284,7 +1406,7 @@
           "page": 52,
           "status": "draft",
           "facts": [
-            "40 ports Gigabit PoE+ et 2 ports Gigabit, 8 slots SFP+",
+            "40 ports Gigabit PoE+, 8 slots SFP+",
             "Ports montables en façade ou à l'arrière du rack",
             "Profils de préconfiguration AV"
           ]
@@ -1292,10 +1414,10 @@
         {
           "source": "guide-audio-2025",
           "page": 156,
-          "status": "draft",
           "facts": [
             "48 ports (40 x 1G, 8 x SFP+), 40 PoE+ à 30 W par port, 960 W au total"
-          ]
+          ],
+          "verifie": "2026-12-17"
         }
       ]
     },
@@ -1359,11 +1481,11 @@
         {
           "source": "guide-audio-2025",
           "page": 156,
-          "status": "draft",
           "facts": [
             "30 ports (26 x 1G, 4 x SFP+), 24 PoE+ à 30 W par port, 480 W au total",
             "AVB sans licence sur la gamme M4250"
-          ]
+          ],
+          "status": "draft"
         }
       ]
     },
@@ -1886,7 +2008,7 @@
     "shure-p300": {
       "facts": [
         "Processeur audio de conférence avec DSP",
-        "Alimentation PoE",
+        "Alimentation PoE+ selon Shure (le catalogue indique PoE)",
         "Format compact, sans rack"
       ],
       "extra": [
@@ -1897,7 +2019,17 @@
           "facts": [
             "8 canaux de traitement micro : AEC, réduction de bruit, IntelliMix",
             "10 entrées Dante, 2 analogiques, 1 USB, 1 appareil mobile",
-            "Alimentation PoE, sans rack"
+            "Format sans rack"
+          ]
+        },
+        {
+          "source": "shure-web",
+          "url": "https://www.shure.com/en-MEA/products/mixers/p300",
+          "verifie": "2026-12-17",
+          "facts": [
+            "2 entrées et 2 sorties analogiques sur bornier",
+            "USB vers le PC de la salle, jack 3,5 mm TRRS pour un mobile",
+            "Certifié Microsoft Teams, Zoom et ClickShare Conference"
           ]
         }
       ]
@@ -2350,13 +2482,24 @@
             "Moteur magnétique",
             "Blanc ou noir"
           ]
+        },
+        {
+          "source": "panasonic-web",
+          "url": "https://latam.connect.panasonic.com/pa/en/download-specifications/139",
+          "verifie": "2026-12-17",
+          "facts": [
+            "Alimentation PoE+ (802.3at) ou 12 V",
+            "Sorties 3G-SDI (BNC), HDMI 1.4 et USB-C, port réseau RJ45",
+            "NDI HX version 2 et SRT",
+            "Commande RS-422 (RJ45)"
+          ]
         }
       ]
     },
     "panasonic-aw-ue20": {
       "facts": [
         "Caméra PTZ 4K compacte",
-        "PoE++ (alimentation, contrôle et vidéo sur un câble)"
+        "PoE+ 802.3at selon Panasonic (le catalogue indique PoE++) : alimentation, contrôle et vidéo sur un câble"
       ],
       "extra": [
         {
@@ -2364,9 +2507,19 @@
           "page": 78,
           "status": "draft",
           "facts": [
-            "PoE++ : alimentation, contrôle et vidéo sur un câble",
+            "Alimentation, contrôle et vidéo sur un seul câble réseau",
             "Grand angle 71°, zoom optique 12x",
             "Sorties simultanées 3G-SDI, HDMI, USB et IP"
+          ]
+        },
+        {
+          "source": "panasonic-web",
+          "url": "https://pro-av.panasonic.net/en/products/aw-ue20/spec.html",
+          "verifie": "2026-12-17",
+          "facts": [
+            "Sorties 3G-SDI (BNC), HDMI et USB-C, port réseau RJ45",
+            "Commande RS-422 (RJ45) et RS-232C",
+            "Entrée micro ou ligne en jack 3,5 mm"
           ]
         }
       ]
@@ -2673,6 +2826,18 @@
         "27 micros",
         "Biamp Audio Intelligence et Video Intelligence",
         "Certifiée Microsoft Teams et Zoom, configuration Biamp Launch"
+      ],
+      "extra": [
+        {
+          "source": "biamp-web",
+          "url": "https://323.tv/wp-content/uploads/2025/01/Biamp_Data_Sheet_Parle_VBC_2800_Oct24_v2_11998.pdf",
+          "verifie": "2026-12-17",
+          "facts": [
+            "Un seul câble USB-C vers le PC, 60 W par USB-C ou alimentation 12 V fournie",
+            "Entrée audio jack 3,5 mm, sortie pour boucle auditive",
+            "Supports de table et mural fournis"
+          ]
+        }
       ]
     },
     "yealink-meetingbar-a25": {
@@ -2707,6 +2872,18 @@
         "IntelliFocus, suivi du présentateur, Multi-Stream IntelliFrame",
         "Volet de confidentialité automatique, micros intégrés",
         "Certifiée Microsoft Teams"
+      ],
+      "extra": [
+        {
+          "source": "yealink-fiche",
+          "url": "https://www.ipphone-warehouse.com/content/product-datasheets/MVC_S80-C5U-000.pdf",
+          "verifie": "2026-12-17",
+          "facts": [
+            "2 ports VCH, 1 USB-B, 1 USB-A, 1 port réseau, 1 sortie HDMI",
+            "Zoom optique 20x ; vue panoramique de 110°",
+            "Entrée et sortie ligne"
+          ]
+        }
       ]
     },
     "yealink-mvc-s98": {
@@ -2730,6 +2907,19 @@
         "16 micros, haut-parleurs stéréo",
         "USB-C plug-and-play ; extensible avec des caméras Huddly Crew",
         "Certifiée Microsoft Teams, Zoom et Google Meet"
+      ],
+      "extra": [
+        {
+          "source": "huddly-web",
+          "url": "https://avpartsmaster-static.symphonycommerce.io/uploads/c88a2f5426e2f438d41bafc3e99394cc/Spec-sheet-Huddly-C1-040625.pdf",
+          "verifie": "2026-12-17",
+          "facts": [
+            "USB-C pour le portable : caméra, micros, son, image 4K et charge 65 W",
+            "Port Ethernet « Extend » réservé aux caméras Huddly Crew",
+            "Entrée HDMI 4K à 60 Hz, sortie pour boucle auditive",
+            "Alimentation 160 W et câble USB de 5 m fournis"
+          ]
+        }
       ]
     },
     "huddly-c1-crew": {
@@ -2820,16 +3010,16 @@
         {
           "source": "guide-audio-2025",
           "page": 156,
-          "status": "draft",
           "facts": [
             "12 ports (10 x 1G, 2 x SFP+), 8 PoE+ à 30 W par port, 240 W au total"
-          ]
+          ],
+          "verifie": "2026-12-17"
         }
       ]
     },
     "netgear-gsm4248ux": {
       "facts": [
-        "40 ports Gigabit PoE++ et 2 ports Gigabit, 8 slots SFP+",
+        "40 ports Gigabit PoE++, 8 slots SFP+",
         "Budget PoE 2880 W",
         "Connexion automatique avec les M4250, montage en rack"
       ],
@@ -2837,9 +3027,17 @@
         {
           "source": "guide-audio-2025",
           "page": 156,
-          "status": "draft",
           "facts": [
             "48 ports (40 x 1G, 8 x SFP+), 40 PoE++ à 90 W par port, 2880 W au total"
+          ],
+          "verifie": "2026-12-17"
+        },
+        {
+          "source": "netgear-web",
+          "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series",
+          "verifie": "2026-12-17",
+          "facts": [
+            "2880 W seulement avec les trois alimentations internes branchées"
           ]
         }
       ]
@@ -2964,6 +3162,18 @@
         "ShowLink Ease : fréquence, puissance et mises à jour à distance",
         "Anti-larsen automatique, chiffrement AES-256",
         "Jusqu'à 8 h d'autonomie (piles AA ou batterie)"
+      ],
+      "extra": [
+        {
+          "source": "shure-web",
+          "url": "https://www.shure.com/en-IN/products/wireless-systems/slxd-plus/slxd4q-dan-plus",
+          "verifie": "2026-12-17",
+          "facts": [
+            "Récepteurs 4 canaux sur 1U : SLXD4Q+, et SLXD4QDAN+ en version Dante",
+            "Jusqu'à 14 systèmes dans un canal TV de 8 MHz",
+            "Mélange des canaux vers 1 à 4 sorties ; deux récepteurs en cascade font 8 canaux"
+          ]
+        }
       ]
     },
     "bosch-dicentis-multimedia": {
@@ -3117,6 +3327,18 @@
         "Dante, mixage automatique",
         "Alimentation PoE classe 0, consommation max 4 W",
         "Flasque d'encastrement A310-FM en option"
+      ],
+      "extra": [
+        {
+          "source": "shure-web",
+          "url": "https://goknight.com/content/documentation/MXA310_SpecSheet_%20(2).pdf",
+          "verifie": "2026-12-17",
+          "facts": [
+            "4 canaux directs et 1 canal de mixage automatique en Dante",
+            "Directivité réglable par canal, de cardioïde à omnidirectionnelle",
+            "Un seul câble réseau RJ45, PoE classe 0, 4 W au maximum"
+          ]
+        }
       ]
     },
     "shure-mxn5-c": {
@@ -3130,42 +3352,114 @@
       "facts": [
         "10 ports (9 x 1G, 1 x SFP)",
         "8 ports PoE+ à 30 W, 110 W au total"
+      ],
+      "extra": [
+        {
+          "source": "netgear-web",
+          "url": "https://www.netgear.com/au/business/wired/switches/fully-managed/gsm4210pd/",
+          "verifie": "2026-12-17",
+          "facts": [
+            "8 ports PoE+, 1 port Gigabit, 1 port SFP",
+            "AVB avec licence vendue séparément"
+          ]
+        }
       ]
     },
     "netgear-gsm4210px": {
       "facts": [
         "10 ports (8 x 1G, 2 x SFP+)",
         "8 ports PoE+ à 30 W, 220 W au total"
+      ],
+      "extra": [
+        {
+          "source": "netgear-web",
+          "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series",
+          "verifie": "2026-12-17",
+          "facts": [
+            "8 ports PoE+ et 2 ports SFP+ 10 Gbit/s, sans port Gigabit simple"
+          ]
+        }
       ]
     },
     "netgear-gsm4212p": {
       "facts": [
         "12 ports (10 x 1G, 2 x SFP)",
         "8 ports PoE+ à 30 W, 125 W au total"
+      ],
+      "extra": [
+        {
+          "source": "netgear-web",
+          "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series",
+          "verifie": "2026-12-17",
+          "facts": [
+            "8 ports PoE+, 2 ports Gigabit, 2 ports SFP"
+          ]
+        }
       ]
     },
     "netgear-gsm4212ux": {
       "facts": [
         "12 ports (10 x 1G, 2 x SFP+)",
         "8 ports PoE++ à 90 W, 720 W au total"
+      ],
+      "extra": [
+        {
+          "source": "netgear-web",
+          "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series",
+          "verifie": "2026-12-17",
+          "facts": [
+            "8 ports PoE++ (802.3bt), 2 ports Gigabit, 2 ports SFP+ 10 Gbit/s"
+          ]
+        }
       ]
     },
     "netgear-gsm4230p": {
       "facts": [
         "30 ports (26 x 1G, 4 x SFP)",
         "24 ports PoE+ à 30 W, 300 W au total"
+      ],
+      "extra": [
+        {
+          "source": "netgear-web",
+          "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series",
+          "verifie": "2026-12-17",
+          "facts": [
+            "24 ports PoE+, 2 ports Gigabit, 4 ports SFP"
+          ]
+        }
       ]
     },
     "netgear-gsm4230up": {
       "facts": [
         "30 ports (26 x 1G, 4 x SFP)",
         "24 ports PoE++ à 90 W, 1440 W au total"
+      ],
+      "extra": [
+        {
+          "source": "netgear-web",
+          "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series",
+          "verifie": "2026-12-17",
+          "facts": [
+            "24 ports PoE++, 2 ports Gigabit, 4 ports SFP",
+            "1440 W seulement avec les deux alimentations internes branchées"
+          ]
+        }
       ]
     },
     "netgear-gsm4248p": {
       "facts": [
         "48 ports (40 x 1G, 8 x SFP)",
         "40 ports PoE+ à 30 W, 480 W au total"
+      ],
+      "extra": [
+        {
+          "source": "netgear-web",
+          "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series",
+          "verifie": "2026-12-17",
+          "facts": [
+            "40 ports PoE+ et 8 ports SFP, sans port Gigabit simple"
+          ]
+        }
       ]
     },
     "listen-listen-ir": {
@@ -3228,11 +3522,35 @@
       "facts": [
         "Mini-PC Teams Rooms sur Windows des MVC S40, S50 et S80",
         "Processeur Intel Core Ultra 5 avec NPU (34 TOPS annoncés)"
+      ],
+      "extra": [
+        {
+          "source": "yealink-fiche",
+          "url": "https://www.ipphone-warehouse.com/content/product-datasheets/MVC_S80-C5U-000.pdf",
+          "verifie": "2026-12-17",
+          "facts": [
+            "3 sorties HDMI et 1 entrée HDMI",
+            "4 USB 3.0, réseau Gigabit et second port réseau pour l'AV",
+            "Port MTouch : un câble Cat5e alimente la tablette",
+            "Intel Core Ultra 5 125H, 16 Go, 256 Go"
+          ]
+        }
       ]
     },
     "yealink-mtouch-plus": {
       "facts": [
         "Console tactile 11,6\" des systèmes MVC (Teams Rooms sur Windows)"
+      ],
+      "extra": [
+        {
+          "source": "yealink-fiche",
+          "url": "https://www.ipphone-warehouse.com/content/product-datasheets/MVC_S80-C5U-000.pdf",
+          "verifie": "2026-12-17",
+          "facts": [
+            "Partage par câble en HDMI ou USB-C",
+            "Données et alimentation par un seul câble Cat5e vers le MCore 4"
+          ]
+        }
       ]
     },
     "yealink-ct200": {
@@ -3452,6 +3770,43 @@
         "Champ de 82,1° horizontal, 90° en diagonale",
         "Sortie USB-C uniquement, câble USB 3.0 de 2,2 m",
         "Alimentation secteur séparée"
+      ]
+    },
+    "shure-ulxd4d": {
+      "facts": [
+        "Récepteur double ULX-D : 2 micros",
+        "Audio numérique 24 bits / 48 kHz, chiffrement AES-256",
+        "Jusqu'à 22 émetteurs par canal TV de 8 MHz, 63 en mode haute densité",
+        "Dante, 2 ports Ethernet, sorties XLR par canal",
+        "Rack 1U, alimentation interne, cascade HF vers un autre récepteur"
+      ]
+    },
+    "shure-ulxd4q": {
+      "facts": [
+        "Récepteur quadruple ULX-D : 4 micros",
+        "Audio numérique 24 bits / 48 kHz, chiffrement AES-256",
+        "Jusqu'à 22 émetteurs par canal TV de 8 MHz, 63 en mode haute densité",
+        "Dante, 2 ports Ethernet, sorties XLR par canal",
+        "Rack 1U, alimentation interne, cascade HF vers un autre récepteur"
+      ]
+    },
+    "sennheiser-ew-dx-em-2-dante": {
+      "facts": [
+        "Récepteur double : 2 micros, demi-rack 9,5\"",
+        "Un seul câble pour le contrôle, Dante et le PoE, ou réseaux séparés, ou Dante redondant",
+        "PoE 802.3af classe 3 ou alimentation 12 V ; 12 W au maximum",
+        "Chiffrement AES-256, latence 1,9 ms",
+        "Bande UHF selon la version, à choisir selon la réglementation locale (Q1-9 : 470,2 à 550 MHz ; U1/5 : 823,2 à 831,8 et 863,2 à 864,8 MHz)"
+      ]
+    },
+    "sennheiser-ew-dx-em-4-dante": {
+      "facts": [
+        "Récepteur quadruple : 4 micros, rack 19\" 1U",
+        "4 ports réseau à affecter au contrôle ou à Dante (principal, secours)",
+        "Répartiteur d'antennes intégré : jusqu'à 4 récepteurs en cascade, soit 16 canaux",
+        "Chiffrement AES-256, latence 1,9 ms",
+        "Alimentation secteur interne, 37 W au maximum",
+        "Bande UHF selon la version, à choisir selon la réglementation locale (Q1-9 : 470,2 à 550 MHz ; U1/5 : 823,2 à 831,8 et 863,2 à 864,8 MHz)"
       ]
     }
   }

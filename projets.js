@@ -307,11 +307,15 @@
   const iconOf = row => { const x = find(row); return x ? FAMILY_ICON[x.famille] : 'box'; };
   const describe = row => { const x = find(row); return x ? x.sub : row.remarque; };
   /** Données du catalogue, du réseau et des raccordements (une seule fois). */
+  let conn = {};
+  /** Ports de l'appareil ; pour un switch, sa capacité est déjà donnée. */
+  const blocPorts = x => { const l = x && !capacite(x.id) && A.portsListe(conn, x.id); return l ? h('section', null, h('h3', { class: 'pj-sheet__h' }, 'Ports'), l) : null; };
   async function loadBook() {
     const get = async f => { try { return await A.loadJson('data/' + f + '.json'); } catch (err) { console.error('[Assistant AV]', err); return {}; } };
     try { await A.loadCatalogue(); } catch (err) { console.error('[Assistant AV]', err); }   // produits associés
     const [cat, con, out, pj] = await Promise.all(['catalogue', 'connectique', 'outils', 'projets'].map(get));
     synonyms = cat.synonyms || {}; facts = cat.products || {}; regles = pj.incompatibilites || []; regCable = pj.raccordements || []; regFit = pj.compatibilite || null; filtres = pj.filtres || []; fonctions = pj.fonctions || []; criteres = pj.criteres || [];
+    conn = con;
     const POE = { poe: 'PoE', 'poe+': 'PoE+', 'poe++3': 'PoE++', 'poe++4': 'PoE++ type 4' };
     const poe = new Map(), sw = new Map(), outs = new Set(), R = pj.reseau || {};
     for (const x of catalogue().list) {
@@ -328,7 +332,7 @@
       const extra = (R.produits || {})[x.id], norme = ((out.poe || {}).appareils || []).find(y => y.product === x.id);
       if (extra !== undefined) poe.set(x.id, extra);
       else if (norme) poe.set(x.id, POE[norme.norme] || '');
-      else if (c) { if (ports.rj45) poe.set(x.id, POE[c.poe] || ''); }
+      else if (c) { if (ports.rj45 && !c.reseau_facultatif) poe.set(x.id, POE[c.poe] || ''); }
       else if ((R.familles || []).includes(x.famille)) poe.set(x.id, '');
     }
     net = { poe, sw, out: outs };
@@ -663,6 +667,7 @@
       h('h2', { class: 'pj-sheet__title' }, x.value), h('p', { class: 'pj-sheet__type' }, x.sub),
       note ? h('section', null, h('h3', { class: 'pj-sheet__h' }, 'Pourquoi ce choix'), h('p', { class: 'pj-sheet__why' }, note)) : null,
       h('section', null, h('h3', { class: 'pj-sheet__h' }, 'Caractéristiques'), list.length || capacite(id) ? h('ul', { class: 'pj-facts' }, (capacite(id) ? [capacite(id)] : []).concat(list).map(t => h('li', null, t))) : h('p', { class: 'muted' }, 'Aucune caractéristique saisie pour ce produit.')),
+      blocPorts(x),
       proches(near, y => comparer(d, x, near, y, choose, show)),
       h('p', { class: 'pp-note' }, origine(x))),
       h('footer', { class: 'pj-sheet__foot' }, choose && choose.ajouter ? h('button', { type: 'button', class: 'btn btn--primary', onclick: () => { d.close(); choose.faire(x); } }, choose.ajouter) : null,
@@ -686,6 +691,7 @@
       free,
       E.demande(ctx.p, row) ? h('p', { class: 'pj-here pj-here--ask' }, 'Demandé par le client : « ' + short(ctx.p.besoins.find(b => b.lien === row.lien).exigence, 120) + ' »') : null,
       list.length || cap ? h('ul', { class: 'pj-facts' }, (cap ? [cap] : []).concat(list).map(t => h('li', null, t))) : null,
+      blocPorts(x),
       wires.length ? h('section', null, h('h3', { class: 'pj-sheet__h' }, 'Branché à'), h('ul', { class: 'pj-wires' }, wires.map(([a, b]) => h('li', null, h('span', null, a), b ? h('span', { class: 'muted' }, b) : null)))) : null,
       h('label', { class: 'pj-check' }, h('input', { type: 'checkbox', checked: E.existant(row), onchange: e => { row.fourni = e.target.checked ? 'client' : ''; row.origine = ''; ctx.gear(); } }), h('span', null, 'Déjà sur place, conservé')),
       proches(near, y => comparer(d, x, near, y, choose, show)),

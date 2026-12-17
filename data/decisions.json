@@ -4458,6 +4458,83 @@
       "publisher": "Figure 53",
       "web": true,
       "note": "Pages web sans numéro de page : chaque produit renvoie à sa fiche (champ url). Contenu marqué à valider."
+    },
+    "netgear-web": {
+      "title": "Documents Netgear",
+      "edition": "(consulté le 17/12/2026)",
+      "publisher": "Netgear",
+      "web": true,
+      "note": "Pages et fiches techniques du constructeur, lues en ligne ; certaines fiches PDF sont hébergées par un revendeur. Chaque donnée porte son adresse (champ url)."
+    },
+    "shure-web": {
+      "title": "Documents Shure",
+      "edition": "(consulté le 17/12/2026)",
+      "publisher": "Shure",
+      "web": true,
+      "note": "Pages et fiches techniques du constructeur, lues en ligne ; certaines fiches PDF sont hébergées par un revendeur. Chaque donnée porte son adresse (champ url)."
+    },
+    "sennheiser-web": {
+      "title": "Documents Sennheiser",
+      "edition": "(consulté le 17/12/2026)",
+      "publisher": "Sennheiser",
+      "web": true,
+      "note": "Pages et fiches techniques du constructeur, lues en ligne ; certaines fiches PDF sont hébergées par un revendeur. Chaque donnée porte son adresse (champ url)."
+    },
+    "barco-web": {
+      "title": "Documents Barco",
+      "edition": "(consulté le 17/12/2026)",
+      "publisher": "Barco",
+      "web": true,
+      "note": "Pages et fiches techniques du constructeur, lues en ligne ; certaines fiches PDF sont hébergées par un revendeur. Chaque donnée porte son adresse (champ url)."
+    },
+    "panasonic-web": {
+      "title": "Documents Panasonic",
+      "edition": "(consulté le 17/12/2026)",
+      "publisher": "Panasonic",
+      "web": true,
+      "note": "Pages et fiches techniques du constructeur, lues en ligne ; certaines fiches PDF sont hébergées par un revendeur. Chaque donnée porte son adresse (champ url)."
+    },
+    "epson-web": {
+      "title": "Documents Epson",
+      "edition": "(consulté le 17/12/2026)",
+      "publisher": "Epson",
+      "web": true,
+      "note": "Pages et fiches techniques du constructeur, lues en ligne ; certaines fiches PDF sont hébergées par un revendeur. Chaque donnée porte son adresse (champ url)."
+    },
+    "neat-web": {
+      "title": "Documents Neat",
+      "edition": "(consulté le 17/12/2026)",
+      "publisher": "Neat",
+      "web": true,
+      "note": "Pages et fiches techniques du constructeur, lues en ligne ; certaines fiches PDF sont hébergées par un revendeur. Chaque donnée porte son adresse (champ url)."
+    },
+    "biamp-web": {
+      "title": "Documents Biamp",
+      "edition": "(consulté le 17/12/2026)",
+      "publisher": "Biamp",
+      "web": true,
+      "note": "Pages et fiches techniques du constructeur, lues en ligne ; certaines fiches PDF sont hébergées par un revendeur. Chaque donnée porte son adresse (champ url)."
+    },
+    "huddly-web": {
+      "title": "Documents Huddly",
+      "edition": "(consulté le 17/12/2026)",
+      "publisher": "Huddly",
+      "web": true,
+      "note": "Pages et fiches techniques du constructeur, lues en ligne ; certaines fiches PDF sont hébergées par un revendeur. Chaque donnée porte son adresse (champ url)."
+    },
+    "sharp-web": {
+      "title": "Documents Sharp",
+      "edition": "(consulté le 17/12/2026)",
+      "publisher": "Sharp",
+      "web": true,
+      "note": "Pages et fiches techniques du constructeur, lues en ligne ; certaines fiches PDF sont hébergées par un revendeur. Chaque donnée porte son adresse (champ url)."
+    },
+    "yealink-fiche": {
+      "title": "Documents Yealink",
+      "edition": "(consulté le 17/12/2026)",
+      "publisher": "Yealink",
+      "web": true,
+      "note": "Pages et fiches techniques du constructeur, lues en ligne ; certaines fiches PDF sont hébergées par un revendeur. Chaque donnée porte son adresse (champ url)."
     }
   },
   "families": {
@@ -6940,7 +7017,10 @@
       "family": "switch-reseau",
       "source": "guide-audio-2025",
       "page": 156,
-      "status": "draft"
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series"
+      }
     },
     "netgear-gsm4210px": {
       "brand": "Netgear",
@@ -6949,7 +7029,10 @@
       "family": "switch-reseau",
       "source": "guide-audio-2025",
       "page": 156,
-      "status": "draft"
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series"
+      }
     },
     "netgear-gsm4212p": {
       "brand": "Netgear",
@@ -6958,7 +7041,10 @@
       "family": "switch-reseau",
       "source": "guide-audio-2025",
       "page": 156,
-      "status": "draft"
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series"
+      }
     },
     "netgear-gsm4212ux": {
       "brand": "Netgear",
@@ -6967,7 +7053,10 @@
       "family": "switch-reseau",
       "source": "guide-audio-2025",
       "page": 156,
-      "status": "draft"
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series"
+      }
     },
     "netgear-gsm4230p": {
       "brand": "Netgear",
@@ -6976,7 +7065,10 @@
       "family": "switch-reseau",
       "source": "guide-audio-2025",
       "page": 156,
-      "status": "draft"
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series"
+      }
     },
     "netgear-gsm4230up": {
       "brand": "Netgear",
@@ -6985,7 +7077,10 @@
       "family": "switch-reseau",
       "source": "guide-audio-2025",
       "page": 156,
-      "status": "draft"
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series"
+      }
     },
     "netgear-gsm4248p": {
       "brand": "Netgear",
@@ -6994,7 +7089,10 @@
       "family": "switch-reseau",
       "source": "guide-audio-2025",
       "page": 156,
-      "status": "draft"
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://kb.netgear.com/000064904/NETGEAR-AV-Line-of-Fully-Managed-Switches-M4250-Series"
+      }
     },
     "listen-listen-ir": {
       "brand": "Listen",
@@ -7326,6 +7424,54 @@
       "source": "logitech-web",
       "url": "https://hub.sync.logitech.com/rallycamera/post/rally-camera---specifications-5bwEnwtcOKXbq9r",
       "status": "draft"
+    },
+    "shure-ulxd4d": {
+      "brand": "Shure",
+      "model": "ULXD4D",
+      "type": "Récepteur HF numérique ULX-D, 2 canaux",
+      "family": "micro-hf",
+      "source": "shure-web",
+      "url": "https://shure.com/en-gb/products/wireless-systems/ulx-d_digital_wireless",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://shure.com/en-gb/products/wireless-systems/ulx-d_digital_wireless"
+      }
+    },
+    "shure-ulxd4q": {
+      "brand": "Shure",
+      "model": "ULXD4Q",
+      "type": "Récepteur HF numérique ULX-D, 4 canaux",
+      "family": "micro-hf",
+      "source": "shure-web",
+      "url": "https://www.shure.com/en-eu/products/wireless-systems/ulx-d_digital_wireless/ulxd4q",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://www.shure.com/en-eu/products/wireless-systems/ulx-d_digital_wireless/ulxd4q"
+      }
+    },
+    "sennheiser-ew-dx-em-2-dante": {
+      "brand": "Sennheiser",
+      "model": "EW-DX EM 2 Dante",
+      "type": "Récepteur HF numérique, 2 canaux",
+      "family": "micro-hf",
+      "source": "sennheiser-web",
+      "url": "https://www.sennheiser.com/en-ae/catalog/products/wireless-systems/ew-dx-em-2-dante/ew-dx-em-2-dante-u15-509362",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://www.sennheiser.com/en-ae/catalog/products/wireless-systems/ew-dx-em-2-dante/ew-dx-em-2-dante-u15-509362"
+      }
+    },
+    "sennheiser-ew-dx-em-4-dante": {
+      "brand": "Sennheiser",
+      "model": "EW-DX EM 4 Dante",
+      "type": "Récepteur HF numérique, 4 canaux",
+      "family": "micro-hf",
+      "source": "sennheiser-web",
+      "url": "https://www.sennheiser.com/en-us/catalog/products/wireless-systems/ew-dx-em-4-dante/ew-dx-em-4-dante-q1-9-509370",
+      "verifie": {
+        "date": "2026-12-17",
+        "url": "https://www.sennheiser.com/en-us/catalog/products/wireless-systems/ew-dx-em-4-dante/ew-dx-em-4-dante-q1-9-509370"
+      }
     }
   }
 }

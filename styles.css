@@ -1835,3 +1835,7 @@ body:has(.pj-undo) .toast { bottom: 96px; }
 .pj-asked .pj-tile svg { width: 19px; height: 19px; }
 .pj-here--ask { color: var(--sev-low); }
 @media (max-width: 700px) { .pj-asked, .pj-ask__gear .btn { min-height: 44px; } }
+.pdetail__ok { color: var(--sev-low); }
+.ports { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ports__i { padding: 6px 12px; border-radius: 999px; background: var(--surface-2); font-size: .9rem; }
+#pdetail-with .pdetail__block + .pdetail__block { margin-top: 28px; }

@@ -78,7 +78,7 @@
       },
       {
         "product": "shure-p300",
-        "norme": "poe"
+        "norme": "poe+"
       },
       {
         "product": "shure-aniusb-matrix",
@@ -118,7 +118,7 @@
       },
       {
         "product": "panasonic-aw-ue20",
-        "norme": "poe++3"
+        "norme": "poe+"
       },
       {
         "product": "arec-a-pc01-panocam",
