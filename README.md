@@ -21,6 +21,7 @@ Site web statique qui remplace les procédures papier par un arbre de décision 
 ├── projets-engine.js      Projets : contrôle de cohérence, tableaux collés, Markdown (site et tests)
 ├── fichiers.js            Projets : pièces jointes (IndexedDB) et lecture des tableaux .xlsx et .csv
 ├── projets.js             Onglet Projets (chargé à la demande)
+├── modeles.js             Installations classiques (chargé à la demande)
 ├── editor.js              Éditeur des procédures (chargé seulement à l'ouverture de l'onglet)
 ├── pdf.js                 Générateur PDF minimal (chargé seulement à l'export)
 ├── sw.js                  Service worker (mode hors ligne)
@@ -343,6 +344,9 @@ Onglet **Projets** (`#/projets`) : le cœur du site. Un projet se remplit en qua
 - **Salle déjà équipée** : une ligne de matériel `fourni: "client"` est déjà sur place. « Trouver le matériel » la déduit ou décoche l'équivalent d'après `data/projets.json › fonctions` (familles, `aussi`, `sauf`, `accessoires`), et garde la proposition si l'appareil en place ne suffit pas.
 - **Exigence qui est un matériel** : `reconnaitre` (`projets-engine.js`) trouve les produits nommés dans une exigence et leur quantité ; ils rejoignent le matériel avec l'étiquette « Demandé par le client ». Un type sans modèle (`fonctions › mots`) propose d'ouvrir le catalogue au bon rayon.
 - **Explication du fonctionnement** : `explain` (`projets-engine.js`) écrit quelques phrases d'après ces fonctions ; elle suit le matériel tant que personne ne l'a réécrite.
+- **Installations classiques** (`#/modeles`, `modeles.js`, `data/modeles.json`) : l'utilisateur ne choisit que les dimensions et le matériel déjà présent. Chaque modèle porte les réponses aux questions de `reco.json` ; le matériel vient des mêmes règles, au niveau Essentiel. `presents` relie une case à cocher aux fonctions qu'elle couvre. Ajouter un modèle : ajouter une entrée dans `modeles`.
+- **Switch en trop et remplaçants** : `compat` signale un switch dont le projet peut se passer ; `verdict` essaie un produit à la place d'un autre et donne ce qui n'irait plus. La fiche et « Remplacer » s'en servent pour écarter les modèles non compatibles.
+- **Suivi du catalogue** (accueil) : calculé en direct depuis `decisions.json` (`verifie`, `status: "draft"`) et `connectique.json`.
 - **Critères de comparaison** : `data/projets.json › criteres`, utilisés par la fiche et par `#/comparer`.
 - **Catalogue, caractéristiques à cocher** : types (`fonctions`, avec `seuils` pour les valeurs chiffrées) et `filtres` de `data/projets.json`. Adresse partageable : `#/produits?type=micros&c=Dante,PoE`.
 - **Fiche et comparaison** : `similar` (`projets-engine.js`) classe les produits de la même famille selon le type, les caractéristiques communes et les ports PoE. « Non précisé » veut dire absent du catalogue, pas absent du produit.

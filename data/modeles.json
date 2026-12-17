@@ -1,0 +1,34 @@
+{
+  "meta": {
+    "note": "Installations classiques proposées sur la page « Partir d'un modèle ». Les réponses sont celles de data/reco.json : le matériel vient des mêmes règles que « Trouver le matériel », au niveau Essentiel. L'utilisateur ne choisit que les dimensions et le matériel déjà présent.",
+    "affichage": "Non précisé dans un modèle : écran jusqu'à « ecran_max » pouces de diagonale nécessaire, vidéoprojecteur au-delà.",
+    "maj": "2026-12-17",
+    "sources": [
+      { "titre": "Microsoft, « Plan Microsoft Teams Rooms » : tailles de salle et nombre de personnes", "url": "https://learn.microsoft.com/en-gb/microsoftTeams/rooms/rooms-plan", "date": "2026-12-17" },
+      { "titre": "Microsoft, « Understand and plan Teams Room accessories » : tailles d'écran, micros supplémentaires", "url": "https://learn.microsoft.com/en-us/training/modules/plan-microsoft-teams-rooms-surface-hub/5-understand-teams-accessories-components-peripherals", "date": "2026-12-17" }
+    ]
+  },
+  "ecran_max": 98,
+  "presents": [
+    { "id": "image", "label": "Écran", "nom": "Écran en place", "fonction": "ecran", "couvre": ["ecran", "projecteur"], "verifier": "Écran en place : {pouces} pouces au moins, et une entrée HDMI libre." },
+    { "id": "projecteur", "label": "Vidéoprojecteur", "nom": "Vidéoprojecteur en place", "fonction": "projecteur", "couvre": ["ecran", "projecteur"], "verifier": "Vidéoprojecteur en place : une image de {pouces} pouces au moins, et une entrée HDMI libre." },
+    { "id": "visio", "label": "Système de visio", "nom": "Système de visio en place", "fonction": "visio", "couvre": ["visio", "camera"], "verifier": "Système de visio en place : il doit accepter les micros proposés.", "si_ajout": ["micros"] },
+    { "id": "micros", "label": "Micros", "nom": "Micros en place", "fonction": "micros", "couvre": ["micros", "dsp"], "verifier": "Micros en place : vérifier leur branchement sur le nouveau système de visio.", "si_ajout": ["visio"] },
+    { "id": "son", "label": "Enceintes et ampli", "nom": "Enceintes et ampli en place", "fonction": "enceintes", "couvre": ["enceintes", "ampli"], "verifier": "Ampli en place : une entrée libre par micro sans fil.", "si_ajout": ["micros"] },
+    { "id": "switch", "label": "Switch réseau", "nom": "Switch en place", "fonction": "switch", "couvre": ["switch"], "verifier": "Switch en place : un port PoE libre par micro proposé.", "si_ajout": ["micros"] }
+  ],
+  "modeles": [
+    { "id": "petit-espace", "titre": "Petit espace", "personnes": "2 à 4 personnes", "texte": "Une barre de visio sous l'écran, lancée depuis le portable.", "plan": "table", "places": 4, "longueur": 3, "largeur": 2.7, "max": 20,
+      "reponses": { "type": "reunion", "jauge": 4, "nb_ecrans": 1, "ecosysteme": "libre", "visio": "byod" }, "presents": ["image", "visio"] },
+    { "id": "petite-salle", "titre": "Petite salle de réunion", "personnes": "4 à 6 personnes", "texte": "Une barre de visio autonome : caméra, micros et son dans un seul appareil.", "plan": "table", "places": 6, "longueur": 4.9, "largeur": 4.9, "max": 20,
+      "reponses": { "type": "reunion", "jauge": 6, "nb_ecrans": 1, "ecosysteme": "libre", "visio": "salle" }, "presents": ["image", "projecteur", "visio"] },
+    { "id": "salle-moyenne", "titre": "Salle de réunion", "personnes": "6 à 12 personnes", "texte": "Un système Teams Rooms, avec des micros au plafond pour entendre toute la table.", "plan": "table", "places": 12, "longueur": 6.1, "largeur": 5.5, "max": 20,
+      "reponses": { "type": "reunion", "jauge": 12, "nb_ecrans": 1, "ecosysteme": "yealink", "type_micro": "plafond" }, "ecran_max": 86, "presents": ["image", "projecteur", "visio", "micros", "switch"] },
+    { "id": "grande-salle", "titre": "Grande salle de réunion", "personnes": "12 à 16 personnes", "texte": "Une grande image et plusieurs micros de plafond pour une longue table.", "plan": "table", "places": 16, "longueur": 9.8, "largeur": 4.6, "max": 20,
+      "reponses": { "type": "reunion", "jauge": 16, "nb_ecrans": 1, "ecosysteme": "yealink", "type_micro": "plafond" }, "ecran_max": 86, "presents": ["image", "projecteur", "visio", "micros", "switch"] },
+    { "id": "formation", "titre": "Salle de formation", "personnes": "Environ 24 personnes", "texte": "Un formateur devant des rangées de tables, et des participants à distance.", "plan": "rangs", "places": 24, "longueur": 9, "largeur": 7, "max": 20,
+      "reponses": { "type": "reunion", "jauge": 24, "nb_ecrans": 1, "ecosysteme": "yealink", "type_micro": "plafond" }, "ecran_max": 86, "presents": ["image", "projecteur", "visio", "micros", "switch"] },
+    { "id": "conference", "titre": "Salle de conférence", "personnes": "Environ 80 personnes", "texte": "Une grande image, des enceintes et deux micros sans fil. Sans visio.", "plan": "rangs", "places": 80, "longueur": 14, "largeur": 9, "max": 30,
+      "reponses": { "type": "conf", "jauge": 80, "nb_ecrans": 1, "micro_conf": "sans_fil", "nb_hf": 2, "captation": "non", "regie": "non", "reseau": "non" }, "presents": ["image", "projecteur", "micros", "son"] }
+  ]
+}

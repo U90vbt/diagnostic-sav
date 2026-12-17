@@ -335,6 +335,23 @@ try {
   if (!app || seen.some(x => x !== app)) err('index.html', 'versions', `app.js ${app}, page ${[...new Set(seen)].join(', ')} : même valeur attendue partout`);
 } catch (e) { warn('index.html', 'versions', 'contrôle impossible : ' + e.message); }
 
+/* ---------------- modeles.json ---------------- */
+const MO = load('modeles.json', false);
+if (MO) {
+  const F = 'modeles.json', qs = new Map(((R && R.questions) || []).map(q => [q.id, q]));
+  uniqueIds(F, 'modeles', MO.modeles || []); uniqueIds(F, 'presents', MO.presents || []);
+  (MO.modeles || []).forEach((m, i) => {
+    const p = `modeles[${i}]`;
+    if (!m.titre || !m.personnes || !m.texte) err(F, p, 'titre, personnes et texte obligatoires');
+    if (!['table', 'rangs'].includes(m.plan)) err(F, p, 'plan : « table » ou « rangs »');
+    if (!(m.longueur >= 2 && m.largeur >= 2 && m.max >= Math.max(m.longueur, m.largeur) && m.places > 0)) err(F, p, 'longueur, largeur, max et places : valeurs incohérentes');
+    Object.entries(m.reponses || {}).forEach(([k, x]) => { const q = qs.get(k); if (!q) err(F, p, `réponse « ${k} » : question absente de reco.json`); else if (q.options && !q.options.some(o => o.id === x)) err(F, p, `réponse « ${k} » : choix « ${x} » inconnu`); });
+    (m.presents || []).forEach(x => { if (!(MO.presents || []).some(y => y.id === x)) err(F, p, `matériel présent « ${x} » inconnu`); });
+  });
+  const fo = new Set(((load('projets.json', false) || {}).fonctions || []).map(f => f.id));
+  (MO.presents || []).forEach((x, i) => [x.fonction, ...(x.couvre || []), ...(x.si_ajout || [])].forEach(f => { if (!fo.has(f)) err(F, `presents[${i}]`, `fonction « ${f} » absente de projets.json`); }));
+}
+
 /* ---------------- projets.json ---------------- */
 const PJ = load('projets.json', false);
 if (PJ) {

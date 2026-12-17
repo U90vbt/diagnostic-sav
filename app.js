@@ -599,8 +599,8 @@
   }
 
   /** Pages secondaires (portfolio, outils, formation…) : pages.js, chargé à la demande. */
-  const EXTRA_PAGES = ['projets', 'projet', 'visite', 'outils', 'formation', 'comparer', 'demos'];
-  const loadPages = () => loadScript('pages.js', 'DIAGSAV_PAGES');
+  const EXTRA_PAGES = ['projets', 'modeles', 'projet', 'visite', 'outils', 'formation', 'comparer', 'demos'];
+  const loadPages = () => loadScript('pages.js', 'DIAGSAV_PAGES'), loadModeles = () => loadScript('modeles.js', 'DIAGSAV_MODELES');
   /** Onglet Projets : moteur (contrôles) puis interface. */
   const loadProjets = () => loadScript('projets-engine.js', 'DIAGSAV_PROJETS_ENGINE').then(() => loadScript('fichiers.js', 'DIAGSAV_FICHIERS')).then(() => loadScript('projets.js', 'DIAGSAV_PROJETS'));
 
@@ -615,7 +615,7 @@
   function renderPage(route) {
     showView('page');
     const root = $('#page-root');
-    (route.page === 'projets' ? loadProjets() : loadPages())
+    (route.page === 'projets' ? loadProjets() : route.page === 'modeles' ? loadModeles() : loadPages())
       .then(P => P.render(route, root))
       .catch(err => {
         console.error('[DIAG·SAV] page « ' + route.page + ' » :', err);
@@ -629,7 +629,7 @@
     if (!state.data) return;
     const route = parseHash();
 
-    setActiveTab({ hub: 'home', home: 'outils', diag: 'outils', journal: 'outils', editor: 'outils', reco: 'projets', news: 'news', products: 'produits' }[route.view] || ({ projets: 'projets', outils: 'outils', comparer: 'outils', formation: 'outils', demos: 'outils' }[route.page] || null));
+    setActiveTab({ hub: 'home', home: 'outils', diag: 'outils', journal: 'outils', editor: 'outils', reco: 'projets', news: 'news', products: 'produits' }[route.view] || ({ projets: 'projets', modeles: 'projets', outils: 'outils', comparer: 'outils', formation: 'outils', demos: 'outils' }[route.page] || null));
     if (route.view === 'hub') {
       trackNav();
       renderHub();
@@ -979,6 +979,7 @@
       $('#hub-new').replaceChildren(P.nouveau()); planSalle();
       $('#hub-projects').hidden = !list.length; $('#hub-projects-list').replaceChildren(...list); }).catch(err => console.error('[DIAG·SAV] projets :', err));
     renderRefs();
+    loadModeles().then(M => M.cartes()).then(l => { $('#hub-models-list').replaceChildren(...l); $('#hub-models').hidden = false; }).catch(err => console.error('[DIAG·SAV] modèles :', err));
   }
 
   /** Le plan suit le choix « nouvelle salle » ou « déjà équipée », et se redessine. */
@@ -2206,7 +2207,7 @@
     },
     startPreview, stopPreview, navigate,
     // pour pages.js
-    loadJson, loadCatalogue, renderCrumbs, sourceLabel, diagHash, associatedProducts, portsListe, loadProjets: () => loadProjets(), productLabel, productSourceLabel, copyText, downloadFile, loadScript,
+    loadJson, loadCatalogue, renderCrumbs, sourceLabel, diagHash, associatedProducts, portsListe, loadProjets: () => loadProjets(), proposer, diagonale, productLabel, productSourceLabel, copyText, downloadFile, loadScript,
     data: () => ({ products: state.products, families: state.families, symptoms: state.symptoms, nodes: state.nodes, productsBySymptom: state.productsBySymptom, categories: state.categories }),
     reducedMotion: () => !motionOk()
   };
@@ -2718,13 +2719,33 @@
             h('td', null, l.max === undefined ? '—' : (l.over ? '⚠ max ' + E.fmtNum(l.max, 0) + ' m' : '✓ ≤ ' + E.fmtNum(l.max, 0) + ' m'))))))));
   }
   /** Dossier complet d'un niveau : nomenclature, dimensionnement, baie, liaisons, synoptique, points à valider. */
-  function recoDossier(data, answers, { n, r }) {
+  /** Matériel d'une installation classique (modeles.js) : règles de reco.json, niveau Essentiel, sans les fonctions déjà en place. */
+  async function proposer(answers, couvre) {
+    if (!RE()) await loadScript('reco-engine.js', 'DIAGSAV_RECO');
+    const charge = path => loadJson(path).catch(() => null), E = RE();
+    const [data, projets, cat, outils, connectique] = await Promise.all([loadJson('data/reco.json'), loadProjets(), loadCatalogue().catch(() => null), charge('data/outils.json'), charge('data/connectique.json')]);
+    await projets.pret();
+    const a = E.cleanAnswers(data, answers), n = data.niveaux[0], r = E.compute(data, a, n.id, { products: state.products, catalogue: cat, outils: outils || {}, connectique });
+    const items = r.modules.flatMap(m => m.items), roles = it => it.product ? projets.rolesDe(it.product) : [];
+    for (const it of items) it.couvert = roles(it).some(x => couvre.includes(x));
+    // le switch proposé ne sert qu'aux micros et à leur processeur
+    if (!items.some(it => !it.couvert && roles(it).some(x => x === 'micros' || x === 'dsp'))) for (const it of items) if (roles(it).includes('switch')) it.couvert = true;
+    recoProjet = '';
+    return { dossier: recoDossier(data, a, { n, r, tout: true }), hash: recoHash(a, { n: n.id }) };
+  }
+  /** Diagonale nécessaire pour ces dimensions, en pouces. */
+  async function diagonale(answers) {
+    if (!RE()) await loadScript('reco-engine.js', 'DIAGSAV_RECO');
+    const data = await loadJson('data/reco.json');
+    return RE().compute(data, Object.assign({ type_affichage: 'ecran' }, answers), data.niveaux[0].id, { products: state.products }).values.diagonale_pouces || 0;
+  }
+  function recoDossier(data, answers, { n, r, tout = false }) {
     const E = RE();
     const besoin = E.visibleQuestions(data, answers).filter(q => q.id in answers).map(q => [q.label || q.texte, recoAnswerLabel(q, answers[q.id])]);
     const nomenclature = [];
     const garde = new Set(), ote = new Set();
     for (const m of r.modules) for (const it of m.items) {
-      if (recoOff(recoSkipKey(answers, n, m, it), it)) { ote.add(recoItemName(it)); continue; }
+      if (tout ? it.couvert : recoOff(recoSkipKey(answers, n, m, it), it)) { ote.add(recoItemName(it)); continue; }
       garde.add(recoItemName(it));
       const pr = it.product && state.products.get(it.product);
       const incl = it.inclus && state.products.get(it.inclus);

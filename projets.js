@@ -325,6 +325,7 @@
   const FAMILY_ICON = { ecran: 'screen', 'ecran-interactif': 'screen', 'affichage-epaper': 'screen', 'led-caisson': 'ledwall', 'led-tout-en-un': 'ledwall', 'led-controleur': 'rack', videoprojecteur: 'projector', 'processeur-mur': 'rack', 'lecteur-media': 'box',
     'presentation-sans-fil': 'share', visio: 'room', 'camera-usb': 'camera', 'camera-ptz': 'camera', 'gestion-salle': 'touch', 'pilotage-salle': 'touch', 'regie-captation': 'rack', 'av-ip': 'rack', 'commutateur-video': 'rack', 'logiciel-regie': 'box', 'interface-lumiere': 'light',
     dsp: 'rack', ampli: 'rack', enceinte: 'speaker', 'enceinte-ip': 'speaker', 'micro-conference': 'mic', 'micro-hf': 'mic', 'diffusion-audio': 'speaker', 'interface-audio-reseau': 'plug', 'switch-reseau': 'network', connectique: 'plug' };
+  const ICONE = { ecran: 'screen', projecteur: 'projector', visio: 'room', camera: 'camera', micros: 'mic', dsp: 'rack', ampli: 'rack', enceintes: 'speaker', partage: 'share', regie: 'camera', switch: 'network', reservation: 'touch', controleur: 'ledwall', distribution: 'network' };
   function tile(name) { const t = h('span', { class: 'pj-tile', 'aria-hidden': 'true' }); t.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (SVG[name] || SVG.box) + '</svg>'; return t; }
   const plain = t => A.normalize(t).replace(/[ .]/g, '');
   const bare = t => A.normalize(t).replace(/\b(de|du|des|la|le|les|a|en)\b/g, '').replace(/[ .]/g, '');   // « Micro de plafond » = « Micro plafond »
@@ -441,6 +442,18 @@
     return { reste: id => { const row = p.materiel.find(r => r.nom === nameOf(id)); if (court && row) return 'Insuffisant pour cette configuration'; return row ? reste(p, row) : ''; },
       points: points.map(x => ({ niveau: x.niveau, sur: x.sur, message: x.texte + (x.fix && x.fix.auto && x.fix.row.origine === 'reco' ? ' Le site l\'adaptera à l\'ajout au projet.' : '') })) };
   }
+  /** Installation classique (modeles.js) : projet prêt, lignes à montrer, points à vérifier. garde : matériel déjà présent, sans référence. */
+  async function modele(d, hash, nom, garde) {
+    await (ready = ready || loadBook());
+    const base = E.create({ nom, salle: garde.length ? 'existante' : '', materiel: garde.map(g => ({ nom: g.nom, qte: '1', fourni: 'client', fonction: g.fonction })) });
+    const projet = E.applyReco(base, d, hash, today()).projet;
+    E.adapt(projet, info, regFit, nameOf, brandOf, () => recable(projet)); recable(projet);
+    const ordre = fonctions.map(f => f.id), why = r => (d.nomenclature.find(n => plain([n.marque, n.modele].join(' ')) === plain(r.nom)) || {}).pourquoi || '';
+    const lignes = projet.materiel.map(r => { const v = vue(r), f = fonctions.find(x => v.roles.includes(x.id)); return { nom: r.nom, qte: v.qte, id: v.id, roles: v.roles, place: v.existant, titre: f ? f.label : 'Accessoire', pourquoi: v.existant ? '' : why(r), tile: tile(f ? ICONE[f.id] : iconOf(r)) }; })
+      .sort((a, b) => ordre.indexOf(a.roles[0]) - ordre.indexOf(b.roles[0]));
+    return { projet, lignes, points: fit(projet).list.filter(x => ['erreur', 'alerte'].includes(x.niveau)).map(x => ({ message: x.texte })) };
+  }
+  function garderModele(p) { if (save(p)) { toast('Projet créé'); navigate(href(p, 'materiel')); } }
   const change = x => x.avant.nom !== x.nom ? x.avant.nom + ' remplacé par ' + (Number(x.qte) > 1 ? x.qte + ' × ' : '') + x.nom : x.nom + ' : quantité passée de ' + (x.avant.qte || 1) + ' à ' + x.qte;
   const fixLabel = f => f.type === 'remplacer' ? 'Remplacer par ' + (f.qte > 1 ? f.qte + ' × ' : '') + f.nom : f.type === 'ajouter' ? 'Ajouter ' + (f.qte > 1 ? f.qte + ' × ' : '') + f.nom : f.type === 'retirer' ? 'Retirer ' + f.nom : 'Passer à ' + f.qte;
   /** Encadré en haut du matériel : ce qui a été adapté, ce qui ne va plus. */
@@ -1111,5 +1124,5 @@
   const recent = async n => { await (ready = ready || loadBook()); return all().sort((a, b) => b.maj.localeCompare(a.maj)).slice(0, n).map(card); };
   const get = id => all().find(x => x.id === id) || null;
 
-  window.DIAGSAV_PROJETS = { render, recent, get, fromReco, fiche, simule, capacite, prevus, rolesDe, chercheur, ajouterA, nouveau, supprimerProjets, pret: () => (ready = ready || loadBook()) };
+  window.DIAGSAV_PROJETS = { render, recent, get, fromReco, fiche, simule, capacite, prevus, rolesDe, chercheur, ajouterA, nouveau, modele, garderModele, supprimerProjets, pret: () => (ready = ready || loadBook()) };
 })();

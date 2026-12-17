@@ -437,7 +437,7 @@
 
     // Switch : ports, ports PoE, watts par port, budget
     const sw = rows.filter(x => x.i.sw), hand = p.switchs.some(s => norm(s.nom) && !sw.some(x => norm(s.nom) === norm(x.r.nom) || norm(s.nom).startsWith(norm(x.r.nom) + ' n')));
-    const known = !hand && sw.every(x => C.switchs[x.i.id]);
+    const known = !hand && sw.every(x => C.switchs[x.i.id]) && !rows.some(x => !x.i.id && x.r.fonction === 'switch');   // switch saisi sans référence : capacités inconnues
     if (known) {
       const d = { n: 0, poe: 0, w: 0, max: 0, top: '' };
       for (const r of p.ports) {
@@ -451,7 +451,8 @@
       const W = n => n.toLocaleString('fr-FR') + ' W';
       const fits = (c, k = 1) => c.rj45 * k >= d.n && c.poe * k >= d.poe && c.w >= Math.min(d.max, 90) && c.budget * k * 0.8 >= d.w;
       const pick = brand => best(Object.keys(C.switchs).filter(id => !C.switchs[id].option && fits(C.switchs[id])), brand, id => C.switchs[id].poe * 1e4 + C.switchs[id].budget);
-      if (d.n && !sw.length) {
+      if (d.n === 1 && !d.poe && !sw.length) add('info', 'switch', 'Un seul appareil au réseau, sans PoE : une prise réseau murale suffit.');
+      else if (d.n && !sw.length) {
         const id = pick(rows.some(x => x.i.marque === 'Yealink') ? 'Yealink' : 'Netgear');   // marques de switch du catalogue
         add('alerte', 'switch', 'Aucun switch dans le projet : il en faut un de ' + many(d.n, 'port', 'ports') + ' au moins' + (d.w ? ', avec ' + W(d.w) + ' de PoE' : '') + '.', id && { type: 'ajouter', nom: nom(id), qte: 1 });
       } else if (d.n) {

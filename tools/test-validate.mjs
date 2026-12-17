@@ -56,6 +56,7 @@ const cases = [
   ['contrôle « unicite » sans rôle', ({ edit }) => edit('reco.json', r => { r.controles.find(c => c.type === 'unicite').role = ''; }), 1, 'rôle manquant'],
   ['connectique : type de port inconnu', ({ edit }) => edit('connectique.json', c => { c.produits['yealink-avhub'].ports[0].type = 'fibre_magique'; }), 1, 'type de port « fibre_magique » inconnu'],
   ['produit de source web sans lien', ({ edit }) => edit('decisions.json', d => { delete d.products['yealink-yps20'].url; }), 1, 'source web : « url » de la fiche constructeur obligatoire'],
+  ['modèle : choix inconnu', ({ edit }) => edit('modeles.json', m => { m.modeles[0].reponses.visio = 'pigeon'; }), 1, 'choix « pigeon » inconnu'],
   ['niveau inconnu dans une règle', ({ edit }) => edit('reco.json', r => { r.modules[0].regles[0].niveaux = ['luxe']; }), 1, 'niveau « luxe » inconnu'],
   ['produit en double (même marque et modèle)', ({ edit }) => edit('decisions.json', d => {
     const [id, p] = Object.entries(d.products)[0]; d.products[id + '-bis'] = { ...p };

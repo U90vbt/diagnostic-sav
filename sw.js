@@ -17,6 +17,8 @@ const SHELL = [
   'data/formation.json',
   'data/demos.json',
   'data/projets.json',
+  'data/modeles.json',
+  'modeles.js',
   'pages.js',
   'projets-engine.js',
   'fichiers.js',

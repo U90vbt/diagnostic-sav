@@ -1180,7 +1180,7 @@
           ]
         },
         {
-          "si": "type == \"reunion\" et diagonale_pouces <= 65 et non (type_affichage dans [\"projecteur\", \"deux\"])",
+          "si": "type == \"reunion\" et diagonale_pouces <= 86 et non (type_affichage dans [\"projecteur\", \"deux\"])",
           "niveaux": [
             "essentiel"
           ],
@@ -1194,7 +1194,7 @@
           "note": "Diagonale d'au moins {diagonale_pouces} pouces."
         },
         {
-          "si": "type == \"reunion\" et diagonale_pouces <= 65 et non (type_affichage dans [\"projecteur\", \"deux\"])",
+          "si": "type == \"reunion\" et diagonale_pouces <= 98 et non (type_affichage dans [\"projecteur\", \"deux\"])",
           "niveaux": [
             "confort"
           ],
@@ -2028,6 +2028,33 @@
               "produit": "netgear-gsm4212px",
               "qte": 1,
               "pourquoi": "Switch AV 8 ports PoE+, profils Dante et AV."
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et jauge > 8 et ecosysteme == \"yealink\"",
+          "niveaux": [
+            "essentiel",
+            "confort"
+          ],
+          "items": [
+            {
+              "produit": "yealink-rch80",
+              "qte": 1,
+              "pourquoi": "Switch Yealink 8 ports PoE+, conseillé avec ces micros : économie d'énergie (EEE) déjà désactivée."
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et jauge > 8 et ecosysteme == \"yealink\"",
+          "niveaux": [
+            "premium"
+          ],
+          "items": [
+            {
+              "produit": "yealink-rch240",
+              "qte": 1,
+              "pourquoi": "Switch Yealink 24 ports PoE+, conseillé avec ces micros : économie d'énergie (EEE) déjà désactivée."
             }
           ]
         },
