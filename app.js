@@ -2199,6 +2199,8 @@
   }
   const recoSkip = new Set();   // appareils décochés (le temps de la session)
   const recoSkipKey = (answers, n, m, it) => [recoProjet, JSON.stringify(answers), n.id, m.titre, it.key || it.libelle || it.product].join('|');
+  const recoQty = {};     // réponses → { niveau|bloc:règle:ligne → quantité choisie } (le temps de la session)
+  let recoFocus = '';
   const recoSwaps = {};   // niveau|bloc:règle:ligne → produit choisi (le temps de la session)
 
   /* ---------------------------------------------------------------------
@@ -2358,14 +2360,14 @@
       if (!E.test(q.si, { values: answers, params: data.parametres || {} })) continue;
       answers[q.id] = raw[q.id];
     }
-    const visible = E.visibleQuestions(data, answers);
+    const visible = E.visibleQuestions(data, answers, params.q);
     const pending = visible.filter(q => !(q.id in answers));
-    const editing = visible.find(q => q.id === params.q);
-    const current = editing || pending[0] || null;
+    const asked = visible.find(q => q.id === params.q), editing = asked && asked.id in answers ? asked : null;
+    const current = asked || pending[0] || null;
     const answered = visible.filter(q => q.id in answers);
     const niveaux = data.niveaux || [];
     const nivSel = niveaux.some(n => n.id === params.n) ? params.n : ((niveaux[1] || niveaux[0] || {}).id);
-    const canonical = recoHash(answers, editing ? { q: editing.id } : (current ? {} : { n: params.n && nivSel === params.n ? nivSel : undefined }));
+    const canonical = recoHash(answers, asked ? { q: asked.id } : (current ? {} : { n: params.n && nivSel === params.n ? nivSel : undefined }));
     if (location.hash !== canonical) history.replaceState(null, '', canonical);
 
     renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Projets', href: '#/projets' }, ...(lien ? [{ label: lien.nom, href: '#/projets/' + lien.id + '/materiel' }] : []), { label: 'Trouver le matériel', href: recoHash({}) },
@@ -2377,9 +2379,10 @@
 
     let stage;
     if (current) stage = recoQuestion(data, current, answers, visible, !!editing);
-    else stage = recoResult(data, answers, { outils, cat, connectique, niveaux, nivSel, projets, lien });
+    else stage = await recoResult(data, answers, { outils, cat, connectique, niveaux, nivSel, projets, lien });
 
     box.replaceChildren(...[
+      lien ? h('a', { class: 'btn reco-back', href: '#/projets/' + lien.id + '/materiel' }, '← Revenir au projet') : null,
       h('div', { class: 'phead' },
         h('h1', { class: 'phead__title' }, 'Trouver le matériel')),
       state.recoIssues.length ? h('p', { class: 'reco-warn' }, '⚠ ' + state.recoIssues.length + ' anomalie(s) dans data/reco.json (détail dans la console).') : null,
@@ -2392,7 +2395,9 @@
         recap ? h('aside', { class: 'reco__aside' }, h('h2', { class: 'reco-aside__title' }, 'Vos réponses'), recap) : null)
     ].filter(Boolean));
     // après un changement de niveau, le choix garde la position et le clavier
-    const heading = (recoPick && box.querySelector('.' + recoPick + ' [aria-current]')) || box.querySelector('[data-focus]');
+    const step = recoFocus && [...box.querySelectorAll('[data-step]')].find(x => x.dataset.step === recoFocus);
+    recoFocus = '';
+    const heading = step || (recoPick && box.querySelector('.' + recoPick + ' [aria-current]')) || box.querySelector('[data-focus]');
     recoPick = '';
     if (heading) heading.focus({ preventScroll: true });
   }
@@ -2437,15 +2442,21 @@
       h('header', { class: 'panel__head' }, h('span', { class: 'panel__tag' }, 'Étape ' + idx + '/' + visible.length), h('span', null, q.label || 'Question')),
       h('div', { class: 'panel__body' },
         h('h2', { class: 'question__text', tabindex: '-1', 'data-focus': true }, q.texte),
+        q.ou ? h('div', { class: 'reco-ou', role: 'group', 'aria-label': 'Manière d\'indiquer la taille' },
+          [['longueur', 'Longueur et largeur'], ['superficie_salle', 'Superficie']].map(([id, label]) => {
+            const on = (q.id === 'superficie_salle') === (id === 'superficie_salle'), rest = Object.fromEntries(Object.entries(answers).filter(([k]) => !['longueur', 'largeur', 'superficie_salle'].includes(k)));
+            return h('a', { class: 'reco-ou__item', href: on ? location.hash : recoHash(rest, { q: id }), 'aria-current': on ? 'true' : null }, label);
+          })) : null,
         q.aide ? h('p', { class: 'question__help' }, RE().fill(q.aide, { values: answers, params: data.parametres || {} })) : null,
         body));
   }
 
   const ALERT_UI = { erreur: ['high', '!', 'Bloquant'], alerte: ['moderate', '!', 'À vérifier'], info: ['low', 'i', 'Info'], ok: ['ok', '✓', 'OK'] };
 
-  function recoResult(data, answers, { outils, cat, connectique, niveaux, nivSel, projets, lien }) {
+  async function recoResult(data, answers, { outils, cat, connectique, niveaux, nivSel, projets, lien }) {
     const E = RE();
-    const ctx = { products: state.products, catalogue: cat, outils, connectique, swaps: recoSwaps };
+    const sig = JSON.stringify(answers), quantites = recoQty[sig] || (recoQty[sig] = {});
+    const ctx = { products: state.products, catalogue: cat, outils, connectique, swaps: recoSwaps, quantites };
     const configs = niveaux.map(n => ({ n, r: E.compute(data, answers, n.id, ctx) }));
     const calc = (configs[0] || { r: { calculs: [] } }).r.calculs;
     const params = data.parametres || {};
@@ -2465,44 +2476,51 @@
           p.source ? h('span', { class: 'reco-calc__src' }, p.source) : null))))) : null;
 
     const brand = E.brandOf(data, answers);
+    let simu = null;
     /* Choix des appareils à garder : case par ligne, décompte et ajout au projet */
     const kept = ({ n, r }) => r.modules.reduce((t, m) => t + m.items.filter(it => !it.inclus && !recoSkip.has(recoSkipKey(answers, n, m, it))).length, 0);
-    const counters = [];
-    const refresh = () => counters.forEach(f => f());
     const addButton = cfg => {
       const b = h('button', { type: 'button', class: 'btn btn--primary', onclick: () => projets.fromReco(recoDossier(data, answers, cfg), recoHash(answers, { n: cfg.n.id }), lien) });
       const upd = () => { const c = kept(cfg); b.textContent = (lien ? 'Ajouter au projet' : 'Créer un projet') + ' (' + c + ')'; b.disabled = !projets || !c; };
-      counters.push(upd); upd();
+      upd();
       return b;
     };
     const withCheck = (n, m, it) => {
+      it.skip = recoSkipKey(answers, n, m, it);
       const li = itemRow(n, it);
       if (it.inclus) return li;
-      const key = recoSkipKey(answers, n, m, it), name = recoItemName(it);
-      const box = h('input', { type: 'checkbox', checked: !recoSkip.has(key), 'aria-label': 'Garder ' + name, onchange: () => { if (box.checked) recoSkip.delete(key); else recoSkip.add(key); li.classList.toggle('is-off', !box.checked); refresh(); } });
+      const key = it.skip, name = recoItemName(it);
+      const box = h('input', { type: 'checkbox', checked: !recoSkip.has(key), 'aria-label': 'Garder ' + name, onchange: () => { if (box.checked) recoSkip.delete(key); else recoSkip.add(key); recoFocus = 'garder|' + key; rerender(); }, 'data-step': 'garder|' + key });
       li.classList.toggle('is-off', recoSkip.has(key));
-      const q = li.querySelector('.reco-item__qty');
-      q.replaceChildren(h('label', { class: 'reco-item__pick' }, box, h('span', null, q.textContent)));
+      li.querySelector('.reco-item__qty').replaceChildren(h('label', { class: 'reco-item__pick' }, box));
+      const id = n.id + '|' + it.key, set = (d, sign) => {
+        const v = it.qty + d;
+        if (v < 1) { recoSkip.add(key); recoFocus = 'garder|' + key; rerender(); return; }
+        quantites[id] = v; recoSkip.delete(key); recoFocus = id + '|' + sign; rerender();
+      };
+      const step = (d, sign, label) => h('button', { type: 'button', 'data-step': id + '|' + sign, 'aria-label': label, onclick: () => set(d, sign) }, sign);
+      li.querySelector('.reco-item__main').after(h('div', { class: 'pj-step', role: 'group', 'aria-label': 'Quantité de ' + name }, step(-1, '−', 'Un de moins'), h('span', { class: 'pj-step__n' }, String(it.qty)), step(1, '+', 'Un de plus')));
       return li;
     };
-    /* Une ligne par appareil : quantité, nom, remplacement. Les caractéristiques sont sur la fiche produit. */
+    /* Une ligne par appareil : nom, quantité, remplacement. Un clic sur le nom ouvre ses caractéristiques, sans quitter la page. */
     const itemRow = (n, it) => {
       const pr = it.product && state.products.get(it.product);
-      const name = pr ? h('a', { class: 'reco-item__name', href: '#/produits/' + encodeURIComponent(it.product) }, productLabel(pr))
+      const name = pr ? (projets ? h('button', { type: 'button', class: 'reco-item__name reco-item__open', onclick: () => projets.fiche(it.product, it.why) }, productLabel(pr)) : h('span', { class: 'reco-item__name' }, productLabel(pr)))
         : h('span', { class: 'reco-item__name' + (it.product ? ' is-bad' : '') }, it.product ? '⚠ Produit inconnu : ' + it.product : it.libelle);
       const incl = it.inclus && state.products.get(it.inclus);
-      const line = (cls, note, tool) => h('li', { class: 'reco-item' + cls }, h('span', { class: 'reco-item__qty' }, it.inclus ? '' : it.qty + ' ×'),
-        h('div', { class: 'reco-item__main' }, name, note ? h('span', { class: 'reco-item__type' }, note) : null), tool || null);
+      const line = (cls, note, tool) => h('li', { class: 'reco-item' + cls }, h('span', { class: 'reco-item__qty' }, ''),
+        h('div', { class: 'reco-item__main' }, name, note && note.length ? h('span', { class: 'reco-item__type' }, note) : null), tool || null);
       if (it.inclus) return line(' is-included', 'Inclus dans ' + (incl ? productLabel(incl) : it.inclus));
       if (!it.original) return line('', 'Hors catalogue');
       const alts = recoAlternatives(it.original, brand), first = productLabel(state.products.get(it.original) || { brand: '', model: it.original });
       const swapKey = n.id + '|' + it.key;
       const tool = alts.length ? h('span', { class: 'reco-swap' }, h('span', { 'aria-hidden': 'true' }, 'Remplacer ▾'), h('select', { 'aria-label': 'Remplacer ' + (pr ? productLabel(pr) : it.product) + ' par un produit de la même famille',
-        onchange: ev => { if (ev.target.value === it.original) delete recoSwaps[swapKey]; else recoSwaps[swapKey] = ev.target.value; rerender(); } },
+        onchange: ev => { delete quantites[swapKey]; if (ev.target.value === it.original) delete recoSwaps[swapKey]; else recoSwaps[swapKey] = ev.target.value; rerender(); } },
         h('option', { value: it.original, selected: it.product === it.original ? true : null }, 'Proposé : ' + first),
         [['Même type', alts.filter(a => a[2])], ['Même famille', alts.filter(a => !a[2])]].filter(g => g[1].length).map(([lbl, list]) =>
-          h('optgroup', { label: lbl }, list.map(([id, p]) => h('option', { value: id, selected: id === it.product ? true : null }, productLabel(p))))))) : null;
-      return line('', it.product !== it.original ? 'Remplace ' + first : '', tool);
+          h('optgroup', { label: lbl }, list.map(([id, p]) => h('option', { value: id, selected: id === it.product ? true : null }, productLabel(p) + (projets && projets.capacite(id, true) ? ' (' + projets.capacite(id, true) + ')' : ''))))))) : null;
+      const cap = projets && projets.capacite(it.product), left = cap && simu && !recoSkip.has(it.skip) ? simu.reste(it.product) : '';
+      return line('', [it.product !== it.original ? 'Remplace ' + first : '', cap, left].filter(Boolean).flatMap((t, i) => i ? [h('br'), t] : [t]), tool);
     };
 
     const alertList = list => h('ul', { class: 'reco-alerts' }, list.map(a => {
@@ -2511,7 +2529,7 @@
         h('span', { class: 'reco-alert__icon', 'aria-hidden': 'true' }, icon),
         h('span', null, h('span', { class: 'visually-hidden' }, word + ' : '), a.message, a.source ? h('span', { class: 'reco-calc__src' }, 'Source : ' + a.source) : null));
     }));
-    /* Un seul niveau affiché : le choix se fait en haut ou dans la barre du bas */
+    /* Un seul niveau affiché : le choix se fait en haut */
     const pick = (where, cls, n, ...kids) => h('a', { class: cls, href: recoHash(answers, { n: n.id }), 'aria-current': n.id === nivSel ? 'true' : null, onclick: () => { recoPick = where; } }, ...kids);
     const size = r => r.modules.reduce((t, m) => t + m.items.reduce((u, it) => u + (it.inclus ? 0 : it.qty), 0), 0);
     const choice = h('nav', { class: 'reco-choice', 'aria-label': 'Niveau de la configuration' }, configs.map(({ n, r }) => pick('reco-choice', 'reco-choice__item', n,
@@ -2522,22 +2540,26 @@
       m.notes.map(t => h('p', { class: 'reco-module__note' }, t)))));
     const sel = configs.find(c => c.n.id === nivSel) || configs[0];
     const syn = sel ? recoWiring(data, sel) : null;
+    // sans câblage détaillé (salles divisibles), on simule le projet : ports et PoE restants, appareils qui ne vont pas ensemble
+    if (projets && sel && !(sel.r.liaisons || []).length) try { simu = await projets.simule(recoDossier(data, answers, sel)); } catch (err) { console.warn('[DIAG·SAV] simulation :', err); }
+    if (simu) {
+      const points = simu.points, sw = points.some(x => x.sur === 'switch');
+      sel.r.alerts = points.concat(sel.r.alerts.filter(a => !sw || !/PoE/.test(a.message)));
+    }
     const checks = sel ? sel.r.alerts.filter(a => a.niveau !== 'ok').concat(sel.r.alerts.filter(a => a.niveau === 'ok')) : [];
     const swapped = Object.keys(recoSwaps).length;
 
     return h('article', { class: 'panel reco-result' },
       h('div', { class: 'panel__body' },
         h('h2', { class: 'result__title', tabindex: '-1', 'data-focus': true }, 'Configuration proposée'),
-        h('p', { class: 'result__summary' }, 'Décochez ce qui ne vous sert pas, puis ajoutez le reste au projet.'),
+        h('p', { class: 'result__summary' }, 'Ajustez les quantités, décochez ce qui ne vous sert pas, puis ajoutez le reste au projet.'),
         choice, sel ? level(sel) : null,
         checks.length ? h('section', { class: 'reco-common' }, h('h3', { class: 'block-title' }, 'Points à vérifier'), alertList(checks)) : null,
         syn, calcBlock,
         h('div', { class: 'result__footer' },
-          swapped ? h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => { for (const k of Object.keys(recoSwaps)) delete recoSwaps[k]; rerender(); } }, 'Annuler les remplacements (' + swapped + ')') : null,
-          lien ? h('a', { class: 'btn btn--ghost', href: '#/projets/' + lien.id + '/materiel' }, 'Revenir au projet') : null),
+          swapped ? h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => { for (const k of Object.keys(recoSwaps)) delete recoSwaps[k]; rerender(); } }, 'Annuler les remplacements (' + swapped + ')') : null),
         h('div', { class: 'reco-bar' },
-          h('div', { class: 'reco-bar__levels', role: 'group', 'aria-label': 'Niveau à ajouter' }, niveaux.map(x => pick('reco-bar', 'chip-link', x, x.label))),
-          addButton(sel))));
+          lien ? h('a', { class: 'btn reco-bar__back', href: '#/projets/' + lien.id + '/materiel' }, 'Revenir au projet') : h('span'), addButton(sel))));
   }
 
   /** Synoptique + tableau des liaisons du niveau choisi. */

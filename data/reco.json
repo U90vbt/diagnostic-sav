@@ -78,6 +78,20 @@
       "si": "type dans [\"conf\", \"reunion\"]"
     },
     {
+      "id": "superficie_salle",
+      "label": "Superficie",
+      "type": "nombre",
+      "texte": "Superficie de la salle ?",
+      "unite": "m²",
+      "min": 4,
+      "max": 5000,
+      "defaut": 60,
+      "si": "type dans [\"conf\", \"reunion\"]",
+      "optionnelle": true,
+      "ou": "longueur",
+      "aide": "Les dimensions sont estimées pour une salle {p.proportion_salle} fois plus longue que large. Si vous connaissez la longueur et la largeur, le calcul est plus juste."
+    },
+    {
       "id": "longueur",
       "label": "Longueur",
       "type": "nombre",
@@ -86,8 +100,9 @@
       "min": 2,
       "max": 100,
       "defaut": 15,
-      "si": "type dans [\"conf\", \"reunion\"]",
-      "aide": "Sert à dimensionner l'image et la sonorisation."
+      "si": "type dans [\"conf\", \"reunion\"] et non (superficie_salle > 0)",
+      "aide": "Sert à dimensionner l'image et la sonorisation.",
+      "ou": "superficie_salle"
     },
     {
       "id": "largeur",
@@ -98,7 +113,8 @@
       "min": 2,
       "max": 100,
       "defaut": 10,
-      "si": "type dans [\"conf\", \"reunion\"]"
+      "si": "type dans [\"conf\", \"reunion\"] et non (superficie_salle > 0)",
+      "ou": "superficie_salle"
     },
     {
       "id": "nb_salles",
@@ -393,6 +409,13 @@
     }
   ],
   "parametres": {
+    "proportion_salle": {
+      "label": "Longueur divisée par largeur, quand seule la superficie est connue",
+      "valeur": 1.5,
+      "unite": "",
+      "source": "Valeur provisoire, à définir par l'équipe",
+      "status": "draft"
+    },
     "mxa901_cote_m": {
       "label": "Côté de la zone couverte par un Shure MXA901",
       "valeur": 6,
@@ -500,6 +523,28 @@
     }
   },
   "calculs": [
+    {
+      "id": "longueur",
+      "label": "Longueur estimée",
+      "formule": "arrondi(racine(superficie_salle * p.proportion_salle) * 10) / 10",
+      "unite": "m",
+      "decimales": 1,
+      "si": "superficie_salle > 0",
+      "deduit": true,
+      "source": "Estimée à partir de la superficie",
+      "status": "draft"
+    },
+    {
+      "id": "largeur",
+      "label": "Largeur estimée",
+      "formule": "arrondi(superficie_salle / racine(superficie_salle * p.proportion_salle) * 10) / 10",
+      "unite": "m",
+      "decimales": 1,
+      "si": "superficie_salle > 0",
+      "deduit": true,
+      "source": "Estimée à partir de la superficie",
+      "status": "draft"
+    },
     {
       "id": "surface_salle",
       "label": "Surface de la salle",
@@ -2468,6 +2513,12 @@
     }
   ],
   "controles": [
+    {
+      "type": "regle",
+      "si": "superficie_salle > 0",
+      "niveau": "info",
+      "message": "Salle de {superficie_salle} m², dimensions estimées : {longueur} x {largeur} m. Si la salle est plus allongée, entrer sa longueur et sa largeur : la taille d'image et le nombre de micros peuvent changer."
+    },
     {
       "type": "poe"
     },

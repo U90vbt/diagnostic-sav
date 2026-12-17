@@ -8,7 +8,7 @@
      nombres 12 · 2.5 (point décimal) · textes "conf" · réponses jauge, type… ·
      paramètres p.enceinte_m2 · calculs déjà faits surface…
      + - * /  ( )  ==  !=  <  <=  >  >=  et  ou  non  dans ["a","b"]
-     fonctions : arrondi_sup(x) arrondi_inf(x) arrondi(x) min(a,b) max(a,b)
+     fonctions : arrondi_sup(x) arrondi_inf(x) arrondi(x) racine(x) min(a,b) max(a,b)
    Exemple : type == "conf" et jauge > 100 et niveau dans ["confort","premium"]
    ========================================================================= */
 (function (root) {
@@ -16,7 +16,7 @@
 
   /* ---------------- analyseur d'expressions ---------------- */
   const FUNCS = {
-    arrondi_sup: Math.ceil, arrondi_inf: Math.floor, arrondi: Math.round,
+    racine: Math.sqrt, arrondi_sup: Math.ceil, arrondi_inf: Math.floor, arrondi: Math.round,
     min: Math.min, max: Math.max, racine: Math.sqrt
   };
   const WORDS = { et: 'and', ou: 'or', non: 'not', dans: 'in', vrai: 'true', faux: 'false', and: 'and', or: 'or', not: 'not', in: 'in', true: 'true', false: 'false' };
@@ -220,10 +220,11 @@
     }
     return out;
   }
-  /** Questions visibles compte tenu des réponses, dans l'ordre du fichier. */
-  function visibleQuestions(data, answers) {
+  /** Questions visibles compte tenu des réponses, dans l'ordre du fichier. Une question « optionnelle » n'apparaît que si elle
+      a une réponse, ou si on l'ouvre (asked) : elle en remplace d'autres (ex. superficie au lieu de longueur et largeur). */
+  function visibleQuestions(data, answers, asked) {
     const env = { values: answers, params: data.parametres || {}, niveau: undefined };
-    return questions(data).filter(q => test(q.si, env));
+    return questions(data).filter(q => (!q.optionnelle || q.id in answers || q.id === asked) && test(q.si, env));
   }
 
   /** Valeur proposée d'une question « nombre » : formule « propose » si elle se calcule, sinon « defaut ». */
@@ -238,7 +239,7 @@
    * @param data   reco.json (schéma 2)
    * @param answers réponses typées
    * @param niveau  identifiant de niveau (essentiel, confort, premium…)
-   * @param ctx    { products: Map, catalogue: {products}, outils, swaps: {clé: produit} }
+   * @param ctx    { products: Map, catalogue: {products}, outils, swaps: {clé: produit}, quantites: {clé: nombre} }
    */
   function compute(data, answers, niveau, ctx = {}) {
     const params = data.parametres || {};
@@ -295,7 +296,8 @@
           const swapped = base && ctx.swaps && ctx.swaps[niveau + '|' + key];
           // remplacement par un modèle à la couverture différente : quantité recalculée (meta.quantites)
           const law = swapped && swapped !== base && ((data.meta || {}).quantites || {})[swapped], again = law ? value(law, e) : undefined;
-          items.push({ key, product: swapped || base, original: base, auto, qty: again === undefined ? qty : again, why: fill(it.pourquoi, e),
+          const mine = ctx.quantites && ctx.quantites[niveau + '|' + key];   // quantité réglée à la main
+          items.push({ key, product: swapped || base, original: base, auto, qty: mine || (again === undefined ? qty : again), why: fill(it.pourquoi, e),
             libelle: it.libelle ? fill(it.libelle, e) : null, repere: subRoom(it.repere, k, maitre) || null, zone: subRoom(it.zone, k, maitre) || null,
             role: it.role || null, salle: k || null, inclus: it.inclus || null, source: it.source || null, status: it.status || null });
         });
@@ -584,6 +586,7 @@
       } else if (q.type === 'nombre') {
         if (q.min != null && q.max != null && Number(q.min) > Number(q.max)) w.push(where + ' : minimum supérieur au maximum.');
         checkExpr(q.propose, where + ' (valeur proposée)', known);
+        if (q.ou && !questions(data).some(x => x.id === q.ou)) w.push(where + ' : question « ' + q.ou + ' » inconnue (ou).');
       } else w.push(where + ' : type « ' + q.type + ' » inconnu (choix ou nombre).');
       checkExpr(q.si, where + ' (condition d\'affichage)', known);
       qIds.add(q.id); known.add(q.id);
@@ -597,7 +600,7 @@
     (data.calculs || []).forEach((c, i) => {
       const where = 'Calcul « ' + (c.label || c.id || i + 1) + ' »';
       if (!c.id || !ID.test(c.id)) w.push(where + ' : identifiant invalide.');
-      else if (known.has(c.id)) w.push(where + ' : identifiant « ' + c.id + ' » déjà utilisé.');
+      else if (known.has(c.id) && !(c.deduit && c.si && qIds.has(c.id))) w.push(where + ' : identifiant « ' + c.id + ' » déjà utilisé.');
       if (c.formule == null || c.formule === '') w.push(where + ' : formule manquante.');
       checkExpr(c.si, where + ' (condition)', known);
       checkExpr(c.formule, where, known);

@@ -294,6 +294,29 @@
     adapted.set(p.id, [...old, ...done.map(({ avant, nom, qte, texte }) => ({ avant, nom, qte, texte }))]);
     return done;
   }
+  /** « 10 ports dont 8 PoE, budget PoE 240 W » pour un switch du catalogue ; court : « 8 PoE, 240 W ». */
+  function capacite(id, short) {
+    const g = ((regFit || {}).switchs || {})[id];
+    if (!g) return '';
+    const W = n => n.toLocaleString('fr-FR') + ' W';
+    return short ? g.poe + ' PoE, ' + W(g.budget) : (g.poe === g.rj45 ? g.poe + ' ports PoE' : g.rj45 + ' ports dont ' + g.poe + ' PoE') + ', budget PoE ' + W(g.budget);
+  }
+  /** Ce qu'il reste sur un switch du projet : « 5 ports libres, 195 W disponibles ». */
+  function reste(p, row) {
+    const n = plain(row.nom), l = E.switchStats(p).filter(s => s.ports != null && (plain(s.nom) === n || plain(s.nom).startsWith(n)));
+    if (!l.length) return '';
+    const sum = k => l.reduce((t, s) => t + (s[k] || 0), 0), ports = sum('ports') - sum('used'), w = Math.round(sum('budget') - sum('watts')), vague = l.reduce((t, s) => t + s.unknown.length, 0);
+    return (ports < 0 ? plural(-ports, 'port manquant', 'ports manquants') : plural(ports, 'port libre', 'ports libres')) + ', ' + (w < 0 ? (-w).toLocaleString('fr-FR') + ' W manquants' : w.toLocaleString('fr-FR') + ' W disponibles') + (vague ? ' (' + plural(vague, 'consommation à préciser', 'consommations à préciser') + ')' : '');
+  }
+  /** Configuration proposée, vue comme un projet : reste de chaque switch et points qui ne vont pas. */
+  async function simule(d) {
+    await (ready = ready || loadBook());
+    const p = E.applyReco(E.create({ nom: 'Simulation' }), d, '').projet;
+    recable(p);
+    const points = fit(p).list.filter(x => ['erreur', 'alerte'].includes(x.niveau) && !['sans-fil', 'antennes'].includes(x.sur)), court = points.some(x => x.sur === 'switch' && x.niveau === 'erreur');
+    return { reste: id => { if (court) return 'Insuffisant pour cette configuration'; const row = p.materiel.find(r => r.nom === nameOf(id)); return row ? reste(p, row) : ''; },
+      points: points.map(x => ({ niveau: x.niveau, sur: x.sur, message: x.texte + (x.fix && x.fix.auto ? ' Le site l\'adaptera à l\'ajout au projet.' : '') })) };
+  }
   const change = x => x.avant.nom !== x.nom ? x.avant.nom + ' remplacé par ' + (Number(x.qte) > 1 ? x.qte + ' × ' : '') + x.nom : x.nom + ' : quantité passée de ' + (x.avant.qte || 1) + ' à ' + x.qte;
   const fixLabel = f => f.type === 'remplacer' ? 'Remplacer par ' + (f.qte > 1 ? f.qte + ' × ' : '') + f.nom : f.type === 'ajouter' ? 'Ajouter ' + (f.qte > 1 ? f.qte + ' × ' : '') + f.nom : 'Passer à ' + f.qte;
   /** Encadré en haut du matériel : ce qui a été adapté, ce qui ne va plus. */
@@ -476,7 +499,7 @@
         try { await F.add(ctx.p.id, f); n++; } catch (err) { toast(f.name + ' : ' + ((err && err.message) || 'fichier refusé')); continue; }
         try { const s = await F.sheets(f); if (s) { const add = readSheets(ctx.p, key, s); ctx.p[key].push(...add); rows.push(...add); } } catch { /* joint, mais pas lisible comme tableau */ }
       }
-      if (!box.isConnected) return;
+      if (!box.isConnected) { if (live && live.p.id === ctx.p.id) live.redraw(); return; }   // on a changé d'onglet entre-temps
       if (n) toast(plural(n, 'fichier joint', 'fichiers joints') + (rows.length ? ', ' + (key === 'besoins' ? plural(rows.length, 'exigence ajoutée', 'exigences ajoutées') : plural(rows.length, 'matériel ajouté', 'matériels ajoutés')) : ''));
       if (!rows.length) draw(); else if (key === 'materiel') ctx.gear(); else { ctx.changed(); ctx.redraw(); }
     };
@@ -496,6 +519,21 @@
   }
 
   /** Descriptif d'un appareil du projet. */
+  /** Caractéristiques d'un produit du catalogue, dans une fenêtre, sans changer de page. */
+  async function fiche(id, note) {
+    await (ready = ready || loadBook());
+    const row = E.create({ materiel: [{ nom: nameOf(id) }] }).materiel[0], x = find(row), f = facts[id] || {}, more = (f.extra || []).flatMap(e => e.facts || []);
+    if (!x) return;
+    const d = dialog('pj-sheet', row.nom), list = (f.facts || []).concat(more).filter(t => bare(t) !== bare(x.sub));
+    fill(d, h('div', { class: 'pj-sheet__in' },
+      h('header', { class: 'pj-sheet__head' }, tile(iconOf(row)), closer(d)),
+      h('h2', { class: 'pj-sheet__title' }, row.nom), h('p', { class: 'pj-sheet__type' }, x.sub),
+      note ? h('section', null, h('h3', { class: 'pj-sheet__h' }, 'Pourquoi ce choix'), h('p', { class: 'pj-sheet__why' }, note)) : null,
+      list.length ? h('section', null, h('h3', { class: 'pj-sheet__h' }, 'Caractéristiques'), h('ul', { class: 'pj-facts' }, list.map(t => h('li', null, t)))) : h('p', { class: 'muted' }, 'Aucune caractéristique saisie pour ce produit.'),
+      h('p', { class: 'pp-note' }, 'Source : ' + A.productSourceLabel(x.p) + (x.p.status === 'draft' ? ', à valider' : '') + '. ', x.p.url ? h('a', { href: x.p.url, target: '_blank', rel: 'noopener' }, 'Fiche constructeur') : null)),
+      h('footer', { class: 'pj-sheet__foot' }, h('button', { type: 'button', class: 'btn btn--primary', onclick: () => d.close() }, 'Fermer')));
+    d.showModal();
+  }
   function sheet(ctx, row) {
     const x = find(row), d = dialog('pj-sheet', row.nom || 'Appareil');
     const f = x ? facts[x.id] || {} : {}, more = (f.extra || []).flatMap(e => e.facts || []);
@@ -602,6 +640,8 @@
         h('h2', { class: 'pj-start__title' }, 'Composez votre installation'),
         h('p', { class: 'pj-start__text' }, 'Choisissez dans le catalogue, ou partez de votre besoin. Le câblage se prépare tout seul.'),
         h('div', { class: 'pj-start__actions' }, add, reco('Partir du besoin'))), bring];
+      // un switch montre ses ports et son budget PoE, et ce qu'il en reste
+      const sub = row => { const x = find(row), c = x && capacite(x.id); return c ? [c, h('br'), reste(ctx.p, row)] : describe(row) || 'Hors catalogue'; };
       const groups = new Map();
       for (const row of list) { const g = groupOf(row); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(row); }
       const n = list.reduce((t, x) => t + E.qty(x), 0);
@@ -609,7 +649,7 @@
         GROUPS.concat('Autres').filter(g => groups.has(g)).map(g => h('section', { class: 'pj-group' }, h('h2', { class: 'pj-group__title' }, g),
           h('ul', { class: 'pj-gear' }, groups.get(g).map(row => h('li', { class: 'pj-item' },
             h('button', { type: 'button', class: 'pj-item__open', onclick: () => sheet(ctx, row) }, tile(iconOf(row)),
-              h('span', { class: 'pj-item__main' }, h('span', { class: 'pj-item__name' }, row.nom || 'Sans nom'), h('span', { class: 'pj-item__type' }, describe(row) || 'Hors catalogue'))),
+              h('span', { class: 'pj-item__main' }, h('span', { class: 'pj-item__name' }, row.nom || 'Sans nom'), h('span', { class: 'pj-item__type' }, sub(row)))),
             stepper(row, () => ctx.gear(), () => drop(ctx, row)),
             h('button', { type: 'button', class: 'pj-close pj-ask__del pj-item__del', title: 'Retirer', 'aria-label': 'Retirer ' + (row.nom || 'cet appareil'), onclick: () => drop(ctx, row) }, '✕')))))), bring];
     },
@@ -795,5 +835,5 @@
   const recent = async n => { await (ready = ready || loadBook()); return all().sort((a, b) => b.maj.localeCompare(a.maj)).slice(0, n).map(card); };
   const get = id => all().find(x => x.id === id) || null;
 
-  window.DIAGSAV_PROJETS = { render, recent, get, fromReco };
+  window.DIAGSAV_PROJETS = { render, recent, get, fromReco, fiche, simule, capacite };
 })();

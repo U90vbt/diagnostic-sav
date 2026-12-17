@@ -18,6 +18,10 @@ eq('suspendu, un kit par micro', mics(conf('suspendu'), 'confort'), [['shure-mxa
 const swap = (rep, n, de, vers) => { const cle = E.compute(data, rep, n, {}).modules.flatMap(m => m.items).find(i => i.product === de).key; return E.compute(data, rep, n, { swaps: { [n + '|' + cle]: vers } }).modules.flatMap(m => m.items).filter(i => i.product === vers).map(i => i.qty); };
 eq('remplacer par un micro qui couvre moins', swap(conf('plafond'), 'confort', 'shure-mxa920', 'shure-mxa901'), [6]);
 eq('remplacer par un micro de table', swap(conf('plafond'), 'confort', 'shure-mxa920', 'shure-mxa310'), [5]);
+const sup = (m2, t = 'plafond') => { const { longueur, largeur, ...o } = conf(t); return { ...o, superficie_salle: m2 }; };
+eq('superficie : mêmes micros que 15 x 10 m', [items(sup(150), 'confort'), items(sup(150), 'essentiel')], [items(conf('plafond'), 'confort'), items(conf('plafond'), 'essentiel')]);
+eq('superficie : dimensions estimées', E.compute(data, sup(150), 'confort', {}).calculs.slice(0, 2).map(c => c.value), [15, 10]);
+eq('superficie à la place de longueur et largeur', [E.visibleQuestions(data, { type: 'conf', jauge: 20 }), E.visibleQuestions(data, { type: 'conf', jauge: 20, superficie_salle: 150 })].map(l => l.map(x => x.id).filter(x => /longueur|largeur|superficie/.test(x))), [['longueur', 'largeur'], ['superficie_salle']]);
 eq('table', mics(conf('table'), 'confort'), [['shure-mxa310', 5]]);
 eq('sans fil', mics(conf('sans_fil'), 'essentiel'), [['shure-slxd', 2]]);
 for (const n of ['essentiel', 'confort', 'premium']) for (const t of ['plafond', 'suspendu', 'table']) {

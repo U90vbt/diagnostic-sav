@@ -701,7 +701,7 @@ a.reco-item__name:hover { text-decoration: underline; text-underline-offset: 3px
 .reco-module__title { margin: 0 0 8px; font-size: .8rem; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .reco-module .reco-items { margin-top: 0; }
 .reco-module__note { margin: 8px 0 0; font-size: .88rem; color: var(--text-2); }
-.reco-level .reco-item { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 8px 8px 8px 16px; min-height: 60px; }
+.reco-level .reco-item { grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 8px 8px 8px 16px; min-height: 60px; }
 .reco-level .reco-item__qty { font-size: 1rem; }
 .reco-level .reco-item__qty:empty { display: none; }
 .reco-swap { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--r-pill); color: var(--text-2); font-size: .88rem; white-space: nowrap; }
@@ -710,6 +710,10 @@ a.reco-item__name:hover { text-decoration: underline; text-underline-offset: 3px
 .reco-swap select option, .reco-swap select optgroup { background: var(--surface-2); color: var(--text); }
 .reco-swap:focus-within { outline: 2px solid var(--blue); outline-offset: -2px; }
 .reco-common { margin-top: 36px; }
+.reco-ou { display: inline-flex; gap: 4px; margin: 0 0 18px; padding: 4px; border-radius: var(--r-pill); background: var(--surface-2); }
+.reco-ou__item { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: var(--r-pill); color: var(--text-2); text-decoration: none; font-size: .95rem; white-space: nowrap; }
+.reco-ou__item:hover { color: var(--text); }
+.reco-ou__item[aria-current] { background: var(--surface-3); color: var(--text); }
 /* Synoptique et liaisons (salles divisibles, projets multi-zones) */
 .reco-syn { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .reco-syn > * { min-width: 0; }
@@ -1269,7 +1273,10 @@ body.has-tour .toast { bottom: 200px; }
   .reco-choice__item { padding: 10px 6px; justify-items: center; align-content: center; text-align: center; border-radius: 14px; }
   .reco-choice__name { font-size: 1rem; }
   .reco-choice__desc, .reco-choice__count { display: none; }
-  .reco-level .reco-item { gap: 10px; padding: 8px 4px 8px 12px; }
+  .reco-level .reco-item { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 10px; padding: 6px 8px 10px 14px; }
+  .reco-level .reco-item .reco-item__main { grid-column: 2 / -1; }
+  .reco-level .reco-item .pj-step { grid-column: 2; justify-self: start; }
+  .reco-level .reco-item.is-included { padding-bottom: 6px; }
 }
 
 /* Fiche produit : dernière version de firmware connue */
@@ -1365,15 +1372,12 @@ body.has-tour .toast { bottom: 200px; }
 .reco-item__pick input { width: 22px; height: 22px; accent-color: var(--blue); }
 .reco-item.is-off .reco-item__main, .reco-item.is-off .reco-item__pick span { opacity: .45; }
 .reco-bar { position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 24px calc(-1 * clamp(14px, 3.5vw, 32px)) calc(-1 * clamp(22px, 3.5vw, 32px)); padding: 12px clamp(14px, 3.5vw, 32px); background: var(--bar-bg); border-top: 1px solid var(--line-strong); border-radius: 0 0 var(--r-lg) var(--r-lg); }
-.reco-bar__levels { display: flex; gap: 8px; }
 .pj-row__edit { color: var(--blue-ink); font-size: .9rem; }
 .pj-row[open] .pj-row__edit { visibility: hidden; }
-@media (max-width: 700px) { .reco-bar__levels { display: none; } .reco-bar .btn { width: 100%; } }
+@media (max-width: 700px) { .reco-bar .btn { width: 100%; } }
 .reco-result { overflow: visible; }
 .reco-result .panel__body { padding-top: clamp(20px, 3.5vw, 32px); }
 .reco-calc--fold > summary { min-height: 44px; display: flex; align-items: center; color: var(--blue-ink); cursor: pointer; }
-.reco-bar__levels .chip-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: var(--r-pill); color: var(--text-2); text-decoration: none; }
-.reco-bar__levels .chip-link[aria-current="true"] { background: var(--surface-3); color: var(--text); }
 
 /* Projet : matériel en cartes, choix dans le catalogue, descriptif */
 .pj-tile { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 14px; background: var(--blue-soft); color: var(--blue-ink); }
@@ -1603,3 +1607,11 @@ body:has(.pj-undo) .toast { bottom: 96px; }
 .pj-item__del { margin: 0 -6px 0 -4px; }
 @media (max-width: 600px) { .pj-item__del { display: none; } }
 @media print { .pj-undo { display: none; } }
+
+/* Trouver le matériel : fiche au clic, quantité, retour au projet */
+.reco-item__open { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 500; text-align: left; cursor: pointer; }
+.reco-item__open:hover { color: var(--blue-ink); }
+.reco-back { margin: 0 0 8px; }
+.reco-back, .reco-bar__back { border-color: var(--line-strong); }
+.pj-sheet__why { margin: 0; color: var(--text-2); line-height: 1.5; }
+@media (max-width: 700px) { .reco-bar__back, .reco-bar > span { display: none; } }
