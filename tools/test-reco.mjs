@@ -38,10 +38,15 @@ eq('distance demandée seulement avec une régie', ['non', 'oui'].map(regie => E
 eq('réunion', mics(reu('plafond', 'libre'), 'confort'), [['shure-mxa920', 1]]);
 eq('réunion Biamp plafond', mics(reu('plafond', 'biamp'), 'confort').filter(x => /tcm|ttm|mxa/.test(x[0])), [['biamp-parle-tcm-x', 2]]);
 eq('réunion Biamp table', mics(reu('table', 'biamp'), 'premium').filter(x => /tcm|ttm|mxa/.test(x[0])), [['biamp-parle-ttm-x', 5]]);
-for (const n of ['essentiel', 'confort', 'premium']) for (const m of ['libre', 'yealink', 'neat', 'biamp']) for (const t of ['plafond', 'suspendu', 'table']) for (const visio of ['byod', 'salle']) {
+for (const n of ['essentiel', 'confort', 'premium']) for (const m of ['libre', 'yealink', 'neat', 'biamp']) for (const t of ['plafond', 'suspendu', 'table']) for (const visio of ['byod', 'salle', 'deux']) {
   const l = mics(reu(t, m, { visio }), n).filter(x => !/vbc|a900/.test(x[0]));
   eq('un seul modèle de micro : ' + [n, m, t, visio], l.length === 1 && l[0][1] > 0, true);
   eq('un seul DSP : ' + [n, m, t, visio], items(reu(t, m, { visio }), n).filter(x => /p300|ap08|devio/.test(x[0])).length <= 1, true);
+}
+for (const jauge of [6, 20]) for (const m of ['libre', 'neat', 'biamp', 'huddly', 'aver']) for (const n of ['essentiel', 'confort', 'premium']) {
+  const get = visio => items(reu('plafond', m, { visio, jauge }), n).map(x => x[0]).sort(), share = /clickshare|vch51/;
+  eq('les deux, même système que la salle dédiée : ' + [jauge, m, n], get('deux').filter(x => !share.test(x)), get('salle').filter(x => !share.test(x)));
+  eq('les deux, un accès pour le portable : ' + [jauge, m, n], get('deux').filter(x => share.test(x)), [m === 'libre' && n === 'premium' ? 'yealink-vch51-pro' : 'barco-clickshare-cx-50-gen-2']);
 }
 console.log(ok + '/' + (ok + ko) + ' tests réussis');
 process.exit(ko ? 1 : 0);

@@ -351,6 +351,7 @@ Le parcours (`#/recommander`) pose des questions **chiffrées** (type d'événem
 
 1. **Dimensionnement calculé** : surface, hauteur et diagonale d'image, nombre d'enceintes, de micros de plafond, de distributeurs d'antennes. Chaque calcul affiche sa source ; les repères non issus d'une notice sont marqués **À valider**.
 2. **Composition par blocs** : micros, traitement, sonorisation, affichage, visio, captation, réseau… Dans chaque bloc, une règle (condition + niveaux) choisit les produits et leurs quantités (nombre ou formule).
+   Sur la configuration proposée, l'équipe règle les quantités, décoche, remplace et ouvre la fiche d'un produit sans quitter la page. Chaque switch affiche ses ports, son budget PoE (`projets.json › compatibilite.switchs`) et ce qu'il en reste.
 3. **Contrôles de cohérence**, affichés en alertes avec une solution : budget et ports PoE des switchs (tables de `outils.json`), produits audio/vidéo sur IP sans réseau dédié, nombre de micros HF par bande de 44 MHz, longueur de liaison au-delà de 100 m en Ethernet, règles libres.
 4. **Trois niveaux** (Essentiel, Confort, Premium) : on clique sur un niveau pour l'afficher, en haut de la page ou dans la barre du bas. Chaque produit se **remplace** par un autre de la même famille (le même type en premier) ; ses caractéristiques sont sur sa fiche.
 
@@ -388,6 +389,7 @@ Toutes les réponses sont dans l'adresse (`#/recommander?type=conf&jauge=300…`
 - Messages et justifications acceptent des valeurs entre accolades : `{nb_enceintes} enceintes pour {surface_salle} m²`.
 - **Lignes hors catalogue** : une ligne peut porter un `libelle` au lieu d'un `produit` (accessoire, élément d'un pack), avec `inclus` (le produit qui la contient, sans quantité au devis), `source` (lien vers la fiche constructeur) et `status: "draft"`.
 - **Synoptique** : `zones` (colonnes, dans l'ordre), `types_liaison` (`label`, `liaison` = identifiant de la table des longueurs de `outils.json`, `couleur` 0 à 7), et sur chaque ligne `repere` + `zone`. `liaisons` : `{ "de": "s1_ecran", "port_de": "HDMI", "vers": "s1_tx", "port_vers": "HDMI", "type": "hdmi", "longueur": "distance_baie", "si": "distance_baie > 5" }`. Une liaison n'apparaît que si ses deux repères sont dans la configuration.
+- **Réponse équivalente** : une question peut porter `ou` (l'identifiant d'une autre question) et `optionnelle: true` : la superficie remplace ainsi la longueur et la largeur, estimées par un calcul `deduit: true`.
 - `meta.quantites` : formule de quantité par produit, utilisée quand ce produit en remplace un autre (couverture différente d'un micro à l'autre).
 - `meta.question_marque` désigne la question dont les réponses portent une `marque`.
 - **Plusieurs salles** : `meta.salles = { "nombre": "nb_salles", "max": 4, "si": "type == \"salles\"" }`. Une question, un calcul, un bloc, une zone ou une liaison marqués `"par_salle": true` sont répétés : la question `superficie` devient `superficie_1`, `superficie_2`… et, dans un bloc par salle, `superficie` désigne la salle en cours ; `{salle}` et `{maitre}` sont remplacés dans les repères, zones et libellés.

@@ -385,6 +385,10 @@
         {
           "id": "salle",
           "label": "Système de salle dédié (Teams Rooms ou équivalent)"
+        },
+        {
+          "id": "deux",
+          "label": "Les deux : système de salle, ou portable d'un participant"
         }
       ],
       "si": "type == \"reunion\" et non (ecosysteme == \"yealink\")"
@@ -1173,7 +1177,7 @@
           "note": "Diagonale d'au moins {diagonale_pouces} pouces."
         },
         {
-          "si": "type == \"reunion\" et visio == \"salle\"",
+          "si": "type == \"reunion\" et visio dans [\"salle\", \"deux\"]",
           "niveaux": [
             "premium"
           ],
@@ -1389,7 +1393,7 @@
           ]
         },
         {
-          "si": "type == \"reunion\" et visio == \"salle\" et jauge <= 8",
+          "si": "type == \"reunion\" et visio dans [\"salle\", \"deux\"] et jauge <= 8",
           "niveaux": [
             "essentiel"
           ],
@@ -1408,7 +1412,7 @@
           ]
         },
         {
-          "si": "type == \"reunion\" et visio == \"salle\" et jauge <= 8",
+          "si": "type == \"reunion\" et visio dans [\"salle\", \"deux\"] et jauge <= 8",
           "niveaux": [
             "confort"
           ],
@@ -1426,7 +1430,7 @@
           ]
         },
         {
-          "si": "type == \"reunion\" et visio == \"salle\" et jauge <= 8",
+          "si": "type == \"reunion\" et visio dans [\"salle\", \"deux\"] et jauge <= 8",
           "niveaux": [
             "premium"
           ],
@@ -1445,7 +1449,7 @@
           ]
         },
         {
-          "si": "type == \"reunion\" et visio == \"salle\"",
+          "si": "type == \"reunion\" et visio dans [\"salle\", \"deux\"]",
           "niveaux": [
             "essentiel",
             "confort"
@@ -1464,7 +1468,7 @@
           ]
         },
         {
-          "si": "type == \"reunion\" et visio == \"salle\"",
+          "si": "type == \"reunion\" et visio dans [\"salle\", \"deux\"]",
           "niveaux": [
             "premium"
           ],
@@ -1516,7 +1520,7 @@
           ]
         },
         {
-          "si": "type == \"reunion\" et jauge > 8 et visio == \"salle\" et non (ecosysteme == \"yealink\") et non (type_micro == \"suspendu\" ou type_micro == \"table\") et non (ecosysteme == \"biamp\")",
+          "si": "type == \"reunion\" et jauge > 8 et visio dans [\"salle\", \"deux\"] et non (ecosysteme == \"yealink\") et non (type_micro == \"suspendu\" ou type_micro == \"table\") et non (ecosysteme == \"biamp\")",
           "niveaux": [
             "premium"
           ],
@@ -1550,7 +1554,7 @@
           ]
         },
         {
-          "si": "type == \"reunion\" et jauge > 8 et non (niveau == \"premium\" et visio == \"salle\" et non (type_micro == \"suspendu\" ou type_micro == \"table\")) et non (ecosysteme == \"yealink\")",
+          "si": "type == \"reunion\" et jauge > 8 et non (niveau == \"premium\" et visio dans [\"salle\", \"deux\"] et non (type_micro == \"suspendu\" ou type_micro == \"table\")) et non (ecosysteme == \"yealink\")",
           "items": [
             {
               "produit": "shure-p300",
@@ -1694,7 +1698,7 @@
           ]
         },
         {
-          "si": "type == \"reunion\" et jauge > 8 et visio == \"salle\" et non (ecosysteme == \"yealink\") et non (type_micro == \"suspendu\" ou type_micro == \"table\") et ecosysteme == \"biamp\"",
+          "si": "type == \"reunion\" et jauge > 8 et visio dans [\"salle\", \"deux\"] et non (ecosysteme == \"yealink\") et non (type_micro == \"suspendu\" ou type_micro == \"table\") et ecosysteme == \"biamp\"",
           "niveaux": [
             "premium"
           ],
@@ -1793,6 +1797,29 @@
               "produit": "barco-clickshare-cx-50-gen-2",
               "qte": 1,
               "pourquoi": "Double écran, sans fil et filaire 4K."
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et visio == \"deux\" et ecosysteme == \"libre\"",
+          "niveaux": [
+            "premium"
+          ],
+          "items": [
+            {
+              "produit": "yealink-vch51-pro",
+              "qte": 1,
+              "pourquoi": "Branche un portable en USB-C sur le système de salle (compatible MVC S40 et S80)."
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et visio == \"deux\" et non (ecosysteme == \"yealink\")",
+          "items": [
+            {
+              "produit": "barco-clickshare-cx-50-gen-2",
+              "qte": 1,
+              "pourquoi": "Passe du système de salle au portable d'un participant, avec la caméra et les micros de la salle."
             }
           ]
         },
@@ -2513,6 +2540,20 @@
     }
   ],
   "controles": [
+    {
+      "type": "regle",
+      "si": "type == \"reunion\" et visio == \"deux\" et non (ecosysteme == \"yealink\") et non (ecosysteme == \"libre\" et niveau == \"premium\")",
+      "niveau": "alerte",
+      "message": "Système de salle et portable : la caméra et les micros passent en USB par le ClickShare CX-50 Gen 2 (firmware 2.16 minimum, fonction « Flexible Meeting Rooms »). Vérifier que le système de salle choisi est dans la liste des périphériques validés par Barco.",
+      "source": "Barco, article 8863"
+    },
+    {
+      "type": "regle",
+      "si": "type == \"reunion\" et visio == \"deux\" et ecosysteme == \"libre\" et niveau == \"premium\"",
+      "niveau": "alerte",
+      "message": "Système de salle et portable : le VCH51 Pro se branche en USB-C sur le portable. Faire confirmer par Yealink que la caméra et les micros de la salle sont bien utilisables depuis le portable.",
+      "source": "Fiche Yealink VCH51 Pro"
+    },
     {
       "type": "regle",
       "si": "superficie_salle > 0",
