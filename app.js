@@ -535,10 +535,10 @@
     if (parts[0] === 'd' && parts[1]) {
       return { view: 'diag', symptomId: parts[1], path: parts.slice(2) };
     }
-    if (parts[0] === 'diagnostic') return { view: 'home' };
+    const param = k => { const m = (raw.split('?')[1] || '').match(new RegExp('(?:^|&)' + k + '=([^&]*)')); try { return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : ''; } catch { return m[1]; } };
+    if (parts[0] && parts[0].split('?')[0] === 'diagnostic') return { view: 'home', q: param('q') };
     if (parts[0] && parts[0].split('?')[0] === 'veille') {
-      const f = (raw.split('?')[1] || '').match(/(?:^|&)f=([^&]*)/);
-      return { view: 'news', filter: f ? decodeURIComponent(f[1]) : 'all' };
+      return { view: 'news', filter: param('f') || 'all', q: param('q') };
     }
     if (parts[0] === 'journal') return { view: 'journal' };
     if (EXTRA_PAGES.includes(parts[0] && parts[0].split('?')[0])) {
@@ -681,6 +681,7 @@
       renderDiag(symptom, path);
     } else {
       trackNav();
+      if (route.q) { state.query = route.q; state.filter = 'all'; }
       renderHome();
     }
   }
@@ -974,9 +975,10 @@
     showView('hub');
     renderCrumbs([{ label: 'Accueil' }]);
     state.lastRenderedHash = null;
-    loadProjets().then(P => P.recent(3)).then(list => { $('#hub-projects').hidden = !list.length; $('#hub-projects-list').replaceChildren(...list); }).catch(err => console.error('[DIAG·SAV] projets :', err));
+    loadProjets().then(async P => { const list = await P.recent(3); $('#hub-new').replaceChildren(P.nouveau()); $('#hub-projects').hidden = !list.length; $('#hub-projects-list').replaceChildren(...list); }).catch(err => console.error('[DIAG·SAV] projets :', err));
   }
 
+  const newsSearch = (items, q) => { const toks = tokenize(q); return toks.length ? items.filter(it => { const t = normalize([it.title, it.summary, it.action].join(' ')); return toks.every(k => t.includes(k)); }) : items; };
   let gTimer = null, gSeq = 0;
   async function runGlobalSearch(query) {
     const box = $('#gsearch-results');
@@ -985,20 +987,19 @@
     if (!q) { box.replaceChildren(); box.hidden = true; return; }
     const groups = [];
     // symptômes (déjà en mémoire)
-    const sym = search(q, 'all').slice(0, 5);
-    if (sym.length) groups.push({ title: 'Diagnostic', items: sym.map(s => ({ href: diagHash(s.id, [s.start]), label: s.title, sub: categoryOf(s).label, pid: state.searchHints.get(s.id) })) });
+    const sym = search(q, 'all');
+    if (sym.length) groups.push({ title: 'Diagnostic', n: sym.length, href: '#/diagnostic?q=' + encodeURIComponent(q), items: sym.slice(0, 3).map(s => ({ href: diagHash(s.id, [s.start]), label: s.title, sub: categoryOf(s).label, pid: state.searchHints.get(s.id) })) });
     // produits (catalogue chargé à la demande)
     try {
       await loadCatalogue();
       const pr = productSearch(q);
-      if (pr.results.length && !pr.partial) groups.push({ title: 'Produits', items: pr.results.slice(0, 5).map(r => ({ href: '#/produits/' + encodeURIComponent(r.entry.id), label: productLabel(r.entry.pr), sub: r.entry.pr.type + ' · ' + productSourceLabel(r.entry.pr) })) });
+      if (pr.results.length && !pr.partial) groups.push({ title: 'Produits', n: pr.results.length, href: '#/produits?q=' + encodeURIComponent(q), items: pr.results.slice(0, 3).map(r => ({ href: '#/produits/' + encodeURIComponent(r.entry.id), label: productLabel(r.entry.pr), sub: r.entry.pr.type + ' · ' + productSourceLabel(r.entry.pr) })) });
     } catch { /* catalogue indisponible : on ignore */ }
     // veille
     try {
       const news = state.preview && state.previewNews ? state.previewNews : await loadJson('data/news.json');
-      const toks = tokenize(q);
-      const hits = (news.items || []).filter(it => { const t = normalize([it.title, it.summary, it.action].join(' ')); return toks.length && toks.every(k => t.includes(k)); });
-      if (hits.length) groups.push({ title: 'Veille', items: hits.slice(0, 5).map(it => ({ href: '#/veille' + (it.category ? '?f=' + encodeURIComponent(it.category) : ''), label: it.title, sub: fmtDate(it.date) })) });
+      const hits = newsSearch(news.items || [], q);
+      if (hits.length) groups.push({ title: 'Veille', n: hits.length, href: '#/veille?q=' + encodeURIComponent(q), items: hits.slice(0, 3).map(it => ({ href: '#/veille?q=' + encodeURIComponent(it.title), label: it.title, sub: fmtDate(it.date) })) });
     } catch { /* veille indisponible : on ignore */ }
     if (seq !== gSeq) return;   // une recherche plus récente est en cours
     const all = groups.flatMap(g => g.items);
@@ -1009,7 +1010,7 @@
       return;
     }
     box.replaceChildren(...groups.map(g => h('section', { class: 'gresults__group' },
-      h('h2', { class: 'gresults__title' }, g.title),
+      h('h2', { class: 'gresults__head' }, h('a', { class: 'gresults__cat', href: g.href }, h('span', { class: 'gresults__title' }, g.title), h('span', { class: 'gresults__all' }, g.n > 1 ? 'Voir les ' + g.n : 'Voir', h('span', { 'aria-hidden': 'true' }, ' →')))),
       h('ul', { class: 'gresults__list' }, g.items.map(it => h('li', null,
         h('a', { class: 'gresults__item', href: it.href, onclick: () => { state.focusProduct = it.pid || null; } },
           h('span', { class: 'gresults__label' }, it.label),
@@ -2545,7 +2546,7 @@
         [['Même type', alts.filter(a => a[2])], ['Même famille', alts.filter(a => !a[2])]].filter(g => g[1].length).map(([lbl, list]) =>
           h('optgroup', { label: lbl }, list.map(([id, p]) => h('option', { value: id, selected: id === it.product ? true : null }, productLabel(p) + (projets && projets.capacite(id, true) ? ' (' + projets.capacite(id, true) + ')' : ''))))))) : null;
       const cap = projets && projets.capacite(it.product), left = cap && simu && !recoOff(it.skip, it) ? simu.reste(it.product) : '';
-      return line('', [it.deja || '', it.product !== it.original ? 'Remplace ' + first : '', cap, left].filter(Boolean).flatMap((t, i) => i ? [h('br'), t] : [t]), tool);
+      return line('', [it.deja || '', it.product !== it.original ? 'Remplace ' + first : '', it.couvert && recoOff(it.skip, it) ? '' : cap, left].filter(Boolean).flatMap((t, i) => i ? [h('br'), t] : [t]), tool);
     };
 
     const alertList = list => h('ul', { class: 'reco-alerts' }, list.map(a => {
@@ -2713,14 +2714,14 @@
     const cats = data.categories || [];
     const items = [...(data.items || [])].sort((a, b) => String(b.date).localeCompare(String(a.date)));
     const filter = cats.some(c => c.id === route.filter) ? route.filter : 'all';
-    const shown = filter === 'all' ? items : items.filter(it => it.category === filter);
+    const found = route.q ? newsSearch(items, route.q) : items, shown = filter === 'all' ? found : found.filter(it => it.category === filter), keep = route.q ? 'q=' + encodeURIComponent(route.q) : '';
     const impacts = data.impacts || {};
     const catLabel = id => (cats.find(c => c.id === id) || {}).label || id;
 
     const filters = h('nav', { class: 'filters filters--text', 'aria-label': 'Filtrer la veille' },
       [{ id: 'all', label: 'Tout' }, ...cats].map(c => {
-        const n = c.id === 'all' ? items.length : items.filter(it => it.category === c.id).length;
-        return h('a', { class: 'ftext', href: '#/veille' + (c.id === 'all' ? '' : '?f=' + encodeURIComponent(c.id)), 'aria-current': c.id === filter ? 'true' : null },
+        const n = c.id === 'all' ? found.length : found.filter(it => it.category === c.id).length, qs = [c.id === 'all' ? '' : 'f=' + encodeURIComponent(c.id), keep].filter(Boolean).join('&');
+        return h('a', { class: 'ftext', href: '#/veille' + (qs ? '?' + qs : ''), 'aria-current': c.id === filter ? 'true' : null },
           c.label, h('span', { class: 'ftext__n' }, String(n)));
       }));
 
@@ -2749,7 +2750,8 @@
       state.newsIssues.length ? h('p', { class: 'reco-warn' }, '⚠ ' + state.newsIssues.length + ' anomalie(s) dans data/news.json (détail dans la console).') : null,
       filters,
       h('p', { class: 'visually-hidden', 'aria-live': 'polite' }, shown.length + ' actualité' + (shown.length > 1 ? 's' : '') + ' affichée' + (shown.length > 1 ? 's' : '')),
-      shown.length ? h('ul', { class: 'news-list' }, shown.map(card)) : h('p', { class: 'empty' }, 'Aucune actualité dans cette catégorie.'),
+      route.q ? h('p', { class: 'news-q' }, h('a', { class: 'pj-tag', href: '#/veille' + (filter === 'all' ? '' : '?f=' + encodeURIComponent(filter)), 'aria-label': 'Enlever la recherche ' + route.q }, '« ' + truncate(route.q, 60) + ' »', h('span', { 'aria-hidden': 'true' }, '✕'))) : null,
+      shown.length ? h('ul', { class: 'news-list' }, shown.map(card)) : h('p', { class: 'empty' }, route.q ? 'Aucune actualité pour cette recherche.' : 'Aucune actualité dans cette catégorie.'),
       (data.meta && data.meta.note) ? h('p', { class: 'muted news-note' }, data.meta.note) : null
     ].filter(Boolean));
   }
@@ -3132,6 +3134,7 @@
   /* index.html et app.js doivent être de la même version. Sinon index.html reprend les bons fichiers (DIAGSAV_HEAL). */
   const APP_VERSION = '1.38.0';
   window.DIAGSAV_VERSION = APP_VERSION;
+  { const v = document.getElementById('site-version'); if (v) v.textContent = 'Version ' + APP_VERSION; }
   const pageVersion = (document.querySelector('meta[name="diagsav-version"]') || {}).content;
   if (pageVersion !== APP_VERSION) {
     console.warn('[DIAG·SAV] Versions différentes : page ' + pageVersion + ', script ' + APP_VERSION);

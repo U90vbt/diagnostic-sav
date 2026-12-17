@@ -44,7 +44,6 @@
     return h('div', { class: 'panel pp-error' }, h('p', null, 'Données indisponibles. '), h('code', null, err.message || String(err)));
   }
 
-  /** Liste déroulante de produits, groupée par famille (ordre de decisions.json). */
   /** Recherche de produit et ajout à un projet : fournis par projets.js. À appeler avant d'afficher un champ de recherche. */
   let P = null;
   const loadSearch = async () => { P = P || await A.loadProjets(); await P.pret(); return P; };
@@ -62,59 +61,25 @@
      Le projet
      ======================================================================= */
   async function pageProjet(root) {
-    A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Le projet' }]);
+    A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'À propos' }]);
     let P;
     try { P = await A.loadJson('data/projet.json'); } catch (err) { fill(root, errorBox(err)); return; }
     const d = A.data();
     const nodes = Object.values(d.nodes);
     const opt = async (path) => { try { return await A.loadJson(path); } catch { return null; } };
-    const [reco, news, form] = await Promise.all([opt('data/reco.json'), opt('data/news.json'), opt('data/formation.json')]);
-    const stats = [
-      [d.symptoms.size, 'symptômes'],
-      [nodes.filter(n => n.type === 'question').length, 'questions'],
-      [nodes.filter(n => n.type === 'result').length, 'résultats'],
-      [d.products.size, 'produits'],
-      [reco ? (reco.modules || []).length : 0, 'blocs avant-vente'],
-      [news ? news.items.length : 0, 'actualités'],
-      [form ? form.tutoriels.length : 0, 'tutoriels']
-    ];
-    const c = P.candidature || {};
-    fill(root, 
-      header('Le projet', 'Un assistant de terrain pour le support technique audiovisuel', P.accroche),
-      h('div', { class: 'pp-intro' },
-        h('p', { class: 'pp-intro__text' }, c.texte),
-        h('div', { class: 'pp-actions' },
-          h('a', { class: 'btn btn--primary', href: '#/visite' }, 'Visite guidée (6 scénarios)'),
-          h('a', { class: 'btn btn--ghost', href: '#/' }, 'Explorer le site'))),
-      h('ul', { class: 'pp-stats', 'aria-label': 'Le site en chiffres' },
-        stats.map(([n, l]) => h('li', null, h('span', { class: 'pp-stats__n' }, String(n)), h('span', { class: 'pp-stats__l' }, l)))),
-      (P.missions || []).length ? section('Missions couvertes',
-        h('p', { class: 'pp-p' }, 'Les six missions du poste, et où les voir dans le site.'),
-        h('ol', { class: 'pp-grid pp-grid--3 pp-missions' }, P.missions.map((m, i) => {
-          const tour = m.visite && (P.visite || []).find(v => v.id === m.visite);
-          return h('li', { class: 'pp-card' },
-            h('span', { class: 'hcard__num' }, num2(i)),
-            h('h3', { class: 'pp-card__title' }, m.titre),
-            h('p', { class: 'pp-card__text' }, m.texte),
-            h('p', { class: 'pp-card__links' }, (m.liens || []).map((l, j) => [j ? ' · ' : '', h('a', { href: l.hash }, l.label)])),
-            tour ? h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: () => startTour(tour.id),
-              'aria-label': 'Visite guidée : ' + tour.titre }, 'Visite · ' + tour.etapes.length + ' étapes') : null);
-        }))) : null,
-      section('Le besoin', (P.besoin || []).map(t => h('p', { class: 'pp-p' }, t))),
-      section('Les choix',
-        h('ol', { class: 'pp-grid' }, (P.choix || []).map((x, i) => h('li', { class: 'pp-card' },
-          h('span', { class: 'hcard__num' }, num2(i)), h('h3', { class: 'pp-card__title' }, x.titre), h('p', { class: 'pp-card__text' }, x.texte))))),
-      section('Détail, mission par mission',
-        h('div', { class: 'pp-table-wrap' },
-          h('table', { class: 'pp-table' },
-            h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Mission'), h('th', { scope: 'col' }, 'Dans le site'), h('th', { scope: 'col' }, h('span', { class: 'visually-hidden' }, 'Lien')))),
-            h('tbody', null, (P.competences || []).map(x => h('tr', null,
-              h('th', { scope: 'row' }, x.exigence), h('td', null, x.preuve),
-              h('td', null, x.lien ? h('a', { class: 'pp-go', href: x.lien, 'aria-label': 'Voir : ' + x.exigence }, 'Voir →') : null))))))),
-      P.methode ? section('Méthode', h('p', { class: 'pp-p' }, P.methode)) : null,
-      section('Historique',
-        h('ol', { class: 'pp-timeline' }, (P.versions || []).map(v => h('li', null,
-          h('time', { datetime: v.date }, fmtDate(v.date)), h('strong', null, v.titre), h('span', null, v.texte))))));
+    const form = await opt('data/formation.json'), brands = new Set([...d.products.values()].map(p => p.brand)).size;
+    const stats = [[d.products.size, 'produits'], [brands, 'marques'], [d.symptoms.size, 'pannes guidées'], [form ? form.tutoriels.length : 0, 'tutoriels']];
+    const cards = (list, cls, num) => h(num ? 'ol' : 'ul', { class: 'pp-grid ' + cls }, (list || []).map((x, i) => h('li', { class: 'pp-card' }, num ? h('span', { class: 'ab-step' }, String(i + 1)) : null, h('h3', { class: 'pp-card__title' }, x.titre), h('p', { class: 'pp-card__text' }, x.texte))));
+    fill(root,
+      header('', P.titre, P.accroche),
+      h('div', { class: 'pp-actions ab-go' }, h('a', { class: 'btn btn--primary', href: '#/projets' }, 'Créer un projet'), h('a', { class: 'btn', href: '#/visite' }, 'Visite guidée')),
+      section('Comment ça marche', cards(P.etapes, 'ab-steps', true)),
+      h('ul', { class: 'pp-stats', 'aria-label': 'Le site en chiffres' }, stats.map(([n, l]) => h('li', null, h('span', { class: 'pp-stats__n' }, String(n)), h('span', { class: 'pp-stats__l' }, l)))),
+      section('À savoir', cards(P.savoir, 'ab-know', false)),
+      section('Aussi dans le site', h('ul', { class: 'ab-links' }, (P.aussi || []).map(([href, l]) => h('li', null, h('a', { class: 'pj-tag', href }, l))))),
+      h('details', { class: 'pfold ab-log' }, h('summary', { class: 'pfold__head' }, h('h2', { class: 'pfold__title' }, 'Historique'), h('span', { class: 'pfold__count' }, 'Version ' + window.DIAGSAV_VERSION)),
+        h('div', { class: 'pfold__body' }, h('ol', { class: 'pp-timeline' }, (P.versions || []).slice().reverse().map(v => h('li', null, h('time', { datetime: v.date }, fmtDate(v.date)), h('strong', null, v.titre), h('span', null, v.texte)))))),
+      h('p', { class: 'pp-note' }, P.methode));
     focusTitle(root);
   }
 
@@ -462,7 +427,7 @@
     fill(root, 
       header('Catalogue produit', 'Comparer des produits', 'Choisissez deux ou trois produits du catalogue. Les différences sont en bleu.'),
       h('div', { class: 'pp-cmp-pick' }, slots),
-      cols.length ? h('div', { class: 'pp-table-wrap' }, h('table', { class: 'pp-table pp-cmp' },
+      cols.length ? h('div', { class: 'pp-table-wrap' }, h('table', { class: 'pp-table pp-cmp', style: '--n:' + cols.length },
         h('thead', null, h('tr', null, h('td', null), cols.map(c => h('th', { scope: 'col' }, h('a', { href: '#/produits/' + encodeURIComponent(c.id) }, A.productLabel(c.p)),
           c.p.status === 'draft' ? [' ', h('span', { class: 'badge badge--draft' }, 'À valider')] : null,
           h('button', { type: 'button', class: 'btn btn--small cmp-add', 'aria-label': 'Ajouter ' + A.productLabel(c.p) + ' à un projet', onclick: () => P.ajouterA(c.id) }, 'Ajouter à un projet'))))),

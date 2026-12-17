@@ -48,5 +48,9 @@ for (const jauge of [6, 20]) for (const m of ['libre', 'neat', 'biamp', 'huddly'
   eq('les deux, même système que la salle dédiée : ' + [jauge, m, n], get('deux').filter(x => !share.test(x)), get('salle').filter(x => !share.test(x)));
   eq('les deux, un accès pour le portable : ' + [jauge, m, n], get('deux').filter(x => share.test(x)), [m === 'libre' && n === 'premium' ? 'yealink-vch51-pro' : 'barco-clickshare-cx-50-gen-2']);
 }
+for (const type of ['conf', 'reunion']) for (const n of ['essentiel', 'confort', 'premium']) {
+  const has = (type_affichage, o = {}) => { const l = items({ ...(type === 'conf' ? conf('table') : reu('table', 'libre')), type_affichage, nb_ecrans: 3, ...o }, n), q = re => l.filter(x => re.test(x[0])).reduce((t, x) => t + x[1], 0); return [q(/^(epson|barco-g)/) > 0, q(/philips|sharp|iiyama|meetingdisplay/)]; };
+  eq('affichage ' + type + ' ' + n, [has('ecran'), has('projecteur'), has('deux')], [[false, 3], [true, 0], [true, 3]]);
+}
 console.log(ok + '/' + (ok + ko) + ' tests réussis');
 process.exit(ko ? 1 : 0);

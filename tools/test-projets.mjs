@@ -141,5 +141,20 @@ ok('import nettoyé', E.clean({ nom: 'X', id: '<b>', besoins: 'x', materiel: [nu
   ok('produits similaires', E.similar(L, L[0]).map(x => x.id).join() === 'c,b', E.similar(L, L[0]).map(x => x.id));
   ok('sans redite', E.sansRedite(['100 V / basse impédance', 'Versions Dante', '100 V et basse impédance', 'Versions Dante ; rack inclus']).join('|') === '100 V / basse impédance|Versions Dante ; rack inclus', E.sansRedite(['100 V / basse impédance', 'Versions Dante', '100 V et basse impédance', 'Versions Dante ; rack inclus']));
 }
+{
+  const R = (nom, qte, roles, existant = false) => ({ nom, qte, roles, existant });
+  const t = E.explain([R('Micro A', 2, ['micros']), R('DSP B', 1, ['dsp']), R('HP C', 4, ['enceintes']), R('Ampli D', 1, ['ampli']), R('Vidéo E', 1, ['projecteur'], true), R('Switch F', 1, ['switch'])], true);
+  ok('explication', t === 'L\'image est projetée par Vidéo E.\nLes voix sont captées par 2 Micro A. Le son est réglé par DSP B. Il sort par les enceintes (4 HP C), alimentées par Ampli D.\nLes appareils en réseau sont reliés entre eux par Switch F, qui alimente aussi ceux en PoE.\nDéjà sur place et conservé : Vidéo E.', t);
+  ok('explication vide', E.explain([]) === '');
+  const p = E.create({ nom: 'N' }), suite = [E.suggest(p, 'a'), p.fonctionnement];
+  E.suggest(p, 'b'); suite.push(p.fonctionnement); p.fonctionnement = 'à moi'; suite.push(E.suggest(p, 'c'), p.fonctionnement);
+  ok('explication tenue à jour tant qu\'elle n\'est pas réécrite', suite.join() === 'true,a,b,false,à moi', suite);
+  const f = [{ id: 'micros', familles: ['mic'], accessoires: ['kit'] }, { id: 'visio', familles: ['visio'], sauf: ['pc'] }, { id: 'ecran', familles: ['ecran'], aussi: ['board'] }];
+  ok('fonctions', [E.rolesOf({ id: 'board', famille: 'visio' }, f).join('+'), E.rolesOf({ id: 'pc', famille: 'visio' }, f).join('+'), E.accessoire('kit', f)].join() === 'visio+ecran,,true');
+  const c = E.comparaison([['Luminosité 500 cd/m²', '43 pouces', 'webOS'], ['Luminosité 500 cd/m²', '86 pouces, webOS']], [{ label: 'Taille', motif: 'pouces' }, { label: 'Lumière', motif: 'cd' }, { label: 'Système', motif: 'webOS' }]);
+  ok('comparaison par critère', c.map(x => x.label + ':' + x.diff + ':' + x.cells.map(l => l.length)).join(' ') === 'Taille:true:1,1 Lumière:false:1,1 Système:true:1,1', c);
+  const q = E.applyReco(E.create({ nom: 'N', materiel: [{ nom: 'Shure X', qte: '1', fourni: 'client' }] }), { niveau: 'Confort', besoin: [], points: [], liaisons: [], nomenclature: [{ marque: 'Shure', modele: 'X', qte: 1, bloc: 'Micros', type: 'Micro' }] }, '', '').projet;
+  ok('même modèle en place et ajouté', q.materiel.map(r => r.nom + r.qte + r.fourni).join() === 'Shure X1client,Shure X1', q.materiel);
+}
 console.log(`${n - ko}/${n} tests réussis`);
 process.exit(ko ? 1 : 0);

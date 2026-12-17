@@ -294,7 +294,7 @@ Le journal s'exporte en **CSV** (s'ouvre dans Excel) ou en **JSON**. Le responsa
 | Page | Adresse | Données |
 |---|---|---|
 | Le projet (étude de cas, missions du poste → preuves, historique) | `#/projet` | `data/projet.json` |
-| Visite guidée (3 scénarios, barre de guidage sur les vraies pages) | `#/visite` | `data/projet.json` (`visite`) |
+| Visite guidée (6 scénarios, barre de guidage sur les vraies pages) | `#/visite` | `data/projet.json` (`visite`) |
 | Outils réseau : budget PoE, débit vidéo, longueurs de liaison | `#/outils` | `data/outils.json` |
 | Formation : tutoriels, quiz, techniciens formés (export CSV) | `#/formation` | `data/formation.json` |
 | Comparer 2 ou 3 produits | `#/comparer?ids=a,b,c` | catalogue |
@@ -338,6 +338,9 @@ Onglet **Projets** (`#/projets`) : le cœur du site. Un projet se remplit en qua
 - **Produits associés** (fiche produit) : liens relevés dans les fiches (`catalogue.json › associes` ; `"lien": "compris"` si le produit fait partie du système), complétés par le matériel proposé ensemble (`reco.json`) et les règles de compatibilité (`projets.json`). Sans lien connu, le bloc n'apparaît pas.
 - **Pièces jointes** (`fichiers.js`) : fichiers gardés sur l'appareil, 25 Mo chacun au maximum, inclus dans la sauvegarde du projet. Un tableau `.xlsx` ou `.csv` joint dans Besoin ajoute ses exigences, dans Matériel ses appareils, si les titres de colonnes sont reconnus.
 - **Choisir du matériel** : filtres par type, caractéristique, marque, et ports ou budget PoE pour les switchs, avec le nombre d'appareils restants. Les caractéristiques proposées sont dans `data/projets.json › filtres` (`label`, `motif` cherché dans le type et les caractéristiques du catalogue, `familles` facultatif).
+- **Salle déjà équipée** : une ligne de matériel `fourni: "client"` est déjà sur place. « Trouver le matériel » la déduit ou décoche l'équivalent d'après `data/projets.json › fonctions` (familles, `aussi`, `sauf`, `accessoires`), et garde la proposition si l'appareil en place ne suffit pas.
+- **Explication du fonctionnement** : `explain` (`projets-engine.js`) écrit quelques phrases d'après ces fonctions ; elle suit le matériel tant que personne ne l'a réécrite.
+- **Critères de comparaison** : `data/projets.json › criteres`, utilisés par la fiche et par `#/comparer`.
 - **Fiche et comparaison** : `similar` (`projets-engine.js`) classe les produits de la même famille selon le type, les caractéristiques communes et les ports PoE. « Non précisé » veut dire absent du catalogue, pas absent du produit.
 - **Câblage proposé** : recalculé à chaque changement de matériel (`autoCable` dans `projets-engine.js`). Les switchs, les ports réseau et les liaisons connues sont marqués « proposé » ; une ligne modifiée n'est plus recalculée, une ligne supprimée ne revient pas (sauf « Les proposer à nouveau »). Sources : `outils.json` (PoE, budgets), `connectique.json` (ports) et `projets.json` (`reseau` : autres appareils réseau ; `raccordements` : liaisons par famille). Si plusieurs appareils pourraient convenir, rien n'est proposé ; si la fiche ne donne pas la classe PoE, la ligne indique « PoE à préciser ».
 - **Trames** : questions de départ de `data/projets.json`, non utilisées tant que le suivi est masqué.

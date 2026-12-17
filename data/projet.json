@@ -1,138 +1,101 @@
 {
   "meta": {
-    "version": "1.1.0",
-    "updated": "2026-11-24"
+    "version": "2.0.0",
+    "updated": "2026-12-17"
   },
-  "candidature": {
-    "texte": "Ce site accompagne ma candidature au poste de Conseiller technique. Plutôt que de décrire mon intérêt pour le métier, j'ai construit un outil qui en couvre les missions : diagnostic SAV de premier niveau, conseil avant-vente, veille technique et formation."
-  },
-  "accroche": "Un assistant de terrain pour le support technique audiovisuel : diagnostiquer, conseiller, rester à jour et former, sur téléphone et même sans réseau.",
-  "besoin": [
-    "Sur un salon ou un événement, une panne se règle en quelques minutes, souvent sans réseau, avec un téléphone dans une main et un câble dans l'autre. Les bonnes informations existent, mais elles sont dispersées entre notices constructeurs, catalogues et expérience des collègues.",
-    "J'ai voulu un outil qui pose les bonnes questions dans le bon ordre, renvoie vers la bonne fiche produit et dit clairement quand passer la main : au niveau 2, à l'atelier ou au constructeur."
-  ],
-  "choix": [
+  "titre": "Du brief au dossier technique",
+  "accroche": "Assistant AV aide à équiper une salle : partir du besoin, choisir le matériel, vérifier qu'il va ensemble, remettre le dossier.",
+  "etapes": [
     {
-      "titre": "Pensé pour le terrain",
-      "texte": "Mobile d'abord, cibles tactiles de 56 px, raccourcis clavier, fonctionnement hors ligne après la première visite."
+      "titre": "Besoin",
+      "texte": "Collez la demande du client, notez ses exigences. Si la salle est déjà équipée, indiquez ce qui reste en place."
     },
     {
-      "titre": "Données ouvertes à l'équipe",
-      "texte": "Procédures, catalogue, recommandations et veille sont dans des fichiers JSON modifiables avec un éditeur intégré, sans toucher au code."
+      "titre": "Matériel",
+      "texte": "Quelques questions donnent une configuration à ajuster. Ou choisissez dans le catalogue, avec filtres et comparaison."
     },
     {
-      "titre": "Aucune donnée collectée",
-      "texte": "Pas de cookie, pas de traçage, aucun appel externe. Le journal des diagnostics reste sur l'appareil et s'exporte à la demande."
+      "titre": "Câblage",
+      "texte": "Les ports du switch, le budget PoE et les liaisons connues se préparent d'après le matériel."
     },
     {
-      "titre": "Sans dépendance",
-      "texte": "HTML, CSS et JavaScript natifs, sans framework ni étape de compilation : le site se publie tel quel sur GitHub Pages et se maintient facilement."
-    },
-    {
-      "titre": "Savoir passer la main",
-      "texte": "Chaque résultat indique sa gravité et, si besoin, à qui transmettre avec un rapport prêt à copier."
-    },
-    {
-      "titre": "Sources citées",
-      "texte": "Les réponses produit citent la page du catalogue ; chaque actualité de veille renvoie à sa source constructeur."
+      "titre": "Dossier",
+      "texte": "Le site signale ce qui ne va pas, propose une explication simple, puis crée le PDF du client et celui de l'installateur."
     }
   ],
-  "competences": [
+  "savoir": [
     {
-      "exigence": "Établir un premier diagnostic pour les retours SAV",
-      "preuve": "Arbre de diagnostic par symptôme, avec niveau de gravité, actions et rapport à copier.",
-      "lien": "#/diagnostic"
+      "titre": "Vos projets restent chez vous",
+      "texte": "Ils sont enregistrés dans ce navigateur, rien n'est envoyé. Téléchargez une sauvegarde pour les garder ou changer d'appareil."
     },
     {
-      "exigence": "Savoir déléguer au fabricant ou aux équipes commerciales",
-      "preuve": "Chaque résultat sérieux indique à qui transmettre ; « Pas résolu » affiche directement la suite.",
-      "lien": "#/d/hf-coupures/hf-q1/hf-q3/hf-r-sync"
+      "titre": "Les sources sont citées",
+      "texte": "Chaque produit renvoie à sa page de catalogue ou à la fiche du constructeur. « Non précisé » veut dire absent de la source."
     },
     {
-      "exigence": "Conseiller les clients sur le choix d'un produit",
-      "preuve": "Parcours avant-vente par type d'événement, jauge, budget et contraintes, versé dans le projet.",
-      "lien": "#/recommander"
+      "titre": "Certaines valeurs sont à valider",
+      "texte": "Les repères de calcul et les contenus marqués « À valider » aident à avancer. Ils ne remplacent pas une étude sur plan."
     },
     {
-      "exigence": "Contribuer aux propositions techniques",
-      "preuve": "Catalogue produit et comparateur : caractéristiques sourcées, page du catalogue.",
-      "lien": "#/comparer"
-    },
-    {
-      "exigence": "Connaissance audio, vidéo et réseau IP",
-      "preuve": "Calculateurs de budget PoE, de débit vidéo et de longueurs de liaison ; procédures Dante et AV sur IP.",
-      "lien": "#/outils"
-    },
-    {
-      "exigence": "Se former en permanence, connaître les équipements actuels",
-      "preuve": "Veille sourcée : firmwares, bulletins de sécurité, fins de vie, nouveautés.",
-      "lien": "#/veille"
-    },
-    {
-      "exigence": "Créer des tutoriels et des modules de formation",
-      "preuve": "Tutoriels courts, quiz et suivi des techniciens formés.",
-      "lien": "#/formation"
-    },
-    {
-      "exigence": "Organiser les démonstrations, entretenir le parc de prêt",
-      "preuve": "Checklist de démonstration et suivi du matériel prêté.",
-      "lien": "#/demos"
-    },
-    {
-      "exigence": "Créer et mettre à jour les outils de formation",
-      "preuve": "Éditeur intégré : l'équipe modifie procédures, produits, recommandations et veille sans développeur.",
-      "lien": "#/editeur"
-    },
-    {
-      "exigence": "Connaissances web",
-      "preuve": "Site statique hors ligne (service worker), accessible, sans dépendance.",
-      "lien": "#/projet"
+      "titre": "Utilisable sans réseau",
+      "texte": "Après une première visite, le site s'ouvre aussi hors ligne, sur téléphone comme sur ordinateur."
     }
   ],
-  "methode": "Projet conçu et piloté par moi, développé avec l'aide d'un assistant IA (Claude) : j'ai défini les besoins, les contraintes et les contenus métier, testé chaque version et arbitré les choix. Les contenus marqués « À valider » sont rédigés à partir des notices et du catalogue, en attente de relecture par un technicien confirmé.",
-  "versions": [
-    {
-      "date": "2026-11-21",
-      "titre": "Première version",
-      "texte": "Diagnostic par symptômes, recherche, fil d'Ariane, hors ligne."
-    },
-    {
-      "date": "2026-11-21",
-      "titre": "Matériel et catalogue produit",
-      "texte": "171 produits du catalogue, étapes par marque, réponses sourcées."
-    },
-    {
-      "date": "2026-11-21",
-      "titre": "Éditeur sans code",
-      "texte": "Modifier procédures et produits, vérifier, tester puis publier."
-    },
-    {
-      "date": "2026-11-22",
-      "titre": "Terrain",
-      "texte": "Notes du technicien, export PDF, photos et schémas, journal Résolu / Pas résolu."
-    },
-    {
-      "date": "2026-11-22",
-      "titre": "Avant-vente et veille",
-      "texte": "Onglets Recommander et Veille, nouveau design."
-    },
-    {
-      "date": "2026-11-23",
-      "titre": "Portfolio",
-      "texte": "Page projet, visite guidée, outils réseau, formation, comparateur, démos et prêt."
-    },
-    {
-      "date": "2026-11-24",
-      "titre": "Qualité et missions",
-      "texte": "Vérification automatique des données, missions couvertes, trois nouveaux scénarios de visite, thème clair à fort contraste, 13 produits de collaboration à valider."
-    },
-    {
-      "date": "2026-11-24",
-      "titre": "Catalogues 2026",
-      "texte": "75 produits et 89 compléments issus de deux nouveaux catalogues, 5 procédures audio et réseau, tout à valider."
-    }
+  "aussi": [
+    [
+      "#/produits",
+      "Catalogue produit"
+    ],
+    [
+      "#/comparer",
+      "Comparer des produits"
+    ],
+    [
+      "#/diagnostic",
+      "Diagnostic de panne"
+    ],
+    [
+      "#/outils",
+      "Calculs réseau"
+    ],
+    [
+      "#/formation",
+      "Formation"
+    ],
+    [
+      "#/demos",
+      "Démos et prêt"
+    ],
+    [
+      "#/veille",
+      "Veille"
+    ]
   ],
+  "methode": "Conçu et piloté par un technicien audiovisuel, développé avec l'aide d'un assistant IA (Claude).",
   "visite": [
+    {
+      "id": "avant-vente",
+      "titre": "Une conférence de 300 personnes à équiper",
+      "contexte": "Conseil avant-vente et proposition technique",
+      "etapes": [
+        {
+          "hash": "#/projets",
+          "texte": "Tout part d'un projet : un nom, une salle nouvelle ou déjà équipée. Le parcours « Partir du besoin » pose ensuite les questions."
+        },
+        {
+          "hash": "#/recommander?type=conf&jauge=300&longueur=25&largeur=18&type_affichage=projecteur&micro_conf=sans_fil&nb_hf=6&captation=oui&regie=oui&distance_regie=40&reseau=oui",
+          "texte": "Jauge, dimensions et contraintes donnent trois niveaux de configuration. On règle les quantités, on compare, on remplace, puis on ajoute au projet."
+        },
+        {
+          "hash": "#/produits/biamp-tesiraforte",
+          "texte": "Chaque produit a sa fiche : caractéristiques, page du catalogue et produits associés. On peut l'ajouter à un projet."
+        },
+        {
+          "hash": "#/outils/poe",
+          "texte": "Les outils réseau vérifient un cas à part : budget PoE, débit vidéo, longueurs de câble."
+        }
+      ]
+    },
     {
       "id": "sav",
       "titre": "Un client appelle : ses micros HF coupent",
@@ -157,29 +120,6 @@
       ]
     },
     {
-      "id": "avant-vente",
-      "titre": "Une conférence de 300 personnes à équiper",
-      "contexte": "Conseil avant-vente et proposition technique",
-      "etapes": [
-        {
-          "hash": "#/recommander",
-          "texte": "Le parcours avant-vente part du type d'événement."
-        },
-        {
-          "hash": "#/recommander?type=conf&jauge=300&longueur=25&largeur=18&micro_conf=sans_fil&nb_hf=6&captation=oui&regie=oui&distance_regie=40&reseau=oui",
-          "texte": "Jauge, dimensions et contraintes donnent un dimensionnement calculé, trois niveaux comparés avec contrôles de cohérence (PoE, réseau, HF, longueurs), et des produits à choisir puis à ajouter au projet."
-        },
-        {
-          "hash": "#/produits/biamp-tesiraforte",
-          "texte": "Chaque produit renvoie à sa fiche : caractéristiques, page du catalogue, symptômes et actualités liés."
-        },
-        {
-          "hash": "#/outils/poe",
-          "texte": "Les outils réseau vérifient la faisabilité : budget PoE du switch, débit vidéo, longueurs de câble."
-        }
-      ]
-    },
-    {
       "id": "veille",
       "titre": "Une faille de sécurité touche un produit installé",
       "contexte": "Veille technique et information des clients",
@@ -190,7 +130,7 @@
         },
         {
           "hash": "#/produits/barco-clickshare-cx-20-cx-30-gen-2",
-          "texte": "Depuis la fiche produit, on retrouve les actualités qui le concernent et les procédures de dépannage."
+          "texte": "Depuis la fiche produit, on retrouve les produits associés et les procédures de dépannage."
         },
         {
           "hash": "#/formation",
@@ -209,7 +149,7 @@
         },
         {
           "hash": "#/comparer?ids=barco-clickshare-cx-20-cx-30-gen-2,barco-clickshare-cx-50-gen-2",
-          "texte": "Pour argumenter, le comparateur met deux produits côte à côte, avec la page du catalogue."
+          "texte": "Pour argumenter, le comparateur met les produits côte à côte et fait ressortir les différences."
         },
         {
           "hash": "#/demos/pret",
@@ -260,92 +200,66 @@
       ]
     }
   ],
-  "missions": [
+  "versions": [
     {
-      "titre": "Support SAV niveau 1",
-      "texte": "Premier diagnostic guidé, gravité, actions, rapport pour l'ADV et le constructeur, journal des issues.",
-      "liens": [
-        {
-          "label": "Diagnostic",
-          "hash": "#/diagnostic"
-        },
-        {
-          "label": "Mon journal",
-          "hash": "#/journal"
-        }
-      ],
-      "visite": "sav"
+      "date": "2026-11-21",
+      "titre": "Première version",
+      "texte": "Diagnostic par symptômes, recherche, fil d'Ariane, hors ligne."
     },
     {
-      "titre": "Conseil avant-vente",
-      "texte": "Configuration selon l'événement, la jauge, le budget et le réseau ; comparateur et fiches produit sourcées.",
-      "liens": [
-        {
-          "label": "Trouver le matériel",
-          "hash": "#/recommander"
-        },
-        {
-          "label": "Comparer",
-          "hash": "#/comparer"
-        }
-      ],
-      "visite": "avant-vente"
+      "date": "2026-11-21",
+      "titre": "Matériel et catalogue produit",
+      "texte": "171 produits du catalogue, étapes par marque, réponses sourcées."
     },
     {
-      "titre": "Formation",
-      "texte": "Tutoriels courts, quiz, suivi des techniciens formés ; veille pour rester à jour sur les gammes.",
-      "liens": [
-        {
-          "label": "Formation",
-          "hash": "#/formation"
-        },
-        {
-          "label": "Veille",
-          "hash": "#/veille"
-        }
-      ],
-      "visite": "veille"
+      "date": "2026-11-21",
+      "titre": "Éditeur sans code",
+      "texte": "Modifier procédures et produits, vérifier, tester puis publier."
     },
     {
-      "titre": "Démonstrations",
-      "texte": "Préparer une démonstration à partir du besoin client, suivre le matériel prêté et son retour.",
-      "liens": [
-        {
-          "label": "Démos et prêt",
-          "hash": "#/demos"
-        }
-      ],
-      "visite": "demo"
+      "date": "2026-11-22",
+      "titre": "Terrain",
+      "texte": "Notes du technicien, export PDF, photos et schémas, journal Résolu / Pas résolu."
     },
     {
-      "titre": "Salons et événements",
-      "texte": "Pannes typiques du direct : mur LED, micros HF, larsen, intercom, régie vidéo.",
-      "liens": [
-        {
-          "label": "Mur LED",
-          "hash": "#/d/mur-led"
-        },
-        {
-          "label": "Larsen",
-          "hash": "#/d/larsen"
-        }
-      ],
-      "visite": "salon"
+      "date": "2026-11-22",
+      "titre": "Avant-vente et veille",
+      "texte": "Onglets Recommander et Veille, nouveau design."
     },
     {
-      "titre": "AV sur IP",
-      "texte": "Budget PoE, débit vidéo, longueurs de liaison, réglages Dante du switch, procédures réseau.",
-      "liens": [
-        {
-          "label": "Outils réseau",
-          "hash": "#/outils"
-        },
-        {
-          "label": "Tutoriel Dante",
-          "hash": "#/formation/switch-dante"
-        }
-      ],
-      "visite": "av-ip"
+      "date": "2026-11-23",
+      "titre": "Portfolio",
+      "texte": "Page projet, visite guidée, outils réseau, formation, comparateur, démos et prêt."
+    },
+    {
+      "date": "2026-11-24",
+      "titre": "Qualité et missions",
+      "texte": "Vérification automatique des données, missions couvertes, trois nouveaux scénarios de visite, thème clair à fort contraste, 13 produits de collaboration à valider."
+    },
+    {
+      "date": "2026-11-24",
+      "titre": "Catalogues 2026",
+      "texte": "75 produits et 89 compléments issus de deux nouveaux catalogues, 5 procédures audio et réseau, tout à valider."
+    },
+    {
+      "date": "2026-11-30",
+      "titre": "Salles divisibles",
+      "texte": "Plusieurs salles, salle maître, synoptique et liste des liaisons."
+    },
+    {
+      "date": "2026-12-14",
+      "titre": "Dossier de projet",
+      "texte": "Le site se recentre sur le projet : besoin, matériel, câblage, dossier, avec contrôle de cohérence."
+    },
+    {
+      "date": "2026-12-16",
+      "titre": "Compatibilité",
+      "texte": "Le matériel s'adapte quand un appareil change. Pièces jointes, catalogue produit et produits associés."
+    },
+    {
+      "date": "2026-12-17",
+      "titre": "Salles déjà équipées",
+      "texte": "Matériel en place pris en compte, filtres, comparaison par critère, explication du fonctionnement proposée."
     }
   ]
 }

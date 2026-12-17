@@ -44,30 +44,40 @@
   }
 
   /* ---------- liste des projets ---------- */
+  /** Étapes d'un projet : [identifiant, nom, faite]. */
+  function etapes(p, s) {
+    const l = [['besoin', 'Besoin', !!p.brief.trim() || p.besoins.length > 0 || !!p.reco], ['materiel', 'Matériel', p.materiel.some(r => !E.existant(r))], ['cablage', 'Câblage', p.ports.length + p.liaisons.length > 0], ['dossier', 'Dossier', s.cls === 'ok' && p.materiel.length > 0]];
+    return l;
+  }
   function card(p) {
-    const s = status(counts(p));
-    return h('li', null, h('a', { class: 'pp-card pp-card--link', href: href(p) },
-      h('h3', { class: 'pp-card__title' }, p.nom || 'Sans nom'),
-      h('p', { class: 'pp-card__text' }, [p.client, p.echeance ? 'fin le ' + fmtDate(p.echeance) : ''].filter(Boolean).join(' · ') || plural(p.materiel.length, 'matériel', 'matériels')),
+    const s = status(counts(p)), l = etapes(p, s), n = p.materiel.reduce((t, r) => t + E.qty(r), 0);
+    return h('li', null, h('a', { class: 'pj-pcard', href: href(p) },
+      h('span', { class: 'pj-pcard__top' }, h('h3', { class: 'pj-pcard__name' }, p.nom || 'Sans nom'), h('span', { class: 'pj-pcard__go', 'aria-hidden': 'true' }, '→')),
+      h('p', { class: 'pj-pcard__meta' }, [p.client, n ? plural(n, 'appareil', 'appareils') : '', p.echeance ? 'fin le ' + fmtDate(p.echeance) : ''].filter(Boolean).join(', ') || 'Pas encore de matériel'),
+      h('span', { class: 'pj-pcard__steps', role: 'img', 'aria-label': 'Étapes faites : ' + (l.filter(x => x[2]).map(x => x[1]).join(', ') || 'aucune') }, l.map(x => h('span', { class: x[2] ? 'is-done' : null }, x[1]))),
       h('p', { class: 'pj-state pj-state--' + s.cls }, s.text)));
+  }
+  /** Création d'un projet : nom, salle nouvelle ou déjà équipée. Le même formulaire sert à l'accueil et dans la liste. */
+  function nouveau() {
+    const name = h('input', { class: 'pj-create__name', id: 'pj-new', autocomplete: 'off', required: true, placeholder: 'Nom du projet' });
+    return h('form', { class: 'pj-create', onsubmit: e => {
+      e.preventDefault();
+      const p = E.create({ nom: name.value.trim(), salle: new FormData(e.target).get('salle') });
+      if (p.nom && save(p)) navigate(href(p, 'besoin'));
+    } },
+      h('label', { class: 'visually-hidden', for: 'pj-new' }, 'Nom du projet'),
+      h('div', { class: 'pj-create__row' }, name, h('button', { type: 'submit', class: 'btn btn--primary' }, 'Créer')),
+      h('fieldset', { class: 'pj-seg' }, h('legend', { class: 'visually-hidden' }, 'La salle'), [['', 'Nouvelle salle'], ['existante', 'Salle déjà équipée']].map(([v, l]) => h('label', { class: 'pj-seg__item' }, h('input', { type: 'radio', name: 'salle', value: v, checked: !v }), h('span', null, l)))));
   }
 
   async function pageList(root) {
     A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Projets' }]);
     const list = all();
-    const name = h('input', { class: 'pp-input', id: 'pj-new', autocomplete: 'off', required: true, placeholder: 'Nom du nouveau projet' });
     const file = h('input', { type: 'file', accept: '.json,application/json', class: 'visually-hidden', id: 'pj-file', onchange: e => importFile(e.target) });
     fill(root,
       h('h1', { class: 'pj-title pj-title--list', tabindex: '-1' }, 'Projets'),
-      h('form', { class: 'pj-new', onsubmit: e => {
-        e.preventDefault();
-        const p = E.create({ nom: name.value.trim(), salle: new FormData(e.target).get('salle') });
-        if (p.nom && save(p)) navigate(href(p, 'besoin'));
-      } },
-        h('label', { class: 'visually-hidden', for: 'pj-new' }, 'Nom du projet'), name,
-        h('button', { type: 'submit', class: 'btn btn--primary' }, 'Créer le projet'),
-        h('fieldset', { class: 'pj-seg' }, h('legend', { class: 'visually-hidden' }, 'La salle'), [['', 'Nouvelle salle'], ['existante', 'Salle déjà équipée']].map(([v, l]) => h('label', { class: 'pj-seg__item' }, h('input', { type: 'radio', name: 'salle', value: v, checked: !v }), h('span', null, l))))),
-      list.length ? h('ul', { class: 'pp-grid pp-grid--3 pj-list' }, list.map(card)) : null,
+      nouveau(),
+      list.length ? h('ul', { class: 'pj-cardlist pj-list' }, list.map(card)) : null,
       h('p', { class: 'pp-note pj-foot' }, 'Projets enregistrés dans ce navigateur uniquement. ',
         h('button', { type: 'button', class: 'footer__link', onclick: () => file.click() }, 'Ouvrir une sauvegarde'), file));
   }
@@ -999,5 +1009,5 @@
   const recent = async n => { await (ready = ready || loadBook()); return all().sort((a, b) => b.maj.localeCompare(a.maj)).slice(0, n).map(card); };
   const get = id => all().find(x => x.id === id) || null;
 
-  window.DIAGSAV_PROJETS = { render, recent, get, fromReco, fiche, simule, capacite, existants, rolesDe, chercheur, ajouterA, pret: () => (ready = ready || loadBook()) };
+  window.DIAGSAV_PROJETS = { render, recent, get, fromReco, fiche, simule, capacite, existants, rolesDe, chercheur, ajouterA, nouveau, pret: () => (ready = ready || loadBook()) };
 })();
