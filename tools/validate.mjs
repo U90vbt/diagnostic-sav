@@ -158,6 +158,7 @@ if (D) {
 const C = load('catalogue.json');
 if (C && D) {
   const F = 'catalogue.json';
+  (C.associes || []).forEach((x, i) => [x.produit, ...(x.avec || [])].forEach(id => { if (!(C.products || {})[id]) err(F, `associes[${i}]`, `produit « ${id} » introuvable`); }));
   const prods = isObj(C.products) ? C.products : (err(F, 'products', 'section manquante'), {});
   const sources = isObj(D.sources) ? D.sources : {};
   for (const [pid, x] of Object.entries(prods)) {

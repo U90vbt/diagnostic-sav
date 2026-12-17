@@ -57,6 +57,159 @@
     "teams": "teams",
     "zoom": "zoom"
   },
+  "associes": [
+    {
+      "produit": "yealink-mvc-s90",
+      "avec": [
+        "yealink-uvc86",
+        "yealink-roomsensor"
+      ],
+      "lien": "compris"
+    },
+    {
+      "produit": "yealink-mvc-s40",
+      "avec": [
+        "yealink-smartvision-40",
+        "yealink-mcore-4",
+        "yealink-mtouch-plus"
+      ],
+      "lien": "compris"
+    },
+    {
+      "produit": "yealink-mvc-s50",
+      "avec": [
+        "yealink-meetingbar-a50",
+        "yealink-mcore-4",
+        "yealink-mtouch-plus"
+      ],
+      "lien": "compris"
+    },
+    {
+      "produit": "yealink-mvc-s80",
+      "avec": [
+        "yealink-smartvision-80",
+        "yealink-mcore-4",
+        "yealink-mtouch-plus"
+      ],
+      "lien": "compris"
+    },
+    {
+      "produit": "yealink-mvc-s98",
+      "avec": [
+        "yealink-smartvision-80",
+        "yealink-mcore-4",
+        "yealink-mtouch-plus"
+      ],
+      "lien": "compris"
+    },
+    {
+      "produit": "yealink-mvc-s80",
+      "avec": [
+        "yealink-cm50",
+        "yealink-cs10-d",
+        "yealink-ap08"
+      ]
+    },
+    {
+      "produit": "yealink-cm50",
+      "avec": [
+        "yealink-mvc-s90"
+      ]
+    },
+    {
+      "produit": "yealink-vch51-pro",
+      "avec": [
+        "yealink-mvc-s40",
+        "yealink-mvc-s80",
+        "yealink-mvc-s90",
+        "yealink-mvc-s98"
+      ]
+    },
+    {
+      "produit": "yealink-rch40-e2",
+      "avec": [
+        "yealink-cm20"
+      ]
+    },
+    {
+      "produit": "yealink-yps20",
+      "avec": [
+        "yealink-ap08"
+      ]
+    },
+    {
+      "produit": "yealink-roomsensor",
+      "avec": [
+        "yealink-mtouch-plus"
+      ]
+    },
+    {
+      "produit": "yealink-ct200",
+      "avec": [
+        "yealink-en300",
+        "yealink-de300"
+      ]
+    },
+    {
+      "produit": "yealink-rch240",
+      "avec": [
+        "yealink-en300",
+        "yealink-de300"
+      ]
+    },
+    {
+      "produit": "biamp-bundle-mpx250-mrb-mx400c",
+      "avec": [
+        "biamp-tesiraforte-x",
+        "biamp-cic-6"
+      ],
+      "lien": "compris"
+    },
+    {
+      "produit": "shure-mxa902-aniusb",
+      "avec": [
+        "shure-aniusb-matrix"
+      ],
+      "lien": "compris"
+    },
+    {
+      "produit": "shure-mxp3",
+      "avec": [
+        "shure-mxn-amp"
+      ]
+    },
+    {
+      "produit": "powersoft-nota",
+      "avec": [
+        "powersoft-verso"
+      ]
+    },
+    {
+      "produit": "huddly-c1",
+      "avec": [
+        "huddly-crew"
+      ]
+    },
+    {
+      "produit": "huddly-c1-crew",
+      "avec": [
+        "huddly-c1",
+        "huddly-crew"
+      ],
+      "lien": "compris"
+    },
+    {
+      "produit": "q-sys-core-8-flex",
+      "avec": [
+        "q-sys-nc-20x60",
+        "q-sys-nv-21-hu",
+        "q-sys-nv-32-h",
+        "q-sys-spa-qf-60x4",
+        "q-sys-tsc-70-g3",
+        "q-sys-tsc-101-g3"
+      ]
+    }
+  ],
   "products": {
     "samsung-qp105dx-5k": {
       "facts": [

@@ -4,7 +4,7 @@
    - Données (data/*.json) : réseau d'abord, cache en secours, pour que les modifications soient visibles aussitôt.
    Incrémenter CACHE_VERSION à chaque modification, avec APP_VERSION (app.js) et index.html. */
 
-const CACHE_VERSION = 'diagsav-v1.42.0';
+const CACHE_VERSION = 'diagsav-v1.43.0';
 const DATA_PATH = 'data/decisions.json';
 const CATALOGUE_PATH = 'data/catalogue.json';
 const SHELL = [

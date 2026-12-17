@@ -1902,7 +1902,6 @@
     const entry = state.catalogue.products[pid];
     const symptomIds = ((fam && fam.symptoms) || []).filter(id => state.symptoms.has(id));
     const steps = brandStepLinks(pid, pr, symptomIds);
-    const siblings = [...state.products.entries()].filter(([id, p]) => p.family === pr.family && id !== pid);
 
     const diagCard = (sid, i) => {
       const sym = state.symptoms.get(sid);
@@ -1939,22 +1938,20 @@
           ((entry && entry.extra) || []).map(ex => [
             h('h4', { class: 'pdetail__extra' }, 'Complément — ' + sourceLabel(ex.source, ex.page), ex.status === 'draft' ? [' ', draftMark()] : null),
             h('ul', { class: 'pcard__facts' }, (ex.facts || []).map(f => h('li', null, f)))]))),
-      h('section', { class: 'pdetail__block' },
-        h('h3', { class: 'section-title' }, 'Diagnostiquer ce produit'),
-        symptomIds.length
-          ? h('ul', { class: 'grid' }, symptomIds.map(diagCard))
-          : h('p', { class: 'muted' }, 'Aucun arbre de décision n\'est encore rattaché à cette famille.')),
-      steps.length ? h('section', { class: 'pdetail__block' },
-        h('h3', { class: 'block-title' }, 'Étapes spécifiques à ce produit'),
-        h('ul', { class: 'pdetail__steps' }, steps.map(st => h('li', null,
-          h('a', { href: diagHash(st.sym.id, st.path), onclick: () => { state.focusProduct = pid; } },
-            st.node.title, h('span', { class: 'muted' }, ' — ' + st.sym.title)),
-          st.status === 'draft' ? [' ', h('span', { class: 'badge badge--draft' }, 'À valider')] : null)))) : null,
-      h('div', { id: 'pdetail-links' }),
-      siblings.length ? h('section', { class: 'pdetail__block' },
-        h('h3', { class: 'block-title' }, 'Même famille (' + siblings.length + ')'),
-        h('div', { class: 'related' }, siblings.map(([id, p]) =>
-          h('a', { class: 'chip', href: '#/produits/' + encodeURIComponent(id) }, productLabel(p))))) : null
+      h('div', { id: 'pdetail-with' }),
+      h('details', { class: 'pfold' },
+        h('summary', { class: 'pfold__head' }, h('h3', { class: 'pfold__title' }, 'Diagnostic'), h('span', { class: 'pfold__count' }, symptomIds.length ? symptomIds.length + (symptomIds.length > 1 ? ' symptômes' : ' symptôme') : '')),
+        h('div', { class: 'pfold__body' },
+          symptomIds.length
+            ? h('ul', { class: 'grid' }, symptomIds.map(diagCard))
+            : h('p', { class: 'muted' }, 'Aucun arbre de décision n\'est encore rattaché à cette famille.'),
+          steps.length ? h('section', { class: 'pdetail__block' },
+            h('h4', { class: 'block-title' }, 'Étapes spécifiques à ce produit'),
+            h('ul', { class: 'pdetail__steps' }, steps.map(st => h('li', null,
+              h('a', { href: diagHash(st.sym.id, st.path), onclick: () => { state.focusProduct = pid; } },
+                st.node.title, h('span', { class: 'muted' }, ' — ' + st.sym.title)),
+              st.status === 'draft' ? [' ', h('span', { class: 'badge badge--draft' }, 'À valider')] : null)))) : null,
+          h('div', { id: 'pdetail-links' })))
     ));
     const heading = box.querySelector('[data-focus]');
     if (heading) heading.focus({ preventScroll: true });
@@ -1962,41 +1959,67 @@
     renderProductLinks(pid);
   }
 
-  /** Fiche produit : recommandations et actualités qui citent ce produit (fichiers facultatifs). */
+  /** Produits qui vont avec celui-ci : [{ id, note }]. Rien n'est deviné : liens des fiches (catalogue.json › associes),
+      matériel proposé dans la même règle (reco.json) et règles de compatibilité (projets.json). Les produits équivalents n'en font pas partie. */
+  function associatedProducts(pid, reco, compat) {
+    const out = new Map(), fam = id => (state.products.get(id) || {}).family, screen = f => /^(ecran|led)/.test(f || ''), me = state.products.get(pid);
+    const add = (id, note, rank) => { if (id !== pid && state.products.has(id) && (!out.has(id) || out.get(id).rank > rank)) out.set(id, { id, note, rank }); };
+    for (const a of state.catalogue.associes || []) {
+      const inside = a.lien === 'compris';
+      if (a.produit === pid) a.avec.forEach(id => add(id, inside ? 'Compris dans le système' : 'Compatible', inside ? 0 : 2));
+      else if (a.avec.includes(pid)) add(a.produit, inside ? 'Système qui le contient' : 'Compatible', inside ? 1 : 2);
+    }
+    for (const r of ((reco && reco.modules) || []).flatMap(m => m.regles || [])) {
+      (r.items || []).forEach(i => {   // « inclus » : vaut aussi quand le système est proposé par une autre règle
+        if (i.inclus === pid && i.produit) add(i.produit, 'Compris dans le système', 0);
+        else if (i.produit === pid && i.inclus) add(i.inclus, 'Système qui le contient', 1);
+      });
+      const mine = (r.items || []).filter(i => i.produit === pid);
+      if (!mine.length) continue;
+      for (const i of r.items) {
+        if (i.produit && fam(i.produit) !== me.family && !(screen(me.family) && screen(fam(i.produit)))) add(i.produit, 'Proposé ensemble', 4);
+      }
+    }
+    if (compat) {
+      // a va avec b, dans les deux sens ; même marque d'abord
+      const pair = (as, bs, note, rank) => {
+        const other = as.includes(pid) ? bs : bs.includes(pid) ? as : [];
+        other.forEach(id => add(id, note, rank + ((state.products.get(id) || {}).brand === me.brand ? 0 : .5)));
+      };
+      (compat.exige || []).forEach(x => pair(x.si, x.un_de, x.si.includes(pid) ? (x.un_de.length > 1 ? 'Nécessaire, un au choix' : 'Nécessaire') : 'Compatible', x.si.includes(pid) ? 1 : 2));
+      (compat.accessoires || []).forEach(x => pair([x.produit], x.pour, 'Accessoire', 2));
+      if (compat.sans_fil) pair(compat.sans_fil.systemes, [compat.sans_fil.distributeur], 'Antennes, au-delà de ' + compat.sans_fil.par + ' micros', 2);
+      pair(compat.enceintes_passives || [], compat.ampli_propose || [], compat.ampli_propose && compat.ampli_propose.includes(pid) ? 'Enceinte passive' : 'Amplificateur', 3);
+      for (const [net, ids] of Object.entries(compat.micros || {})) {
+        const dsp = Object.entries(compat.processeurs || {}).filter(([, p]) => p.reseau.includes(net)).map(([id]) => id);
+        pair(ids, dsp, ids.includes(pid) ? 'Processeur audio' : 'Micro', 3);
+      }
+    }
+    return [...out.values()].sort((a, b) => a.rank - b.rank).slice(0, 12);
+  }
+
+  /** Suite de la fiche : produits associés, et firmware connu (dans le volet Diagnostic). Fichiers facultatifs. */
   async function renderProductLinks(pid) {
-    const [reco, news, fwData] = await Promise.all([
+    const [reco, projets, fwData] = await Promise.all([
       loadJson('data/reco.json').catch(() => null),
-      loadJson('data/news.json').catch(() => null),
+      loadJson('data/projets.json').catch(() => null),
       loadJson('data/firmware.json').catch(() => null)]);
     const fw = fwData && fwData.produits ? fwData.produits[pid] : null;
-    const slot = $('#pdetail-links');
+    const slot = $('#pdetail-links'), near = $('#pdetail-with');
     if (!slot || $('#product-detail').dataset.pid !== pid) return;
-    const lv = reco ? Object.fromEntries((reco.niveaux || []).map(n => [n.id, n.label])) : {};
-    const recoMods = reco ? (reco.modules || []).map(m => {
-      const rules = (m.regles || []).filter(r => (r.items || []).some(it => it.produit === pid));
-      if (!rules.length) return null;
-      const levels = new Set(rules.flatMap(r => (r.niveaux && r.niveaux.length) ? r.niveaux : Object.keys(lv)));
-      return { titre: m.titre, levels: Object.keys(lv).filter(k => levels.has(k)).map(k => lv[k]) };
-    }).filter(Boolean) : [];
-    const items = news ? (news.items || []).filter(it => (it.products || []).includes(pid)).sort((a, b) => String(b.date).localeCompare(String(a.date))) : [];
-    slot.replaceChildren(...[
-      fw ? h('section', { class: 'pdetail__block' },
-        h('h3', { class: 'block-title' }, 'Firmware'),
-        h('p', { class: 'pfw' }, 'Dernière version connue : ', h('strong', null, fw.version),
-          fw.date ? ' (publiée le ' + fmtDate(fw.date) + ')' : ''),
-        h('p', { class: 'muted pfw__meta' }, 'Vérifiée le ' + fmtDate(fw.verifie) + ' · ',
-          fw.source && fw.source.url ? h('a', { href: fw.source.url, target: '_blank', rel: 'noopener' }, fw.source.name || 'source') : (fw.source && fw.source.name) || '',
-          fw.note ? ' · ' + fw.note : ''),
-        h('p', { class: 'muted pfw__meta' }, 'Comparez avec la version installée (interface web ou console de gestion du fabricant) avant de conclure à une panne.')) : null,
-      items.length ? h('section', { class: 'pdetail__block' },
-        h('h3', { class: 'block-title' }, 'Dans la veille (' + items.length + ')'),
-        h('ul', { class: 'plinks' }, items.map(it => h('li', null,
-          h('a', { href: '#/veille?f=' + encodeURIComponent(it.category) }, it.title),
-          h('span', { class: 'muted' }, ' · ' + fmtDate(it.date) + ' · impact ' + String(((news.impacts || {})[it.impact] || {}).label || it.impact || '?').toLowerCase()))))) : null,
-      recoMods.length ? h('section', { class: 'pdetail__block' },
-        h('h3', { class: 'block-title' }, 'Proposé en avant-vente'),
-        h('ul', { class: 'plinks' }, recoMods.map(m => h('li', null, h('a', { href: '#/recommander' }, m.titre),
-          h('span', { class: 'muted' }, ' · ' + m.levels.join(', ')))))) : null].filter(Boolean));
+    const list = associatedProducts(pid, reco, projets && projets.compatibilite);
+    near.replaceChildren(...(list.length ? [h('section', { class: 'pdetail__block' },
+      h('h3', { class: 'pfold__title pwith__title' }, 'Produits associés'),
+      h('ul', { class: 'pwith' }, list.map(x => h('li', null, h('a', { class: 'pwith__item', href: '#/produits/' + encodeURIComponent(x.id) },
+        h('span', { class: 'pwith__name' }, productLabel(state.products.get(x.id))), h('span', { class: 'pwith__note' }, x.note))))))] : []));
+    slot.replaceChildren(...(fw ? [h('section', { class: 'pdetail__block' },
+      h('h4', { class: 'block-title' }, 'Firmware'),
+      h('p', { class: 'pfw' }, 'Dernière version connue : ', h('strong', null, fw.version),
+        fw.date ? ' (publiée le ' + fmtDate(fw.date) + ')' : ''),
+      h('p', { class: 'muted pfw__meta' }, 'Vérifiée le ' + fmtDate(fw.verifie) + ' · ',
+        fw.source && fw.source.url ? h('a', { href: fw.source.url, target: '_blank', rel: 'noopener' }, fw.source.name || 'source') : (fw.source && fw.source.name) || '',
+        fw.note ? ' · ' + fw.note : ''),
+      h('p', { class: 'muted pfw__meta' }, 'Comparez avec la version installée (interface web ou console de gestion du fabricant) avant de conclure à une panne.'))] : []));
   }
 
   let pTimer = null;
@@ -3056,7 +3079,7 @@
   window.DIAGSAV_STARTED = true;
 
   /* index.html et app.js doivent être de la même version. Sinon index.html reprend les bons fichiers (DIAGSAV_HEAL). */
-  const APP_VERSION = '1.35.2';
+  const APP_VERSION = '1.36.0';
   window.DIAGSAV_VERSION = APP_VERSION;
   const pageVersion = (document.querySelector('meta[name="diagsav-version"]') || {}).content;
   if (pageVersion !== APP_VERSION) {
