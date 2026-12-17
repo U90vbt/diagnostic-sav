@@ -10,9 +10,9 @@
 
   /* ---------------- Modèle ---------------- */
   const SCHEMA = {
-    besoins:   ['exigence', 'solution', 'etat'],
+    besoins:   ['exigence', 'solution', 'etat', 'lien'],   // lien : repris par le matériel que cette exigence demande
     choix:     ['sujet', 'retenu', 'ecarte', 'pourquoi', 'date', 'origine'],
-    materiel:  ['lot', 'nom', 'reperes', 'qte', 'prix', 'fourni', 'cable', 'etat', 'remarque', 'fonction', 'origine'],
+    materiel:  ['lot', 'nom', 'reperes', 'qte', 'prix', 'fourni', 'cable', 'etat', 'remarque', 'fonction', 'lien', 'origine'],
     switchs:   ['nom', 'ports', 'budget', 'origine'],
     ports:     ['sw', 'port', 'materiel', 'poe', 'usage', 'lieu', 'origine'],
     liaisons:  ['de', 'portDe', 'cable', 'vers', 'portVers', 'lot', 'note', 'origine'],
@@ -648,6 +648,47 @@
     return filtres.filter(f => { if (f.familles && !f.familles.includes(famille)) return false; const re = new RegExp(f.motif); return dits.some(t => re.test(t)); }).map(f => f.label);
   };
 
+  /** Produits nommés dans un texte (« 2 micros Shure MXA 920 ») → [{ id, qte, dit }] ; dit : la quantité était écrite.
+      Le modèle seul suffit s'il est reconnaissable (chiffres, ou nom long) ; sinon il faut aussi la marque. */
+  const NOMBRES = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, dix: 10 };
+  function reconnaitre(texte, items) {
+    const mots = norm(texte).split(' ').filter(Boolean), formes = new Map(), nombre = w => /^\d{1,2}$/.test(w || '') ? Number(w) : NOMBRES[w] || 0;
+    const ajoute = (f, x) => { const k = squash(f); if (k && !formes.has(k)) formes.set(k, x); };
+    for (const x of items) {
+      ajoute(x.value, x);
+      for (const m of [x.modele, ...x.modele.split(' / ')]) {
+        const k = squash(m);
+        ajoute(x.marque + ' ' + m, x);
+        if (k.length >= 4 && /\d/.test(k) && /[a-z]/.test(k) || k.length >= 8) ajoute(m, x);
+      }
+    }
+    const out = [];
+    for (let i = 0; i < mots.length; i++) {
+      let hit = null, j = Math.min(mots.length, i + 8);
+      for (; j > i && !hit; j--) hit = formes.get(mots.slice(i, j).join(''));
+      if (!hit) continue;
+      if (mots.slice(Math.max(0, i - 4), i).some(w => /^(pas|sans|eviter|hors|remplacer|remplace|enlever|compatibles?)$/.test(w))) { i = j; continue; }   // cité, pas demandé
+      const fin = j + 1, entre = new Set(norm([hit.marque, hit.sub, hit.mots].join(' ')).split(' ').flatMap(w => [w, w + 's', w.replace(/s$/, '')]));
+      let q = 0;
+      for (let k = i - 1; k >= Math.max(0, i - 4); k--) { q = nombre(mots[k]); if (q || !(mots[k] === 'x' || SMALL.has(mots[k]) || entre.has(mots[k]))) break; }
+      if (!q) { const a = (mots[fin] || '').match(/^x(\d{1,2})$/); q = a ? Number(a[1]) : mots[fin] === 'x' ? nombre(mots[fin + 1]) : 0; }
+      const deja = out.find(y => y.id === hit.id);
+      if (!deja) out.push({ id: hit.id, qte: q || 1, dit: q > 0 });
+      i = fin - 1;
+    }
+    return out;
+  }
+  /** Type de matériel demandé sans modèle (« 3 écrans 98 pouces ») → { id, qte } ou null. */
+  function typeDemande(texte, fonctions) {
+    for (const f of fonctions) {
+      const m = f.mots && texte.trim().match(new RegExp('^(?:(\\d{1,2}|' + Object.keys(NOMBRES).join('|') + ')\\s*(?:x\\s*)?|(?:des|le|la|les)\\s+)?(?:' + f.mots + ')(?![\\wé])', 'i'));
+      if (m) return { id: f.id, qte: m[1] ? Number(m[1]) || NOMBRES[m[1].toLowerCase()] || 1 : 1 };
+    }
+    return null;
+  }
+  /** Ligne demandée par une exigence encore présente. */
+  const demande = (p, r) => !!r.lien && p.besoins.some(b => b.lien === r.lien);
+
   /** Réseau audio connu par les données de compatibilité, même si la fiche ne le cite pas : phrases à ajouter pour les filtres. */
   function reseauAudio(id, C) {
     const m = (C || {}).micros || {}, p = ((C || {}).processeurs || {})[id];
@@ -684,7 +725,7 @@
     }).filter(Boolean);
   }
 
-  const api = { options, reseauAudio, comparaison, existant, rolesOf, accessoire, explain, suggest, similar, sansRedite, filter, traitsOf, visible, rank, SCHEMA, ETAT, answered, stateOf, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, autoCable, compat, applyFix, adapt, dismiss, rename, orphans, parseTable };
+  const api = { options, reconnaitre, typeDemande, demande, reseauAudio, comparaison, existant, rolesOf, accessoire, explain, suggest, similar, sansRedite, filter, traitsOf, visible, rank, SCHEMA, ETAT, answered, stateOf, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, autoCable, compat, applyFix, adapt, dismiss, rename, orphans, parseTable };
   if (typeof window !== 'undefined') window.DIAGSAV_PROJETS_ENGINE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

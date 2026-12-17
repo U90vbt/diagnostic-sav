@@ -298,7 +298,7 @@
   function catalogue() {
     if (book) return book;
     const { products: P, families: F } = A.data();
-    const list = [...P.entries()].map(([id, p]) => { const f = F.get(p.family) || {}, e = facts[id] || {}, g = ((regFit || {}).switchs || {})[id] || {}; return { marque: p.brand, poe: g.poe || 0, budget: g.budget || 0, traits: E.traitsOf([...E.reseauAudio(id, regFit), p.type, ...(e.facts || []), ...(e.extra || []).flatMap(x => x.facts || [])], p.family, filtres), id, p, value: A.productLabel(p), sub: p.type, mots: [f.label, p.ref].join(' '), famille: p.family, groupe: GROUPS.includes(f.group) ? f.group : 'Autres' }; })
+    const list = [...P.entries()].map(([id, p]) => { const f = F.get(p.family) || {}, e = facts[id] || {}, g = ((regFit || {}).switchs || {})[id] || {}; return { marque: p.brand, modele: p.model, poe: g.poe || 0, budget: g.budget || 0, traits: E.traitsOf([...E.reseauAudio(id, regFit), p.type, ...(e.facts || []), ...(e.extra || []).flatMap(x => x.facts || [])], p.family, filtres), id, p, value: A.productLabel(p), sub: p.type, mots: [f.label, p.ref].join(' '), famille: p.family, groupe: GROUPS.includes(f.group) ? f.group : 'Autres' }; })
       .sort((a, b) => a.value.localeCompare(b.value, 'fr'));
     return (book = { list, by: new Map(list.map(x => [plain(x.value), x])) });
   }
@@ -340,9 +340,11 @@
 
   /* ---------- à quoi sert chaque appareil ---------- */
   const rolesDe = id => { const p = A.data().products.get(id); return p ? E.rolesOf({ id, famille: p.family }, fonctions) : []; };
-  const vue = r => { const x = find(r); return { nom: r.nom, qte: E.qty(r), existant: E.existant(r), id: x ? x.id : '', marque: x ? x.marque : '', roles: x ? rolesDe(x.id) : r.fonction ? [r.fonction] : [], accessoire: !!x && E.accessoire(x.id, fonctions) }; };
+  const vue = r => { const x = find(r); return { nom: r.nom, qte: E.qty(r), existant: E.existant(r), demande: false, id: x ? x.id : '', marque: x ? x.marque : '', roles: x ? rolesDe(x.id) : r.fonction ? [r.fonction] : [], accessoire: !!x && E.accessoire(x.id, fonctions) }; };
   /** Matériel déjà dans la salle, avec ses fonctions. */
   const existants = p => p.materiel.filter(r => E.existant(r) && r.nom.trim()).map(vue);
+  /** Déjà sur place, ou demandé par le client : ce que « Trouver le matériel » n'a plus à proposer. */
+  const prevus = p => existants(p).concat(p.materiel.filter(r => !E.existant(r) && r.nom.trim() && E.demande(p, r)).map(r => Object.assign(vue(r), { demande: true })));
   const expliquer = p => E.explain(p.materiel.filter(r => r.nom.trim()).map(vue), p.ports.some(r => E.watts(r.poe)) && p.materiel.some(r => { const x = find(r); return x && capacite(x.id); }));
   /** Ce qui s'ajoute logiquement au matériel en place : manques repérés, puis produits compatibles d'une fonction absente. */
   function integrables(p) {
@@ -383,7 +385,7 @@
   /** Configuration proposée, vue comme un projet : reste de chaque switch et points qui ne vont pas. */
   async function simule(d, base = null) {
     await (ready = ready || loadBook());
-    const p = E.applyReco(E.create({ nom: 'Simulation', materiel: base ? base.materiel.filter(E.existant) : [] }), d, '').projet;
+    const p = E.applyReco(E.create({ nom: 'Simulation', materiel: base ? base.materiel.filter(r => E.existant(r) || E.demande(base, r)) : [] }), d, '').projet;
     recable(p);
     const points = fit(p).list.filter(x => ['erreur', 'alerte'].includes(x.niveau) && !['sans-fil', 'antennes'].includes(x.sur)), court = points.some(x => x.sur === 'switch' && x.niveau === 'erreur');
     return { reste: id => { const row = p.materiel.find(r => r.nom === nameOf(id)); if (court && row) return 'Insuffisant pour cette configuration'; return row ? reste(p, row) : ''; },
@@ -441,9 +443,12 @@
     const at = p.materiel.indexOf(row), ports = o.ports.map(x => [x, p.ports.indexOf(x)]), links = o.liaisons.map(x => [x, p.liaisons.indexOf(x)]);
     p.ports = p.ports.filter(x => !o.ports.includes(x)); p.liaisons = p.liaisons.filter(x => !o.liaisons.includes(x));
     p.materiel = p.materiel.filter(x => x !== row);
+    const asked = row.lien && !p.materiel.some(x => x.lien === row.lien) ? p.besoins.find(b => b.lien === row.lien && b.etat === 'valide' && !b.solution.trim()) : null;
+    if (asked) asked.etat = '';
     ctx.gear();
     removed(ctx, (row.nom || 'Appareil') + ' retiré' + (mine ? ', avec ' + plural(mine, 'branchement', 'branchements') : ''), c => {
       putBack(c.p.materiel, row, at);
+      if (asked) asked.etat = 'valide';
       ports.forEach(([x, i]) => putBack(c.p.ports, x, i)); links.forEach(([x, i]) => putBack(c.p.liaisons, x, i));
       c.gear();
     });
@@ -493,6 +498,22 @@
   }
   const enter = run => e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); run(); } };
 
+  /** Produits nommés dans une exigence : ajoutés au matériel et reliés à elle. Renvoie les noms ajoutés. */
+  function demander(ctx, b) {
+    const added = [], found = E.reconnaitre(b.exigence, catalogue().list);
+    for (const x of found) {
+      const nom = nameOf(x.id), same = ctx.p.materiel.filter(r => plain(r.nom) === plain(nom));
+      b.lien = b.lien || Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const here = same.filter(E.existant).reduce((t, r) => t + E.qty(r), 0), mine = same.find(r => !E.existant(r));
+      if (here >= x.qte) { same.find(E.existant).lien = b.lien; continue; }
+      if (mine) { if (!E.demande(ctx.p, mine)) mine.lien = b.lien; if (E.qty(mine) < x.qte - here) { mine.qte = String(x.qte - here); added.push(nom); } mine.origine = ''; continue; }
+      ctx.p.materiel.push(E.create({ materiel: [{ nom, qte: String(x.qte - here), lien: b.lien }] }).materiel[0]); added.push(nom);
+    }
+    if (found.length && !b.solution.trim()) b.etat = 'valide';
+    if (added.length) settle(ctx.p);
+    return added;
+  }
+  const annonce = l => { if (l.length) toast(l.length > 1 ? l.length + ' appareils ajoutés au matériel' : l[0] + ' ajouté au matériel'); };
   function needs(ctx) {
     const list = h('ul', { class: 'pj-asks' }), tally = h('div', { class: 'pj-tally' });
     const count = () => {
@@ -505,7 +526,16 @@
         const done = li.dataset.s === 'ok', text = !!b.solution.trim();
         b.etat = done ? (text ? 'confirmer' : '') : (text ? '' : 'valide');
         show(); count(); ctx.changed();
-      } }), state = h('span', { class: 'pj-ask__state' });
+      } }), state = h('span', { class: 'pj-ask__state' }), gear = h('div', { class: 'pj-ask__gear' });
+      /* Exigence qui est un matériel : reliée à sa ligne, ou à choisir dans le catalogue. */
+      const link = () => {
+        const rows = b.lien ? ctx.p.materiel.filter(r => r.lien === b.lien) : [], miss = E.reconnaitre(b.exigence, catalogue().list).filter(x => !rows.some(r => plain(r.nom) === plain(nameOf(x.id))) && !ctx.p.materiel.some(r => plain(r.nom) === plain(nameOf(x.id))));
+        const type = rows.length || miss.length ? null : E.typeDemande(b.exigence, fonctions), f = type && fonctions.find(x => x.id === type.id);
+        li.classList.toggle('is-gear', !!(rows.length || miss.length || type)); gear.hidden = !(rows.length || miss.length || type);
+        fill(gear, rows.map(r => h('button', { type: 'button', class: 'pj-asked', title: 'Voir l\'appareil', onclick: () => sheet(ctx, r) }, tile(iconOf(r)), h('span', null, (E.existant(r) ? 'Déjà sur place : ' : 'Dans le matériel : ') + (E.qty(r) > 1 ? E.qty(r) + ' ' : '') + r.nom))),
+          miss.length ? h('button', { type: 'button', class: 'btn btn--small', onclick: () => { annonce(demander(ctx, b)); show(); count(); ctx.changed(); } }, 'Ajouter ' + (miss.length > 1 ? 'ces ' + miss.length + ' appareils' : nameOf(miss[0].id)) + ' au matériel') : null,
+          type ? h('button', { type: 'button', class: 'btn btn--small', onclick: () => picker(ctx, { pour: b, qte: type.qte, famille: f.familles[0] }) }, 'Choisir : ' + f.label.toLowerCase()) : null);
+      };
       const show = () => {
         if (b.solution.trim() && b.etat === 'valide') b.etat = '';   // la réponse écrite prend le relais
         const text = !!b.solution.trim(), s = text ? b.etat || '' : b.etat === 'valide' ? '' : 'vide', had = state.querySelector('select');
@@ -515,19 +545,23 @@
         else if (had) had.value = s;
         else fill(state, h('select', { class: 'pj-pill', 'aria-label': 'État de la réponse', onchange: e => { b.etat = e.target.value; show(); ctx.changed(); } },
           [['', 'Validé'], ['confirmer', 'À confirmer'], ['ecart', 'Écart assumé']].map(([v, l]) => h('option', { value: v, selected: v === s }, l))));
+        link();
       };
       const reply = grow('pj-ask__a', { 'aria-label': 'Solution proposée', placeholder: 'Votre réponse' }, b.solution, v => { b.solution = v; show(); count(); ctx.changed(); });
       const ask = grow('pj-ask__q', { 'aria-label': 'Exigence', placeholder: 'Exigence', onkeydown: enter(() => reply.ta.focus()) }, b.exigence, v => { b.exigence = v; ctx.changed(); });
+      let before = b.exigence;
+      ask.ta.addEventListener('focus', () => { before = b.exigence; });
+      ask.ta.addEventListener('blur', () => { if (b.exigence === before) return; before = b.exigence; annonce(demander(ctx, b)); show(); count(); ctx.changed(); });
       const del = h('button', { type: 'button', class: 'pj-close pj-ask__del', 'aria-label': 'Supprimer l\'exigence', onclick: () => {
         const at = ctx.p.besoins.indexOf(b);
         ctx.p.besoins.splice(at, 1); li.remove(); count(); ctx.changed(); next.ta.focus({ preventScroll: true });
         if ((b.exigence + b.solution).trim()) removed(ctx, 'Exigence supprimée' + (b.exigence ? ' : ' + short(b.exigence, 60) : ''), c => { putBack(c.p.besoins, b, at); c.changed(); c.redraw(); });
       } }, '✕');
       show();
-      li.append(mark, h('div', { class: 'pj-ask__text' }, ask.box, reply.box), state, del);
+      li.append(mark, h('div', { class: 'pj-ask__text' }, ask.box, gear, reply.box), state, del);
       return li;
     };
-    const push = lot => { ctx.p.besoins.push(...lot); list.append(...lot.map(card)); count(); ctx.changed(); };
+    const push = lot => { ctx.p.besoins.push(...lot); annonce(lot.flatMap(b => demander(ctx, b))); list.append(...lot.map(card)); count(); ctx.changed(); };
     const blank = o => Object.assign(Object.fromEntries(E.SCHEMA.besoins.map(c => [c, ''])), o);
     const add = () => { const t = next.ta.value.trim(); if (t) { push([blank({ exigence: t })]); next.set(''); } next.ta.focus(); };
     const next = grow('pj-add__text', { id: 'pj-ask-new', 'aria-label': 'Nouvelle exigence', 'aria-describedby': 'pj-ask-help', placeholder: 'Ajouter une exigence', onkeydown: enter(() => add()), onpaste: e => {
@@ -536,12 +570,12 @@
       if (lines.length < 2 && !table) return;
       e.preventDefault();
       const lot = table || /\t|^\s*\|.*\|\s*$/m.test(text) ? E.parseTable('besoins', text).rows : lines.map(l => blank({ exigence: l.replace(/^([-•*–]|\d+[.)])\s+/, '') }));
-      if (lot.length) { push(lot.map(blank)); toast(plural(lot.length, 'exigence ajoutée', 'exigences ajoutées')); } else toast('Aucune ligne reconnue');
+      if (lot.length) { toast(plural(lot.length, 'exigence ajoutée', 'exigences ajoutées')); push(lot.map(blank)); } else toast('Aucune ligne reconnue');
     } });
     list.append(...ctx.p.besoins.map(card)); count();
     return h('section', { class: 'pj-needs' }, h('div', { class: 'pj-panel__head' }, h('h2', { class: 'pj-panel__h' }, 'Exigences'), tally), list,
       h('div', { class: 'pj-add' }, next.box, h('button', { type: 'button', class: 'btn btn--small', onclick: add }, 'Ajouter')),
-      h('p', { class: 'pp-note pj-add__help', id: 'pj-ask-help' }, 'Entrée pour ajouter. Une liste copiée se colle ici aussi.'));
+      h('p', { class: 'pp-note pj-add__help', id: 'pj-ask-help' }, 'Entrée pour ajouter. Un appareil du catalogue rejoint aussi le matériel.'));
   }
 
   /* ---------- pièces jointes ---------- */
@@ -569,7 +603,7 @@
       let n = 0, rows = [];
       for (const f of files) {
         try { await F.add(ctx.p.id, f); n++; } catch (err) { toast(f.name + ' : ' + ((err && err.message) || 'fichier refusé')); continue; }
-        try { const s = await F.sheets(f); if (s) { const add = readSheets(ctx.p, key, s); ctx.p[key].push(...add); rows.push(...add); } } catch { /* joint, mais pas lisible comme tableau */ }
+        try { const s = await F.sheets(f); if (s) { const add = readSheets(ctx.p, key, s); ctx.p[key].push(...add); rows.push(...add); if (key === 'besoins') add.forEach(b => demander(ctx, b)); } } catch { /* joint, mais pas lisible comme tableau */ }
       }
       if (!box.isConnected) { if (live && live.p.id === ctx.p.id) live.redraw(); return; }   // on a changé d'onglet entre-temps
       if (n) toast(plural(n, 'fichier joint', 'fichiers joints') + (rows.length ? ', ' + (key === 'besoins' ? plural(rows.length, 'exigence ajoutée', 'exigences ajoutées') : plural(rows.length, 'matériel ajouté', 'matériels ajoutés')) : ''));
@@ -650,6 +684,7 @@
       h('header', { class: 'pj-sheet__head' }, tile(iconOf(row)), closer(d)),
       x ? [h('h2', { class: 'pj-sheet__title' }, row.nom), h('p', { class: 'pj-sheet__type' }, x.sub)] : h('h2', { class: 'pj-sheet__title' }, 'Appareil hors catalogue'),
       free,
+      E.demande(ctx.p, row) ? h('p', { class: 'pj-here pj-here--ask' }, 'Demandé par le client : « ' + short(ctx.p.besoins.find(b => b.lien === row.lien).exigence, 120) + ' »') : null,
       list.length || cap ? h('ul', { class: 'pj-facts' }, (cap ? [cap] : []).concat(list).map(t => h('li', null, t))) : null,
       wires.length ? h('section', null, h('h3', { class: 'pj-sheet__h' }, 'Branché à'), h('ul', { class: 'pj-wires' }, wires.map(([a, b]) => h('li', null, h('span', null, a), b ? h('span', { class: 'muted' }, b) : null)))) : null,
       h('label', { class: 'pj-check' }, h('input', { type: 'checkbox', checked: E.existant(row), onchange: e => { row.fourni = e.target.checked ? 'client' : ''; row.origine = ''; ctx.gear(); } }), h('span', null, 'Déjà sur place, conservé')),
@@ -662,20 +697,22 @@
   }
 
   /** Choix dans le catalogue : recherche, filtres, cartes. replace : ligne à remplacer. */
-  function picker(ctx, { replace = null, famille = '', existant = false } = {}) {
+  function picker(ctx, { replace = null, famille = '', existant = false, pour = null, qte = 1 } = {}) {
     const titre = replace ? 'Remplacer ' + replace.nom : existant ? 'Matériel déjà sur place' : 'Choisir du matériel', d = dialog('pj-picker', titre);
     const base = replace ? find(replace) : null, all = catalogue().list, PAGE = 24, F = A.data().families;
     const none = () => ({ groupe: '', famille: '', marques: [], traits: [], poe: 0, budget: 0 });
-    let sel = Object.assign(none(), base ? { groupe: base.groupe, famille: base.famille } : famille ? { groupe: 'Réseau et connectique', famille } : {}), shown = PAGE, brands = false, hits = [], last = [];
+    let sel = Object.assign(none(), base ? { groupe: base.groupe, famille: base.famille } : famille ? { groupe: (F.get(famille) || {}).group || '', famille } : {}), shown = PAGE, brands = false, hits = [], last = [];
     const input = h('input', { class: 'pj-picker__search', type: 'search', placeholder: 'Marque, modèle ou type d\'appareil', 'aria-label': 'Rechercher un appareil', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search' });
     const chips = h('div', { class: 'pj-chips', role: 'group', 'aria-label': 'Familles' }), grid = h('ul', { class: 'pj-cards' }), foot = h('footer', { class: 'pj-picker__foot' });
     const side = h('aside', { class: 'pj-filters', 'aria-label': 'Filtres' }), bar = h('div', { class: 'pj-active' }), count = h('p', { class: 'pj-active__n', 'aria-live': 'polite' });
     const body = h('div', { class: 'pj-picker__body' }, bar, grid);
     const inProject = v => ctx.p.materiel.find(r => plain(r.nom) === plain(v) && E.existant(r) === existant), deja = v => existant ? null : ctx.p.materiel.find(r => plain(r.nom) === plain(v) && E.existant(r));
     const famLabel = k => (F.get(k) || {}).label || k;
+    if (pour && !pour.lien) pour.lien = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const put = (name, lot) => {
       if (replace) { d.close(); swap(ctx, replace, name); return; }
-      ctx.p.materiel.push(E.create({ materiel: [{ nom: name, qte: '1', lot, fourni: existant ? 'client' : '' }] }).materiel[0]);
+      ctx.p.materiel.push(E.create({ materiel: [{ nom: name, qte: String(qte), lot, fourni: existant ? 'client' : '', lien: pour ? pour.lien : '' }] }).materiel[0]);
+      if (pour && !pour.solution.trim()) pour.etat = 'valide';
       ctx.gear(); draw(false);
       const c = [...grid.querySelectorAll('.pj-card')].find(y => y.dataset.nom === name), plus = c && c.querySelectorAll('.pj-step button');
       if (plus && plus.length) plus[plus.length - 1].focus({ preventScroll: true });
@@ -827,7 +864,7 @@
         GROUPS.concat('Autres').filter(g => groups.has(g)).map(g => h('section', { class: 'pj-group' }, h('h2', { class: 'pj-group__title' }, g),
           h('ul', { class: 'pj-gear' }, groups.get(g).map(row => h('li', { class: 'pj-item' },
             h('button', { type: 'button', class: 'pj-item__open', onclick: () => sheet(ctx, row) }, tile(iconOf(row)),
-              h('span', { class: 'pj-item__main' }, h('span', { class: 'pj-item__name' }, row.nom || 'Sans nom'), h('span', { class: 'pj-item__type' }, sub(row)), E.existant(row) ? h('span', { class: 'pj-here' }, 'Déjà sur place') : null)),
+              h('span', { class: 'pj-item__main' }, h('span', { class: 'pj-item__name' }, row.nom || 'Sans nom'), h('span', { class: 'pj-item__type' }, sub(row)), E.existant(row) ? h('span', { class: 'pj-here' }, 'Déjà sur place') : null, E.demande(ctx.p, row) ? h('span', { class: 'pj-here pj-here--ask' }, 'Demandé par le client') : null)),
             stepper(row, () => ctx.gear(), () => drop(ctx, row)),
             h('button', { type: 'button', class: 'pj-close pj-ask__del pj-item__del', title: 'Retirer', 'aria-label': 'Retirer ' + (row.nom || 'cet appareil'), onclick: () => drop(ctx, row) }, '✕')))))), bring];
     },
@@ -919,7 +956,7 @@
     if (p.fonctionnement.trim()) { doc.heading('Le fonctionnement'); paras(p.fonctionnement); }
     t('Les choix et leur justification', client ? [['Sujet', .24], ['Retenu', .28], ['Pourquoi', .48]] : [['Sujet', .18], ['Retenu', .22], ['Écarté', .2], ['Pourquoi', .4]], p.choix.map(c => client ? [c.sujet, c.retenu, c.pourquoi] : [c.sujet, c.retenu, c.ecarte, c.pourquoi]));
     if (client || !E.options.details) for (const [titre, keep] of p.materiel.some(E.existant) ? [['Le matériel à ajouter', false], ['Le matériel déjà sur place', true]] : [[client ? 'Le matériel' : 'Liste du matériel', false]])
-      t(titre, [['Matériel', .38], ['Descriptif', .54], ['Qté', .08]], p.materiel.filter(r => E.existant(r) === keep).map(r => [r.nom, describe(r) || (fonctions.find(f => f.id === r.fonction) || {}).label || '', E.qty(r)]));
+      t(titre, [['Matériel', .38], ['Descriptif', .54], ['Qté', .08]], p.materiel.filter(r => E.existant(r) === keep).map(r => [r.nom, (E.demande(p, r) ? 'Demandé. ' : '') + (describe(r) || (fonctions.find(f => f.id === r.fonction) || {}).label || ''), E.qty(r)]));
     if (client) { /* le câblage ne concerne que l'installateur */ }
     else {
       if (E.options.details) t('Liste du matériel', E.options.prix ? [['Lot', .11], ['Matériel', .33], ['Qté', .06], ['Prix HT', .12], ['Fourni par', .12], ['Remarque', .26]] : [['Lot', .12], ['Matériel', .38], ['Qté', .07], ['Fourni par', .13], ['Remarque', .3]], p.materiel.map(r => { const l = E.linePrice(p, r); return [r.lot, r.nom + (r.reperes ? ' [' + r.reperes + ']' : ''), E.qty(r), ...(E.options.prix ? [l == null ? '—' : E.euro(l)] : []), E.FOURNI[r.fourni] || 'Nous', r.remarque]; }));
@@ -1009,5 +1046,5 @@
   const recent = async n => { await (ready = ready || loadBook()); return all().sort((a, b) => b.maj.localeCompare(a.maj)).slice(0, n).map(card); };
   const get = id => all().find(x => x.id === id) || null;
 
-  window.DIAGSAV_PROJETS = { render, recent, get, fromReco, fiche, simule, capacite, existants, rolesDe, chercheur, ajouterA, nouveau, pret: () => (ready = ready || loadBook()) };
+  window.DIAGSAV_PROJETS = { render, recent, get, fromReco, fiche, simule, capacite, prevus, rolesDe, chercheur, ajouterA, nouveau, pret: () => (ready = ready || loadBook()) };
 })();

@@ -2438,7 +2438,7 @@
         h('span', { class: 'reco-recap__q' }, q.label || q.texte), h('span', { class: 'reco-recap__a' }, recoAnswerLabel(q, answers[q.id])))))) : null;
 
     let stage;
-    if (current) stage = recoQuestion(data, current, answers, visible, !!editing, lien ? projets.existants(lien) : []);
+    if (current) stage = recoQuestion(data, current, answers, visible, !!editing, lien ? projets.prevus(lien) : []);
     else stage = await recoResult(data, answers, { outils, cat, connectique, niveaux, nivSel, projets, lien });
 
     box.replaceChildren(...[
@@ -2489,7 +2489,7 @@
       let sug = RE().suggest ? RE().suggest(data, q, answers) : null;
       // salle déjà équipée : la marque en place passe d'abord
       const own = (q.options || []).map(o => [o, place.filter(x => o.marque && x.marque === o.marque)]).filter(x => x[1].length).sort((a, b) => b[1].length - a[1].length)[0];
-      if (own) sug = { option: own[0].id, label: own[0].label, raison: 'La salle a déjà ' + own[1].map(x => x.nom).join(', ') + '.' };
+      if (own) sug = { option: own[0].id, label: own[0].label, raison: (own[1].every(x => x.demande) ? 'Le client demande ' : 'La salle a déjà ') + own[1].map(x => x.nom).join(', ') + '.' };
       body = h('ul', { class: 'options', role: 'list' }, (q.options || []).map((o, i) => h('li', null,
         h('button', { type: 'button', class: 'option', dataset: { index: String(i) }, 'aria-pressed': answers[q.id] === o.id ? 'true' : null, onclick: () => go(o.id) },
           h('span', { class: 'option__key', 'aria-hidden': 'true' }, String(i + 1)),
@@ -2522,13 +2522,15 @@
     const ctx = { products: state.products, catalogue: cat, outils, connectique, swaps: recoSwaps, quantites };
     const configs = niveaux.map(n => ({ n, r: E.compute(data, answers, n.id, ctx) }));
     /* Salle déjà équipée : ce qui est en place est déduit, ou décoche l'équivalent proposé. court : fonctions en place qui ne suffisent pas. */
-    const place = projets && lien ? projets.existants(lien) : [];
+    const place = projets && lien ? projets.prevus(lien) : [];
     const deduire = ({ n, r }, court = new Set()) => {
       for (const m of r.modules) for (const it of m.items) {
         if (it.inclus || !it.product) continue;
         const roles = projets.rolesDe(it.product), here = place.filter(x => !x.accessoire && x.roles.some(y => roles.includes(y)));
         it.voulu = it.voulu || it.qty; it.couvert = false; it.deja = '';
         if (!here.length) continue;
+        const asked = here.filter(x => x.demande);
+        if (asked.length && !roles.some(x => court.has(x))) { it.couvert = true; it.deja = 'Demandé par le client : ' + asked.map(x => (x.qte > 1 ? x.qte + ' ' : '') + x.nom).join(', '); continue; }
         const same = here.find(x => x.id === it.product), noms = [...new Set(here.map(x => (x.qte > 1 ? x.qte + ' ' : '') + x.nom))].join(', ');
         if (same && same.qte < it.voulu) {
           it.deja = same.qte + ' déjà sur place, ' + it.voulu + ' conseillés';
@@ -2636,7 +2638,7 @@
     return h('article', { class: 'panel reco-result' },
       h('div', { class: 'panel__body' },
         h('h2', { class: 'result__title', tabindex: '-1', 'data-focus': true }, 'Configuration proposée'),
-        h('p', { class: 'result__summary' }, place.length ? 'Ce que la salle a déjà est décoché ou déduit. Ajustez, puis ajoutez le reste au projet.' : 'Ajustez les quantités, décochez ce qui ne vous sert pas, puis ajoutez le reste au projet.'),
+        h('p', { class: 'result__summary' }, place.length ? 'Ce qui est déjà en place ou demandé est décoché ou déduit. Ajustez, puis ajoutez le reste au projet.' : 'Ajustez les quantités, décochez ce qui ne vous sert pas, puis ajoutez le reste au projet.'),
         choice, sel ? level(sel) : null,
         checks.length ? h('section', { class: 'reco-common' }, h('h3', { class: 'block-title' }, 'Points à vérifier'), alertList(checks)) : null,
         syn, calcBlock,

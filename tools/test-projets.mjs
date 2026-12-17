@@ -156,5 +156,12 @@ ok('import nettoyé', E.clean({ nom: 'X', id: '<b>', besoins: 'x', materiel: [nu
   const q = E.applyReco(E.create({ nom: 'N', materiel: [{ nom: 'Shure X', qte: '1', fourni: 'client' }] }), { niveau: 'Confort', besoin: [], points: [], liaisons: [], nomenclature: [{ marque: 'Shure', modele: 'X', qte: 1, bloc: 'Micros', type: 'Micro' }] }, '', '').projet;
   ok('même modèle en place et ajouté', q.materiel.map(r => r.nom + r.qte + r.fourni).join() === 'Shure X1client,Shure X1', q.materiel);
 }
+{
+  const L = [['mxa', 'Shure', 'MXA920', 'Micro multicapsules plafond'], ['p300', 'Shure', 'P300', 'Processeur audio'], ['c1', 'Huddly', 'C1', 'Barre de visioconférence'], ['cx', 'Barco', 'ClickShare CX-20 / CX-30 Gen 2', 'Conférence sans fil'], ['m', 'Sharp', 'Série M', 'Écrans professionnels'], ['tf', 'Biamp', 'TesiraFORTE', 'Processeur'], ['tfx', 'Biamp', 'TesiraFORTE X', 'DSP']].map(([id, marque, modele, sub]) => ({ id, marque, modele, sub, mots: '', value: marque + ' ' + modele }));
+  const R = t => E.reconnaitre(t, L).map(x => x.id + x.qte).join('+');
+  for (const [t, v] of [['2 micros Shure MXA 920', 'mxa2'], ['mxa920', 'mxa1'], ['MXA920 x3 et un P300', 'mxa3+p3001'], ['Salle C1 au premier étage', ''], ['Huddly C1', 'c11'], ['ClickShare CX-20', 'cx1'], ['Barco ClickShare CX-30 Gen 2', 'cx1'], ['Pas de MXA920', ''], ['Compatible avec le TesiraFORTE', ''], ['deux TesiraFORTE X', 'tfx2'], ['TesiraFORTÉ', 'tf1'], ['Salle de 20 personnes avec MXA920', 'mxa1'], ['Voir la salle depuis la régie', ''], ['série M', '']]) ok('reconnaître « ' + t + ' »', R(t) === v, R(t));
+  const F = [{ id: 'ecran', mots: '[ée]crans?' }, { id: 'micros', mots: 'micros?' }], T = t => { const x = E.typeDemande(t, F); return x ? x.id + x.qte : ''; };
+  ok('type demandé', ['3 écrans 98 pouces', 'Un micro de table', 'Les participants voient l\'écran', 'Microsoft Teams'].map(T).join() === 'ecran3,micros1,,', ['3 écrans 98 pouces', 'Un micro de table', 'Les participants voient l\'écran', 'Microsoft Teams'].map(T));
+}
 console.log(`${n - ko}/${n} tests réussis`);
 process.exit(ko ? 1 : 0);
