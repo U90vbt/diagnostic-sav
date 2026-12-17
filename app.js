@@ -2504,8 +2504,9 @@
     };
     /* Une ligne par appareil : nom, quantité, remplacement. Un clic sur le nom ouvre ses caractéristiques, sans quitter la page. */
     const itemRow = (n, it) => {
-      const pr = it.product && state.products.get(it.product);
-      const name = pr ? (projets ? h('button', { type: 'button', class: 'reco-item__name reco-item__open', onclick: () => projets.fiche(it.product, it.why) }, productLabel(pr)) : h('span', { class: 'reco-item__name' }, productLabel(pr)))
+      const pr = it.product && state.products.get(it.product), swapKey = n.id + '|' + it.key;
+      const change = id => { delete quantites[swapKey]; if (id === it.original) delete recoSwaps[swapKey]; else recoSwaps[swapKey] = id; rerender(); };
+      const name = pr ? (projets ? h('button', { type: 'button', class: 'reco-item__name reco-item__open', onclick: () => projets.fiche(it.product, it.why, it.original ? { verbe: 'Remplacer par', actuel: 'Proposé', garder: true, parmi: [it.original, ...recoAlternatives(it.original, brand).map(a => a[0])], faire: y => change(y.id) } : null) }, productLabel(pr)) : h('span', { class: 'reco-item__name' }, productLabel(pr)))
         : h('span', { class: 'reco-item__name' + (it.product ? ' is-bad' : '') }, it.product ? '⚠ Produit inconnu : ' + it.product : it.libelle);
       const incl = it.inclus && state.products.get(it.inclus);
       const line = (cls, note, tool) => h('li', { class: 'reco-item' + cls }, h('span', { class: 'reco-item__qty' }, ''),
@@ -2513,9 +2514,8 @@
       if (it.inclus) return line(' is-included', 'Inclus dans ' + (incl ? productLabel(incl) : it.inclus));
       if (!it.original) return line('', 'Hors catalogue');
       const alts = recoAlternatives(it.original, brand), first = productLabel(state.products.get(it.original) || { brand: '', model: it.original });
-      const swapKey = n.id + '|' + it.key;
       const tool = alts.length ? h('span', { class: 'reco-swap' }, h('span', { 'aria-hidden': 'true' }, 'Remplacer ▾'), h('select', { 'aria-label': 'Remplacer ' + (pr ? productLabel(pr) : it.product) + ' par un produit de la même famille',
-        onchange: ev => { delete quantites[swapKey]; if (ev.target.value === it.original) delete recoSwaps[swapKey]; else recoSwaps[swapKey] = ev.target.value; rerender(); } },
+        onchange: ev => change(ev.target.value) },
         h('option', { value: it.original, selected: it.product === it.original ? true : null }, 'Proposé : ' + first),
         [['Même type', alts.filter(a => a[2])], ['Même famille', alts.filter(a => !a[2])]].filter(g => g[1].length).map(([lbl, list]) =>
           h('optgroup', { label: lbl }, list.map(([id, p]) => h('option', { value: id, selected: id === it.product ? true : null }, productLabel(p) + (projets && projets.capacite(id, true) ? ' (' + projets.capacite(id, true) + ')' : ''))))))) : null;
@@ -3101,7 +3101,7 @@
   window.DIAGSAV_STARTED = true;
 
   /* index.html et app.js doivent être de la même version. Sinon index.html reprend les bons fichiers (DIAGSAV_HEAL). */
-  const APP_VERSION = '1.37.0';
+  const APP_VERSION = '1.38.0';
   window.DIAGSAV_VERSION = APP_VERSION;
   const pageVersion = (document.querySelector('meta[name="diagsav-version"]') || {}).content;
   if (pageVersion !== APP_VERSION) {

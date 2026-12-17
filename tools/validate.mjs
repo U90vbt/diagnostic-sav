@@ -340,6 +340,13 @@ if (PJ) {
   if (!Array.isArray(PJ.trames) || !PJ.trames.length) err(F, 'trames', 'au moins une trame attendue');
   else {
     uniqueIds(F, 'trames', PJ.trames);
+    (PJ.filtres || []).forEach((f, i) => {
+      const p = `filtres[${i}]`;
+      if (!f.label || !f.motif) err(F, p, 'label et motif obligatoires');
+      else try { new RegExp(f.motif); } catch (e) { err(F, p, 'motif illisible : ' + e.message); }
+      (f.familles || []).forEach(k => { if (!(D.families || {})[k]) err(F, p, `famille « ${k} » introuvable`); });
+      if ((PJ.filtres || []).findIndex(x => x.label === f.label) !== i) err(F, p, `label « ${f.label} » en double`);
+    });
     (PJ.incompatibilites || []).forEach((r, i) => {
       const p = `incompatibilites[${i}]`;
       if (!Array.isArray(r.materiels) || r.materiels.length < 2 || !r.materiels.every(isStr)) err(F, p, '« materiels » : au moins deux noms attendus');

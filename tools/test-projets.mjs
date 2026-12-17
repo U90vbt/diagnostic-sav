@@ -130,5 +130,17 @@ let threw = false; try { E.clean({ a: 1 }); } catch { threw = true; } ok('fichie
 }
 ok('import nettoyé', E.clean({ nom: 'X', id: '<b>', besoins: 'x', materiel: [null, { nom: { a: 1 }, qte: 2 }] }).materiel[0].qte === '2');
 ok('Markdown', /\| A\\\|B \|/.test(E.markdown(E.create({ nom: 'N', besoins: [{ exigence: 'A|B', solution: 's' }] }))));
+{
+  const F = [{ label: 'PoE', motif: '\\bPoE' }, { label: 'Zoom', motif: '\\bZoom\\b(?! optique)' }, { label: 'Table', motif: 'table', familles: ['micro'] }];
+  ok('caractéristiques', E.traitsOf(['Alimentation PoE', 'Zoom optique 12x', 'Non compatible Zoom', 'Sur table'], 'camera', F).join() === 'PoE', E.traitsOf(['Alimentation PoE', 'Zoom optique 12x', 'Non compatible Zoom', 'Sur table'], 'camera', F));
+  const L = [['A', 'x', 'M1', ['PoE'], 8, 100], ['A', 'x', 'M2', ['PoE', 'Dante'], 24, 400], ['A', 'y', 'M1', [], 0, 0], ['B', 'z', 'M3', ['Dante'], 0, 0]].map(([groupe, famille, marque, traits, poe, budget]) => ({ groupe, famille, marque, traits, poe, budget }));
+  const nb = (sel, sauf) => E.filter(L, sel, sauf).length;
+  ok('filtres', [nb({}), nb({ groupe: 'A' }), nb({ famille: 'x' }), nb({ marques: ['M1', 'M3'] }), nb({ traits: ['PoE', 'Dante'] }), nb({ poe: 24 }), nb({ budget: 100 }), nb({ marques: [], traits: [] }), nb({ groupe: 'A', marques: ['M1'] }, 'marques')].join() === '4,3,2,3,1,1,2,4,3');
+}
+{
+  const L = [['a', 'f', 'Micro de plafond', ['PoE']], ['b', 'f', 'Micro de table', ['PoE']], ['c', 'f', 'Micros plafond', ['PoE']], ['d', 'g', 'Micro de plafond', ['PoE']]].map(([id, famille, sub, traits]) => ({ id, famille, sub, traits, value: id }));
+  ok('produits similaires', E.similar(L, L[0]).map(x => x.id).join() === 'c,b', E.similar(L, L[0]).map(x => x.id));
+  ok('sans redite', E.sansRedite(['100 V / basse impédance', 'Versions Dante', '100 V et basse impédance', 'Versions Dante ; rack inclus']).join('|') === '100 V / basse impédance|Versions Dante ; rack inclus', E.sansRedite(['100 V / basse impédance', 'Versions Dante', '100 V et basse impédance', 'Versions Dante ; rack inclus']));
+}
 console.log(`${n - ko}/${n} tests réussis`);
 process.exit(ko ? 1 : 0);

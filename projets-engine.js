@@ -618,7 +618,37 @@
     return s;
   }
 
-  const api = { options, visible, rank, SCHEMA, ETAT, answered, stateOf, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, autoCable, compat, applyFix, adapt, dismiss, rename, orphans, parseTable, markdown };
+  /* ---------------- Filtres du catalogue ---------------- */
+  /** items : [{ groupe, famille, marque, traits: [], poe, budget }] ; sel : { groupe, famille, marques: [], traits: [], poe, budget }. sauf : critère ignoré. */
+  function filter(items, sel, sauf = '') {
+    const on = k => k !== sauf && sel[k] && sel[k].length !== 0;
+    return items.filter(x => (!on('groupe') || x.groupe === sel.groupe) && (!on('famille') || x.famille === sel.famille) && (!on('marques') || sel.marques.includes(x.marque))
+      && (!on('traits') || sel.traits.every(t => x.traits.includes(t))) && (!on('poe') || x.poe >= sel.poe) && (!on('budget') || x.budget >= sel.budget));
+  }
+  /** Caractéristiques citées dans une liste de phrases. Une phrase qui commence par « Non » ne compte pas. */
+  const traitsOf = (textes, famille, filtres) => {
+    const dits = textes.filter(t => !/^Non\b/.test(t));
+    return filtres.filter(f => { if (f.familles && !f.familles.includes(famille)) return false; const re = new RegExp(f.motif); return dits.some(t => re.test(t)); }).map(f => f.label);
+  };
+
+  /** Produits les plus proches : même famille, type et caractéristiques en commun, nombre de ports PoE voisin pour un switch. */
+  function similar(items, x) {
+    const words = y => norm(y.sub).split(' ').filter(w => w.length > 2 && !SMALL.has(w)).map(w => w.replace(/s$/, ''));
+    const both = (a, b) => { const u = new Set([...a, ...b]).size; return u ? [...new Set(a)].filter(w => b.includes(w)).length / u : 0; };
+    const gap = (a, b) => a && b ? 1 - Math.abs(a - b) / Math.max(a, b) : 0;
+    const mine = words(x);
+    return items.filter(y => y.id !== x.id && y.famille === x.famille)
+      .map(y => [y, 2 * both(mine, words(y)) + both(x.traits, y.traits) + 2 * gap(x.poe, y.poe) + gap(x.budget, y.budget)])
+      .sort((a, b) => b[1] - a[1] || a[0].value.localeCompare(b[0].value, 'fr')).map(y => y[0]);
+  }
+  /** Phrases sans redite : une phrase dont tous les mots sont déjà dans une autre est retirée. */
+  function sansRedite(textes) {
+    const sets = textes.map(t => new Set(norm(t).split(' ').filter(w => w && !SMALL.has(w))));
+    const dans = (a, b) => [...a].every(w => b.has(w));
+    return textes.filter((t, i) => sets[i].size && !sets.some((s, j) => j !== i && dans(sets[i], s) && (s.size > sets[i].size || j < i)));
+  }
+
+  const api = { options, similar, sansRedite, filter, traitsOf, visible, rank, SCHEMA, ETAT, answered, stateOf, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, autoCable, compat, applyFix, adapt, dismiss, rename, orphans, parseTable, markdown };
   if (typeof window !== 'undefined') window.DIAGSAV_PROJETS_ENGINE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

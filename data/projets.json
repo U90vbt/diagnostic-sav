@@ -1,4 +1,23 @@
 {
+  "filtres": [
+    {"label": "PoE", "motif": "\\bPoE"},
+    {"label": "Dante", "motif": "\\bDante"},
+    {"label": "AVB", "motif": "\\bAVB\\b"},
+    {"label": "Microsoft Teams", "motif": "\\bTeams\\b"},
+    {"label": "Zoom", "motif": "\\bZoom\\b(?! ?(optique|numérique|\\d|x\\d))"},
+    {"label": "4K", "motif": "\\b4K\\b|\\bUHD\\b"},
+    {"label": "HDMI", "motif": "\\bHDMI"},
+    {"label": "USB-C", "motif": "\\bUSB[- ]C\\b"},
+    {"label": "SDI", "motif": "SDI\\b"},
+    {"label": "NDI", "motif": "\\bNDI"},
+    {"label": "HDBaseT", "motif": "HDBaseT"},
+    {"label": "Sans fil", "motif": "[Ss]ans[ -]fil|Wi-?Fi"},
+    {"label": "Tactile", "motif": "[Tt]actile"},
+    {"label": "Portable (BYOD)", "motif": "\\bBYO[DM]\\b"},
+    {"label": "Plafond", "motif": "[Pp]lafond", "familles": ["micro-conference", "enceinte", "enceinte-ip"]},
+    {"label": "Table", "motif": "[Dd]e table\\b|et table\\b", "familles": ["micro-conference"]},
+    {"label": "Suspendu", "motif": "[Ss]uspend|[Ss]uspension", "familles": ["micro-conference", "enceinte", "enceinte-ip"]}
+  ],
   "meta": {
     "version": "1.0.0",
     "updated": "2026-12-16",
