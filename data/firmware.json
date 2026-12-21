@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "0.1.0",
-    "updated": "2026-12-07",
+    "updated": "2026-12-21",
     "title": "Dernières versions de firmware",
     "note": "Dernière version publiée par le fabricant pour chaque produit suivi. Mise à jour chaque semaine par la tâche de veille, puis validée à la main ; le site ne va chercher aucune information sur Internet."
   },
@@ -9,7 +9,7 @@
     "neat-neat-bar-2": {
       "version": "26.6.5",
       "date": "2026-12-02",
-      "verifie": "2026-12-07",
+      "verifie": "2026-12-14",
       "source": {
         "name": "Neat, page Software Updates",
         "url": "https://support.neat.no/c/software-updates/"
@@ -47,31 +47,34 @@
       "note": "même firmware pour toute la série M4350"
     },
     "barco-clickshare-c-5-c-10-gen-2": {
-      "version": "2.27.2.2",
-      "date": "2026-11-19",
-      "verifie": "2026-12-07",
+      "version": "2.27.3.5",
+      "date": "2026-12-08",
+      "verifie": "2026-12-14",
       "source": {
         "name": "Barco, page logiciel ClickShare C-5/C-10 base unit firmware (R3307284)",
         "url": "https://www.barco.com/en/support/software/R3307284"
-      }
+      },
+      "note": "pas de retour possible sous la 2.27.3 après mise à jour"
     },
     "barco-clickshare-cx-20-cx-30-gen-2": {
-      "version": "2.27.2.2",
-      "date": "2026-11-19",
-      "verifie": "2026-12-07",
+      "version": "2.27.3.5",
+      "date": "2026-12-08",
+      "verifie": "2026-12-14",
       "source": {
         "name": "Barco, page logiciel ClickShare CX-20/CX-30 base unit firmware (R3306473)",
         "url": "https://www.barco.com/en/support/software/R3306473"
-      }
+      },
+      "note": "pas de retour possible sous la 2.27.3 après mise à jour"
     },
     "barco-clickshare-bar-pro-core": {
-      "version": "2.27.2.2",
-      "date": "2026-11-19",
-      "verifie": "2026-12-07",
+      "version": "2.27.3.5",
+      "date": "2026-12-08",
+      "verifie": "2026-12-14",
       "source": {
         "name": "Barco, page logiciel ClickShare CB Pro/CB Core firmware (R3307922)",
         "url": "https://www.barco.com/en/support/software/R3307922"
-      }
+      },
+      "note": "pas de retour possible sous la 2.27.3 après mise à jour"
     },
     "barco-clickshare-hub-core": {
       "version": "4.4.0.53",
@@ -170,14 +173,14 @@
       "note": "livraison d'avril 2026 : une version plus récente peut exister, vérifier sur la page de l'appareil"
     },
     "yealink-avhub": {
-      "version": "153.435.0.76",
-      "date": "2026-04-08",
-      "verifie": "2026-12-17",
+      "version": "153.440.0.60",
+      "date": "2026-11-13",
+      "verifie": "2026-12-14",
       "source": {
-        "name": "Yealink, notes de version d'avril 2026 (RoomConnect 2.35.219.0)",
-        "url": "https://support.yealink.com/docs/smartvision-40/smartvision-40-286-414-0-15-firmware-release-note/d456a7d1f08a4b4aafc3357a3023e08c"
+        "name": "Yealink, notes de version AVHub 153.440.0.60",
+        "url": "https://support.yealink.com/docs/avhub/avhub-153-440-0-60-firmware-release-note/19eff0177a9f432ebc3c47a6e72f99ec"
       },
-      "note": "livraison d'avril 2026 : une version plus récente peut exister, vérifier sur la page de l'appareil"
+      "note": "téléchargement manuel, pas encore proposé dans YMCS"
     },
     "yealink-uvc86": {
       "version": "151.435.0.66",
@@ -208,6 +211,249 @@
         "url": "https://support.yealink.com/docs/smartvision-40/smartvision-40-286-414-0-15-firmware-release-note/d456a7d1f08a4b4aafc3357a3023e08c"
       },
       "note": "livraison d'avril 2026 : une version plus récente peut exister, vérifier sur la page de l'appareil"
+    },
+    "barco-clickshare-cx-50-gen-2": {
+      "version": "2.27.3.5",
+      "date": "2026-12-08",
+      "verifie": "2026-12-14",
+      "source": {
+        "name": "Barco, page logiciel ClickShare CX-50 Gen2 base unit firmware (R3307902)",
+        "url": "https://www.barco.com/en/support/software/R3307902"
+      },
+      "note": "pas de retour possible sous la 2.27.3 après mise à jour"
+    },
+    "neat-neat-bar-pro": {
+      "version": "26.6.5",
+      "date": "2026-12-02",
+      "verifie": "2026-12-14",
+      "source": {
+        "name": "Neat, notes de version Neat Devices 26.6.x",
+        "url": "https://support.neat.no/article/neat-devices-version-26-6-3-release-notes/"
+      },
+      "note": "Neat OS canal Stable, Teams Rooms et Zoom Rooms"
+    },
+    "neat-neat-center": {
+      "version": "26.6.5",
+      "date": "2026-12-02",
+      "verifie": "2026-12-14",
+      "source": {
+        "name": "Neat, notes de version Neat Devices 26.6.x",
+        "url": "https://support.neat.no/article/neat-devices-version-26-6-3-release-notes/"
+      },
+      "note": "Neat OS canal Stable, Teams Rooms et Zoom Rooms"
+    },
+    "neat-neat-board-50": {
+      "version": "26.6.5",
+      "date": "2026-12-02",
+      "verifie": "2026-12-14",
+      "source": {
+        "name": "Neat, notes de version Neat Devices 26.6.x",
+        "url": "https://support.neat.no/article/neat-devices-version-26-6-3-release-notes/"
+      },
+      "note": "Neat OS canal Stable, Teams Rooms et Zoom Rooms"
+    },
+    "neat-neat-board-pro": {
+      "version": "26.6.5",
+      "date": "2026-12-02",
+      "verifie": "2026-12-14",
+      "source": {
+        "name": "Neat, notes de version Neat Devices 26.6.x",
+        "url": "https://support.neat.no/article/neat-devices-version-26-6-3-release-notes/"
+      },
+      "note": "Neat OS canal Stable, Teams Rooms et Zoom Rooms"
+    },
+    "neat-neat-board-32": {
+      "version": "26.6.5",
+      "date": "2026-12-02",
+      "verifie": "2026-12-14",
+      "source": {
+        "name": "Neat, notes de version Neat Devices 26.6.x",
+        "url": "https://support.neat.no/article/neat-devices-version-26-6-3-release-notes/"
+      },
+      "note": "Neat OS canal Stable, Teams Rooms et Zoom Rooms"
+    },
+    "huddly-s1": {
+      "version": "2.0.7",
+      "date": "2026-12-14",
+      "verifie": "2026-12-21",
+      "source": {
+        "name": "Huddly, S1 Software Update 2.0.7",
+        "url": "https://www.huddly.com/software-releases/huddly-s1-software-update-2-0-7/"
+      }
+    },
+    "netgear-gsm4210pd": {
+      "version": "13.0.7.6",
+      "date": "2026-11-12",
+      "verifie": "2026-12-14",
+      "source": {
+        "name": "Netgear, article KB M4250 Firmware Version 13.0.7.6",
+        "url": "https://kb.netgear.com/000070972/M4250-Firmware-Version-13-0-7-6"
+      },
+      "note": "image M4250 (modèles 10 ports)"
+    },
+    "netgear-gsm4210px": {
+      "version": "13.0.7.6",
+      "date": "2026-11-12",
+      "verifie": "2026-12-14",
+      "source": {
+        "name": "Netgear, article KB M4250 Firmware Version 13.0.7.6",
+        "url": "https://kb.netgear.com/000070972/M4250-Firmware-Version-13-0-7-6"
+      },
+      "note": "image M4250 (modèles 10 ports)"
+    },
+    "netgear-gsm4212p": {
+      "version": "13.0.7.6",
+      "date": "2026-11-12",
+      "verifie": "2026-12-14",
+      "source": {
+        "name": "Netgear, article KB M4250 Firmware Version 13.0.7.6",
+        "url": "https://kb.netgear.com/000070972/M4250-Firmware-Version-13-0-7-6"
+      },
+      "note": "image M4250 (modèles 10 ports)"
+    },
+    "netgear-gsm4212px": {
+      "version": "13.0.7.6",
+      "date": "2026-11-12",
+      "verifie": "2026-12-14",
+      "source": {
+        "name": "Netgear, article KB M4250 Firmware Version 13.0.7.6",
+        "url": "https://kb.netgear.com/000070972/M4250-Firmware-Version-13-0-7-6"
+      },
+      "note": "image M4250 (modèles 10 ports)"
+    },
+    "huddly-l1": {
+      "version": "2.0.7",
+      "date": "2026-12-14",
+      "verifie": "2026-12-21",
+      "source": {
+        "name": "Huddly, L1 Software Update 2.0.7",
+        "url": "https://www.huddly.com/software-releases/huddly-l1-software-update-2-0-7/"
+      }
+    },
+    "huddly-crew": {
+      "version": "2.0.7",
+      "date": "2026-11-02",
+      "verifie": "2026-12-21",
+      "source": {
+        "name": "Huddly, Crew Software 2.0.7",
+        "url": "https://www.huddly.com/software-releases/huddly-crew-software-2-0-7/"
+      }
+    },
+    "huddly-c1": {
+      "version": "2.0.6",
+      "date": "2026-10-27",
+      "verifie": "2026-12-21",
+      "source": {
+        "name": "Huddly, page Software releases",
+        "url": "https://www.huddly.com/software-releases/"
+      }
+    },
+    "huddly-c1-crew": {
+      "version": "2.0.6",
+      "date": "2026-10-27",
+      "verifie": "2026-12-21",
+      "source": {
+        "name": "Huddly, page Software releases",
+        "url": "https://www.huddly.com/software-releases/"
+      }
+    },
+    "logitech-tap-ip": {
+      "version": "2.2.155",
+      "date": "2026-12-01",
+      "verifie": "2026-12-21",
+      "source": {
+        "name": "Logitech, notes de version Tap IP CollabOS 2.2.C",
+        "url": "https://hub.sync.logitech.com/tapip/post/collabos-2-2-c-2-2-155-ZStx4iPqRihZh6W"
+      },
+      "note": "CollabOS 2.2.C"
+    },
+    "brightsign-xc4055-xc2055": {
+      "version": "10.0.39",
+      "date": "2026-11-30",
+      "verifie": "2026-12-21",
+      "source": {
+        "name": "BrightSign, notes de version BrightSignOS 10.0",
+        "url": "https://docs.brightsign.biz/releases/100"
+      },
+      "note": "BrightSignOS, branche 10.0 (séries 4, 5 et 6)"
+    },
+    "yealink-a40": {
+      "version": "289.320.0.94",
+      "date": "2026-09-11",
+      "verifie": "2026-12-21",
+      "source": {
+        "name": "Yealink, notes de version MeetingBar A40 289.320.0.94",
+        "url": "https://support.yealink.com/docs/a40/meetingbara40-289-320-0-94-firmware-release-note/866eaa2c25194649ac9c9cc4d5083973"
+      }
+    },
+    "yealink-meetingbar-a50": {
+      "version": "323.320.0.71",
+      "date": "2026-09-11",
+      "verifie": "2026-12-21",
+      "source": {
+        "name": "Yealink, notes de version MeetingBar A50 323.320.0.71",
+        "url": "https://support.yealink.com/docs/a50/meetingbara50-323-320-0-71-firmware-release-note/475eb0dc04d945d49d5a7aad328adba3"
+      }
+    },
+    "yealink-meetingboard-pro-65": {
+      "version": "331.320.0.64",
+      "date": "2026-09-11",
+      "verifie": "2026-12-21",
+      "source": {
+        "name": "Yealink, notes de version MeetingBoard Pro 331.320.0.64",
+        "url": "https://support.yealink.com/docs/meetingboard-pro/meetingboard-pro-331-320-0-64-firmware-release-note/ccad99a50eb24584b43b5cac9eb5ba03"
+      },
+      "note": "firmware commun à la gamme MeetingBoard Pro"
+    },
+    "yealink-meetingboard-pro-86": {
+      "version": "331.320.0.64",
+      "date": "2026-09-11",
+      "verifie": "2026-12-21",
+      "source": {
+        "name": "Yealink, notes de version MeetingBoard Pro 331.320.0.64",
+        "url": "https://support.yealink.com/docs/meetingboard-pro/meetingboard-pro-331-320-0-64-firmware-release-note/ccad99a50eb24584b43b5cac9eb5ba03"
+      },
+      "note": "firmware commun à la gamme MeetingBoard Pro"
+    },
+    "q-sys-core-8-flex": {
+      "version": "10.5.2",
+      "date": "2026-11-19",
+      "verifie": "2026-12-21",
+      "source": {
+        "name": "Q-SYS, page Q-SYS Designer Software",
+        "url": "https://www.qsys.com/resources/software-and-firmware/q-sys-designer-software/"
+      },
+      "note": "firmware livré avec Q-SYS Designer ; branche LTS : 9.13.3"
+    },
+    "q-sys-nv-32-h": {
+      "version": "10.5.2",
+      "date": "2026-11-19",
+      "verifie": "2026-12-21",
+      "source": {
+        "name": "Q-SYS, page Q-SYS Designer Software",
+        "url": "https://www.qsys.com/resources/software-and-firmware/q-sys-designer-software/"
+      },
+      "note": "firmware livré avec Q-SYS Designer ; branche LTS : 9.13.3"
+    },
+    "q-sys-nv-21-hu": {
+      "version": "10.5.2",
+      "date": "2026-11-19",
+      "verifie": "2026-12-21",
+      "source": {
+        "name": "Q-SYS, page Q-SYS Designer Software",
+        "url": "https://www.qsys.com/resources/software-and-firmware/q-sys-designer-software/"
+      },
+      "note": "firmware livré avec Q-SYS Designer ; branche LTS : 9.13.3"
+    },
+    "q-sys-nc-20x60": {
+      "version": "10.5.2",
+      "date": "2026-11-19",
+      "verifie": "2026-12-21",
+      "source": {
+        "name": "Q-SYS, page Q-SYS Designer Software",
+        "url": "https://www.qsys.com/resources/software-and-firmware/q-sys-designer-software/"
+      },
+      "note": "firmware livré avec Q-SYS Designer ; branche LTS : 9.13.3"
     }
   }
 }
