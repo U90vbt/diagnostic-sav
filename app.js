@@ -705,7 +705,7 @@
     const effective = choice === 'system' ? (systemLight && systemLight.matches ? 'light' : 'dark') : choice;
     document.documentElement.setAttribute('data-theme', effective === 'light' ? 'light' : 'dark');
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', effective === 'light' ? '#ffffff' : '#0e0e10');
+    if (meta) meta.setAttribute('content', effective === 'light' ? '#ffffff' : '#0c1114');
     for (const b of document.querySelectorAll('[data-theme-choice]')) b.setAttribute('aria-pressed', String(b.dataset.themeChoice === choice));
   }
   function initTheme() {
@@ -913,7 +913,6 @@
         onclick: () => { state.focusProduct = hintId || null; }
       },
         h('span', { class: 'card__top' },
-          h('span', { class: 'card__num' }, String(index + 1).padStart(2, '0')),
           h('span', { class: 'card__cat' }, icon(cat.icon), cat.label)
         ),
         h('h3', { class: 'card__title' }, s.title),
@@ -1995,7 +1994,7 @@
         h('button', { type: 'button', class: 'btn btn--small btn--primary', onclick: () => loadProjets().then(P => P.ajouterA(pid)) }, 'Ajouter à un projet'))),
       h('header', { class: 'pdetail__head' },
         h('p', { class: 'eyebrow' }, pr.type),
-        h('h2', { class: 'pdetail__title', tabindex: '-1', 'data-focus': true }, productLabel(pr)),
+        h('h1', { class: 'pdetail__title', tabindex: '-1', 'data-focus': true }, productLabel(pr)),
         pr.status === 'draft' ? h('p', { class: 'pdetail__draft' }, draftMark(), pr.url && !pr.page ? ' Fiche créée à partir de la page web du constructeur, sans notice : caractéristiques à vérifier sur la notice.' : ' Fiche créée à partir d\'un guide distributeur : caractéristiques à vérifier sur la notice constructeur.') : null,
         pr.verifie ? h('p', { class: 'pdetail__ok' }, '✓ Vérifié sur la ', h('a', { href: pr.verifie.url, rel: 'noopener', target: '_blank' }, 'fiche du constructeur'), ' le ' + fmtDate(pr.verifie.date) + '.') : null,
         h('dl', { class: 'pdetail__meta' },

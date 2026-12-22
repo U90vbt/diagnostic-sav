@@ -105,7 +105,7 @@
   async function pageList(root) {
     A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Projets' }]);
     const list = all();
-    const file = h('input', { type: 'file', accept: '.json,application/json', class: 'visually-hidden', id: 'pj-file', onchange: e => importFile(e.target) });
+    const file = h('input', { type: 'file', accept: '.json,application/json', class: 'visually-hidden', id: 'pj-file', tabindex: '-1', 'aria-label': 'Ouvrir une sauvegarde', onchange: e => importFile(e.target) });
     fill(root,
       h('h1', { class: 'pj-title pj-title--list', tabindex: '-1' }, 'Projets'),
       nouveau(),
@@ -1000,12 +1000,12 @@
       const tri = [['', 'Tout', n], ['neuf', 'À installer', n - here], ['place', 'Déjà sur place', here]];
       return [fitPanel(ctx), h('div', { class: 'pj-bar' }, here && here < n ? h('div', { class: 'pj-tri', role: 'group', 'aria-label': 'Afficher' }, tri.map(([k, l, q]) => h('button', { type: 'button', class: 'pj-tri__b' + (k === 'place' ? ' pj-tri__b--place' : ''), 'aria-pressed': String((ctx.vue || '') === k), onclick: e => { ctx.vue = k; ctx.redraw(); const b = document.querySelector('.pj-tri [aria-pressed="true"]'); if (b) b.focus({ preventScroll: true }); } }, l, h('span', null, String(q)))))
         : h('p', { class: 'pj-bar__count' }, plural(n, 'appareil', 'appareils') + (here ? ', déjà sur place' : '')), h('div', { class: 'pj-bar__actions' }, reco(ctx.p.reco ? 'Revoir la proposition' : 'Partir du besoin'), add)),
-        GROUPS.concat('Autres').filter(g => groups.has(g)).map(g => h('section', { class: 'pj-group' }, h('h2', { class: 'pj-group__title' }, g),
+        h('div', { class: 'pj-groups' }, GROUPS.concat('Autres').filter(g => groups.has(g)).map(g => h('section', { class: 'pj-group' }, h('h2', { class: 'pj-group__title' }, g),
           h('ul', { class: 'pj-gear' }, groups.get(g).map(row => h('li', { class: 'pj-item' + (E.existant(row) ? ' is-place' : '') },
             h('button', { type: 'button', class: 'pj-item__open', onclick: () => sheet(ctx, row) }, tile(iconOf(row)),
               h('span', { class: 'pj-item__main' }, h('span', { class: 'pj-item__name' }, row.nom || 'Sans nom', E.existant(row) ? h('span', { class: 'pj-place' }, 'Déjà sur place') : null), h('span', { class: 'pj-item__type' }, sub(row)), E.demande(ctx.p, row) ? h('span', { class: 'pj-here pj-here--ask' }, 'Demandé par le client') : null)),
             stepper(row, () => ctx.gear(), () => drop(ctx, row)),
-            h('button', { type: 'button', class: 'pj-close pj-ask__del pj-item__del', title: 'Retirer', 'aria-label': 'Retirer ' + (row.nom || 'cet appareil'), onclick: () => drop(ctx, row) }, '✕')))))), bring];
+            h('button', { type: 'button', class: 'pj-close pj-ask__del pj-item__del', title: 'Retirer', 'aria-label': 'Retirer ' + (row.nom || 'cet appareil'), onclick: () => drop(ctx, row) }, '✕'))))))), bring];
     },
 
     cablage: ctx => {

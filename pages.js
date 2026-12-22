@@ -95,7 +95,7 @@
     let P;
     try { P = await A.loadJson('data/projet.json'); } catch (err) { fill(root, errorBox(err)); return; }
     fill(root, 
-      header('Visite guidée', (P.visite || []).length + ' situations du métier, en deux minutes chacune',
+      header('', (P.visite || []).length + ' situations du métier, en deux minutes chacune',
         'Chaque scénario vous emmène sur les vraies pages du site. Une barre en bas de l\'écran explique chaque étape.'),
       h('ol', { class: 'pp-grid pp-grid--3' }, (P.visite || []).map((s, i) => h('li', { class: 'pp-card' },
         h('span', { class: 'hcard__num' }, num2(i)),
@@ -169,7 +169,7 @@
     try { await loadSearch(); O = await A.loadJson('data/outils.json'); } catch (err) { fill(root, errorBox(err)); return; }
     const body = h('div', { class: 'pp-tool' });
     fill(root, 
-      header('Outils réseau', 'Vérifier une installation avant de la proposer', 'Calculs faits sur l\'appareil, avec des valeurs de référence modifiables (data/outils.json).'),
+      header('', 'Vérifier une installation avant de la proposer', 'Calculs faits sur l\'appareil, avec des valeurs de référence modifiables (data/outils.json).'),
       tabs([['#/outils/poe', names.poe, 'poe'], ['#/outils/video', names.video, 'video'], ['#/outils/longueurs', names.longueurs, 'longueurs']], tool, 'Outils'),
       body);
     if (tool === 'poe') toolPoe(body, O.poe);
@@ -315,7 +315,7 @@
     A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Outils', href: '#/outils' }, { label: 'Formation' }]);
     const trained = store.get(TRAINED_KEY, []);
     fill(root, 
-      header('Formation', 'Tutoriels courts et ciblés', 'Une étape par écran, un quiz pour vérifier, et le suivi des techniciens formés.'),
+      header('', 'Tutoriels courts et ciblés', 'Une étape par écran, un quiz pour vérifier, et le suivi des techniciens formés.'),
       h('ol', { class: 'pp-grid' }, F.tutoriels.map((t, i) => h('li', null, h('a', { class: 'pp-card pp-card--link', href: '#/formation/' + t.id },
         h('span', { class: 'hcard__num' }, num2(i)),
         h('p', { class: 'pp-card__ctx' }, t.gamme + ' · ' + t.duree),
@@ -377,7 +377,7 @@
     const draw = () => {
       const list = store.get(TRAINED_KEY, []);
       fill(root, 
-        header('Formation', 'Techniciens formés', 'Enregistré sur cet appareil uniquement. Exportez la liste pour la partager.'),
+        header('', 'Techniciens formés', 'Enregistré sur cet appareil uniquement. Exportez la liste pour la partager.'),
         list.length ? h('div', { class: 'pp-table-wrap' }, h('table', { class: 'pp-table' },
           h('thead', null, h('tr', null, ['Date', 'Technicien', 'Société', 'Tutoriel', 'Score', ''].map(x => h('th', { scope: 'col' }, x)))),
           h('tbody', null, list.map((x, i) => h('tr', null,
@@ -428,7 +428,7 @@
       return items.length ? h('ul', { class: 'pp-list' }, items.map(n => h('li', null, h('a', { href: '#/veille' }, n.title)))) : '—';
     };
     fill(root, 
-      header('Catalogue produit', 'Comparer des produits', 'Choisissez deux ou trois produits du catalogue.'),
+      header('', 'Comparer des produits', 'Choisissez deux ou trois produits du catalogue.'),
       h('div', { class: 'pp-cmp-pick' }, slots),
       cols.length ? h('div', { class: 'pp-table-wrap' }, h('table', { class: 'pp-table pp-cmp', style: '--n:' + cols.length },
         h('thead', null, h('tr', null, h('td', null), cols.map(c => h('th', { scope: 'col' },
@@ -456,7 +456,7 @@
     try { await loadSearch(); D = await A.loadJson('data/demos.json'); } catch (err) { fill(root, errorBox(err)); return; }
     const body = h('div');
     fill(root, 
-      header('Démos et prêt', tab === 'pret' ? 'Suivre le matériel prêté' : 'Préparer une démonstration',
+      header('', tab === 'pret' ? 'Suivre le matériel prêté' : 'Préparer une démonstration',
         tab === 'pret' ? 'Qui a quoi, jusqu\'à quand, dans quel état. Enregistré sur cet appareil uniquement.' : 'Une checklist pour que la démonstration parte du besoin du client, et que le matériel revienne prêt.'),
       tabs([['#/demos', 'Préparer une démo', 'checklist'], ['#/demos/pret', 'Parc de prêt', 'pret']], tab, 'Démos et prêt'),
       body);

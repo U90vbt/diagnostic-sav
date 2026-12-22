@@ -19,6 +19,7 @@ const SHELL = [
   'data/projets.json',
   'data/modeles.json',
   'modeles.js',
+  'fonts/archivo.woff2',
   'pages.js',
   'projets-engine.js',
   'fichiers.js',
