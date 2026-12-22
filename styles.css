@@ -1928,32 +1928,47 @@ body:has(.pj-undo) .toast { bottom: 96px; }
 .mod-card__t { margin: 0; font-size: var(--t-l); font-weight: 500; }
 .mod-card__n { margin: 2px 0 10px; color: var(--text-2); }
 .mod-card__d { margin: 0; color: var(--muted); font-size: var(--t-s); line-height: 1.45; }
-.mp { display: block; width: 100%; height: auto; color: var(--blue); }
+.mp { --sol: #22313a; --grille: #2f414c; --mur: #93a7b3; --meuble: #4d626f; --meuble-bord: #738a98; --siege: #7b909d; --ok: #a4d06f; --ok-bord: #c9e6a6; display: block; width: 100%; height: auto; max-height: 480px; color: var(--blue); }
+:root[data-theme="light"] .mp { --sol: #f3f6f8; --grille: #dde4e9; --mur: #3d4c55; --meuble: #d3dce2; --meuble-bord: #93a4af; --siege: #a9b8c1; --ok: #6fae3c; --ok-bord: #3f7a17; }
 .mp--mini { width: auto; max-width: 100%; height: 112px; }
-.mp-mur { stroke: var(--line-strong); stroke-width: 2; }
-.mp--mini .mp-mur { stroke: var(--muted); stroke-width: 3; }
-.mp-table { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1.5; }
-.mp-place { fill: var(--surface-3); }
-.mp--mini .mp-place { fill: var(--line-strong); }
-.mp-app { stroke: currentColor; stroke-width: 2; fill: var(--bg); }
-.mp-app.is-place { color: var(--text-2); fill: var(--surface-3); }
-.mp-app.mp-ecran { fill: none; stroke-width: 7; }
-.mp--mini .mp-ecran { stroke-width: 12; }
-.mp-app.mp-faisceau { fill: none; stroke-width: 1.2; stroke-dasharray: 4 6; opacity: .6; }
-.mp-couvre { fill: var(--blue); fill-opacity: .13; stroke: var(--blue); stroke-opacity: .55; stroke-width: 1.2; stroke-dasharray: 4 6; }
-.mp-place.is-ok { fill: var(--blue); fill-opacity: .6; }
-.mp-place.is-hors { fill: none; stroke: var(--sev-moderate); stroke-width: 2; }
+.mp-sol { fill: var(--sol); }
+.mp-grille { stroke: var(--grille); stroke-width: 1; }
+.mp-mur { stroke: var(--mur); stroke-width: 5; }
+.mp--mini .mp-mur { stroke-width: 6; }
+.mp-table { fill: var(--meuble); stroke: var(--meuble-bord); stroke-width: 1.5; }
+.mp-assise { fill: var(--siege); }
+.mp-dossier { stroke: var(--siege); }
+.mp-place.is-ok .mp-assise { fill: var(--ok); }
+.mp-place.is-ok .mp-dossier { stroke: var(--ok-bord); }
+.mp-place.is-hors .mp-assise { fill: var(--sol); stroke: var(--sev-moderate); stroke-width: 2.5; }
+.mp-place.is-hors .mp-dossier { stroke: var(--sev-moderate); }
+.mp-corps { fill: var(--blue); stroke: var(--sol); stroke-width: 2; }
+.mp-trait { stroke: var(--on-accent); stroke-width: 2; }
+.mp-app.is-place .mp-corps, .mp-ecran.is-place { fill: var(--text); }
+.mp-app.is-place .mp-trait { stroke: var(--bg); }
+.mp-ecran { fill: var(--blue); }
+.mp-faisceau { fill: var(--blue); fill-opacity: .16; }
+.mp-faisceau.is-place { fill: var(--text); }
+.mp-couvre { stroke: var(--blue); stroke-width: 2; }
+.mp-d0 { stop-color: var(--blue); stop-opacity: .42; }
+.mp-d1 { stop-color: var(--blue); stop-opacity: .12; }
+.mp-arc { stroke: var(--blue); stroke-opacity: .55; stroke-width: 1.2; stroke-dasharray: 3 6; }
+.mp-nom { fill: var(--text); stroke: var(--sol); stroke-width: 4px; paint-order: stroke; font: 560 calc(13px * var(--u, 1)) var(--font-body); pointer-events: none; }
 .mp-mic { cursor: grab; touch-action: none; outline: none; }
 .mp-mic:active { cursor: grabbing; }
 .mp-mic.is-fixe { cursor: default; }
 .mp-prise { fill: transparent; stroke: none; }
-.mp-mic:hover rect:last-child, .mp-mic:focus-visible rect:last-child { fill: currentColor; }
-.mp-mic.is-fixe:hover rect:last-child { fill: var(--bg); }
+.mp-mic:not(.is-fixe):hover .mp-corps, .mp-mic:focus-visible .mp-corps { stroke: var(--text); stroke-width: 3; }
 .mp-vues { display: inline-flex; margin: 0 0 14px; padding: 4px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); }
 .mp-vues button { min-height: 40px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: none; color: var(--text-2); font: inherit; cursor: pointer; }
 .mp-vues button[aria-pressed="true"] { background: var(--blue-soft); color: var(--text); }
-.mp-bilan { margin: 14px 0 0; }
-.mp-bilan.is-hors { color: var(--sev-moderate); }
+.mp-bilan { display: flex; align-items: center; gap: 16px; margin: 16px 0 0; }
+.mp-bilan[hidden] { display: none; }
+.mp-bilan strong { flex: none; color: var(--sev-low); font-size: var(--t-2xl); font-weight: var(--w-title); font-stretch: 112%; line-height: 1; white-space: nowrap; }
+.mp-bilan span { display: grid; line-height: 1.35; }
+.mp-bilan small { color: var(--text-2); font-size: var(--t-s); }
+.mp-bilan.is-hors strong { color: var(--sev-moderate); }
+.plan__key .mp-carreau::before { border-radius: 0; background: none; border: 1px solid var(--muted); }
 .mp-pied { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; margin-top: 10px; }
 .mp-pied .mod-key { margin: 0; }
 .mp-aide { color: var(--text-2); font-size: var(--t-s); }
@@ -1970,7 +1985,8 @@ body:has(.pj-undo) .toast { bottom: 96px; }
 .pj-genres label:hover > span { background: var(--surface-2); color: var(--text); }
 .pj-genres input:checked + span { border-color: var(--blue); background: var(--blue-soft); color: var(--text); }
 .pj-genres input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: 3px; }
-.mp-cote { fill: var(--text-2); font: 400 15px var(--font-body); text-anchor: middle; }
+.mp-cote { fill: var(--text); stroke: var(--bg); stroke-width: 10px; paint-order: stroke; font: 500 calc(14px * var(--u, 1)) var(--font-body); text-anchor: middle; }
+.mp-trait-cote { stroke: var(--muted); stroke-width: 1.2; }
 .mod { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px clamp(28px, 5vw, 64px); align-items: start; margin-top: 32px; }
 .mod-h { margin: 0 0 14px; padding: 0; font-size: var(--t-l); font-weight: var(--w-title); letter-spacing: -.01em; }
 .mod-dims { display: flex; flex-wrap: wrap; gap: 16px; }
@@ -2027,7 +2043,8 @@ body:has(.pj-undo) .toast { bottom: 96px; }
   .mod-card__plan { grid-row: span 3; height: 84px; margin: 0; }
   .mp--mini { height: auto; max-height: 84px; width: 100%; }
   .mod-card__n { margin-bottom: 4px; }
-  .mp-cote { font-size: 24px; }
+  .mp-cote { font-size: calc(22px * var(--u, 1)); }
+  .mp-nom { font-size: calc(20px * var(--u, 1)); }
   .mod-dims, .mod-dim { width: 100%; }
   .mod-dim__box { justify-content: space-between; }
   .mod-dim__n { flex: 1; text-align: center; }

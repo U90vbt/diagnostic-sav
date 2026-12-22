@@ -953,7 +953,7 @@
       mesures(); cases();
       fill(box, h('div', { class: 'mod-in' },
         h('fieldset', { class: 'pj-genres' }, h('legend', { class: 'mod-h' }, 'La salle'), GENRES.map(([v, l, b]) => h('label', null, h('input', { type: 'radio', name: 'pj-genre', value: v, checked: v === s.genre, onchange: () => genre(v) }),
-          h('span', null, h('i', { 'aria-hidden': 'true' }, b ? M.plan({ plan: v === 'u' ? 'u' : base(v).plan, places: { reunion: 8, u: 11, formation: 18, conference: 32 }[v], reponses: {} }, 6, 4.4, {}, true) : '…'), l)))),
+          h('span', null, h('i', { 'aria-hidden': 'true' }, b ? M.plan({ plan: v === 'u' ? 'u' : base(v).plan, places: { reunion: 8, u: 11, formation: 18, conference: 32 }[v], reponses: base(v).reponses }, 6, 4.4, {}, true) : '…'), l)))),
         dims, deja, dessin), h('section', { class: 'mod-res', 'aria-live': 'polite' }, sortie));
       ctx.onChange = () => { if (signe() !== vu) { cases(); maj(); } };   // une exigence a ajouté un appareil
       await maj();
