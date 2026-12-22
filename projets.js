@@ -46,7 +46,7 @@
   /* ---------- liste des projets ---------- */
   /** Étapes d'un projet : [identifiant, nom, faite]. */
   function etapes(p, s) {
-    const l = [['besoin', 'Besoin', !!p.brief.trim() || p.besoins.length > 0 || !!p.reco], ['materiel', 'Matériel', p.materiel.some(r => !E.existant(r))], ['cablage', 'Câblage', p.ports.length + p.liaisons.length > 0], ['dossier', 'Dossier', s.cls === 'ok' && p.materiel.length > 0]];
+    const l = [['besoin', 'Besoin', !!p.brief.trim() || p.besoins.length > 0 || !!p.reco || !!p.piece], ['materiel', 'Matériel', p.materiel.some(r => !E.existant(r))], ['cablage', 'Câblage', p.ports.length + p.liaisons.length > 0], ['dossier', 'Dossier', s.cls === 'ok' && p.materiel.length > 0]];
     return l;
   }
   function card(p) {
@@ -384,16 +384,6 @@
   /** Déjà sur place, ou demandé par le client : ce que « Trouver le matériel » n'a plus à proposer. */
   const prevus = p => existants(p).concat(p.materiel.filter(r => !E.existant(r) && r.nom.trim() && E.demande(p, r)).map(r => Object.assign(vue(r), { demande: true })));
   const expliquer = p => E.explain(p.materiel.filter(r => r.nom.trim()).map(vue), p.ports.some(r => E.watts(r.poe)) && p.materiel.some(r => { const x = find(r); return x && capacite(x.id); }));
-  /** Ce qui s'ajoute logiquement au matériel en place : manques repérés, puis produits compatibles d'une fonction absente. */
-  function integrables(p) {
-    const out = [], has = new Set(p.materiel.flatMap(r => vue(r).roles)), noms = new Set(p.materiel.map(r => plain(r.nom)));
-    const add = (nom, qte, why, roles) => { if (noms.has(plain(nom)) && qte < 2) return; noms.add(plain(nom)); roles.forEach(x => has.add(x)); out.push({ nom, qte, why }); };
-    for (const x of fit(p).list) if (x.fix && x.fix.type === 'ajouter') add(x.fix.nom, x.fix.qte || 1, x.texte, (find({ nom: x.fix.nom }) || {}).id ? rolesDe(find({ nom: x.fix.nom }).id) : []);
-    const near = existants(p).filter(x => x.id).flatMap(x => A.associatedProducts(x.id, null, regFit).filter(a => a.rank < 3 && !/ompris|contient/.test(a.note)).map(a => Object.assign({ avec: x.nom }, a))).sort((a, b) => a.rank - b.rank);
-    for (const a of near) { const ro = rolesDe(a.id); if (!ro.length || E.accessoire(a.id, fonctions) || ro.some(x => has.has(x))) continue; add(nameOf(a.id), 1, (/^Nécessaire/.test(a.note) ? 'Nécessaire avec ' : 'Compatible avec ') + a.avec + '.', ro); }
-    return out.slice(0, 4);
-  }
-
   /* ---------- les appareils vont-ils ensemble ? ---------- */
   const nameOf = id => { const x = A.data().products.get(id); return x ? A.productLabel(x) : id; }, brandOf = id => (A.data().products.get(id) || {}).brand;
   const recable = p => E.autoCable(p, info, regCable);
@@ -451,7 +441,7 @@
       .sort((a, b) => ordre.indexOf(a.roles[0]) - ordre.indexOf(b.roles[0]));
     return { projet, lignes, points: fit(projet).list.filter(x => ['erreur', 'alerte'].includes(x.niveau)).map(x => ({ message: x.texte })) };
   }
-  function garderModele(p) { if (save(p)) { toast('Projet créé'); navigate(href(p, 'materiel')); } }
+  function garderModele(p, s) { p.piece = pieceTexte(s, true); if (save(p)) { toast('Projet créé'); navigate(href(p, 'materiel')); } }
   const change = x => x.avant.nom !== x.nom ? x.avant.nom + ' remplacé par ' + (Number(x.qte) > 1 ? x.qte + ' × ' : '') + x.nom : x.nom + ' : quantité passée de ' + (x.avant.qte || 1) + ' à ' + x.qte;
   const fixLabel = f => f.type === 'remplacer' ? 'Remplacer par ' + (f.qte > 1 ? f.qte + ' × ' : '') + f.nom : f.type === 'ajouter' ? 'Ajouter ' + (f.qte > 1 ? f.qte + ' × ' : '') + f.nom : f.type === 'retirer' ? 'Retirer ' + f.nom : 'Passer à ' + f.qte;
   /** Encadré en haut du matériel : ce qui a été adapté, ce qui ne va plus. */
@@ -634,8 +624,7 @@
       if (lot.length) { toast(plural(lot.length, 'exigence ajoutée', 'exigences ajoutées')); push(lot.map(blank)); } else toast('Aucune ligne reconnue');
     } });
     list.append(...ctx.p.besoins.map(card)); count();
-    const n = ctx.p.besoins.length;
-    return etape(3, n > 0 && ctx.p.besoins.every(E.answered), 'Les exigences', 'Une ligne par besoin. Un appareil du catalogue rejoint aussi le matériel.', tally, list,
+    return partie('Les exigences', 'Une ligne par besoin. Un appareil du catalogue rejoint aussi le matériel.', tally, list,
       h('div', { class: 'pj-add' }, next.box, h('button', { type: 'button', class: 'btn btn--small', onclick: add }, 'Ajouter')),
       h('p', { class: 'visually-hidden', id: 'pj-ask-help' }, 'Entrée pour ajouter.'));
   }
@@ -871,30 +860,105 @@
     d.addEventListener('close', () => ctx.redraw());
     draw(); d.showModal(); if (window.matchMedia('(pointer: fine)').matches) input.focus();
   }
-  /** Étape numérotée de la page Besoin : titre, aide d'une ligne, outils à droite, contenu. */
-  const etape = (n, fait, titre, aide, outils, ...kids) => h('li', { class: 'pj-etape' + (fait ? ' is-done' : '') }, h('span', { class: 'pj-etape__n', 'aria-hidden': 'true' }, fait ? '✓' : String(n)),
-    h('section', { class: 'pj-etape__in' }, h('div', { class: 'pj-etape__head' }, h('div', null, h('h2', { class: 'pj-etape__h' }, titre), aide ? h('p', { class: 'pj-etape__aide' }, aide) : null), outils || null), ...kids));
-  /** Salle déjà équipée : ce qui est en place. */
-  function surPlace(ctx) {
-    const list = ctx.p.materiel.filter(E.existant);
-    if (!list.length && ctx.p.salle !== 'existante') return etape(2, false, 'Déjà sur place', 'Salle nouvelle : rien à conserver.', h('button', { type: 'button', class: 'btn btn--small', onclick: () => { ctx.p.salle = 'existante'; ctx.changed(); ctx.redraw(); picker(ctx, { existant: true }); } }, 'La salle a déjà du matériel'));
-    const add = h('button', { type: 'button', class: 'btn btn--small', onclick: () => picker(ctx, { existant: true }) }, list.length ? 'Ajouter' : 'Indiquer le matériel en place');
-    const item = row => {
-      const x = find(row), id = 'pj-f-' + ctx.p.materiel.indexOf(row);
-      return h('li', { class: 'pj-item' }, h('button', { type: 'button', class: 'pj-item__open', onclick: () => sheet(ctx, row) }, tile(iconOf(row)), h('span', { class: 'pj-item__main' }, h('span', { class: 'pj-item__name' }, row.nom), x ? h('span', { class: 'pj-item__type' }, capacite(x.id) || describe(row)) : null)),
-        x ? null : h('select', { id, class: 'pj-pill', 'aria-label': 'Fonction de ' + row.nom, onchange: e => { row.fonction = e.target.value; ctx.gear(); } }, h('option', { value: '' }, 'À quoi il sert ?'), fonctions.map(f => h('option', { value: f.id, selected: f.id === row.fonction ? true : null }, f.label))),
-        stepper(row, () => ctx.gear(), () => drop(ctx, row)), h('button', { type: 'button', class: 'pj-close pj-ask__del pj-item__del', title: 'Retirer', 'aria-label': 'Retirer ' + row.nom, onclick: () => drop(ctx, row) }, '✕'));
-    };
-    return etape(2, list.length > 0, 'Déjà sur place', list.length ? 'Conservé dans la salle : les propositions en tiennent compte.' : 'Indiquez ce qui reste dans la salle, pour que les propositions en tiennent compte.', add,
-      list.length ? h('ul', { class: 'pj-gear' }, list.map(item)) : null);
+  /** Partie de la page Besoin : titre, aide d'une ligne, outils à droite, contenu. */
+  const partie = (titre, aide, outils, ...kids) => h('section', { class: 'pj-partie' }, h('div', { class: 'pj-partie__head' }, h('div', null, h('h2', { class: 'mod-h' }, titre), aide ? h('p', { class: 'pj-partie__aide' }, aide) : null), outils || null), ...kids);
+
+  /* ---------- la salle : type, dimensions, matériel en place, et ce qu'il faut installer ---------- */
+  const GENRES = [['reunion', 'Autour d\'une table', 'salle-moyenne'], ['u', 'En U', 'salle-moyenne'], ['formation', 'Formation', 'formation'], ['conference', 'Conférence', 'conference'], ['autre', 'Stand, salles divisibles', '']];
+  const params = t => Object.fromEntries(new URLSearchParams(t));
+  /** Salle du projet : réglée ici, sinon déduite des réponses déjà données, sinon une salle de réunion courante. */
+  function pieceDe(p, D) {
+    const x = params(p.piece), r = params(p.reco.split('?')[1] || ''), m2 = Number(r.superficie_salle);
+    const s = x.genre ? x : r.type ? { genre: { conf: 'conference', reunion: 'reunion' }[r.type] || 'autre', jauge: r.jauge, longueur: r.longueur || (m2 ? Math.sqrt(m2 * 1.5) : ''), largeur: r.largeur || (m2 ? Math.sqrt(m2 / 1.5) : '') } : { genre: 'reunion' };
+    const g = GENRES.find(y => y[0] === s.genre) || GENRES[0], m = D.modeles.find(y => y.id === (g[2] || 'salle-moyenne')), dix = v => Math.round(v * 10) / 10;
+    return { genre: g[0], jauge: Math.round(Number(s.jauge)) || m.places, longueur: dix(Number(s.longueur)) || m.longueur, largeur: dix(Number(s.largeur)) || m.largeur, auto: s.auto === '1', mic: /^[\d.]+_[\d.]+(-[\d.]+_[\d.]+)*$/.test(s.mic || '') ? s.mic.split('-').map(y => y.split('_').map(Number)) : null };
   }
-  /** Fin de la page Besoin : ce qui complète le matériel en place, puis le passage au matériel. */
-  function suite(ctx) {
-    const plus = ctx.p.materiel.some(E.existant) ? integrables(ctx.p) : [], neuf = ctx.p.materiel.some(r => !E.existant(r));
-    return h('section', { class: 'pj-suite' },
-      plus.length ? [h('h2', { class: 'pj-etape__h' }, 'À ajouter au matériel en place'), h('ul', { class: 'pj-near__list' }, plus.map(y => { const x = find({ nom: y.nom }); return h('li', { class: 'pj-plus' }, h('span', { class: 'pj-near__id' }, h('button', { type: 'button', class: 'pj-card__open pj-near__name', onclick: () => x && fiche(x.id) }, (y.qte > 1 ? y.qte + ' ' : '') + y.nom), h('span', { class: 'pj-near__type' }, y.why)),
-        h('button', { type: 'button', class: 'btn btn--small', 'aria-label': 'Ajouter ' + y.nom, onclick: () => { ctx.p.materiel.push(E.create({ materiel: [{ nom: y.nom, qte: String(y.qte) }] }).materiel[0]); ctx.gear(); toast(y.nom + ' ajouté au matériel'); } }, 'Ajouter')); }))] : null,
-      h('div', { class: 'pj-suite__go' }, neuf ? h('a', { class: 'btn btn--primary', href: href(ctx.p, 'materiel') }, 'Voir le matériel choisi') : null, h('a', { class: 'btn' + (neuf ? '' : ' btn--primary'), href: recoLink(ctx.p) }, neuf ? 'Nouvelle proposition' : 'Trouver le matériel')));
+  const pieceTexte = (s, auto) => ['genre=' + s.genre, 'jauge=' + s.jauge, 'longueur=' + s.longueur, 'largeur=' + s.largeur].concat(auto ? 'auto=1' : [], s.mic ? 'mic=' + s.mic.map(x => x.join('_')).join('-') : []).join('&');
+  function salle(ctx) {
+    const p = ctx.p, box = h('div', { class: 'mod pj-room' });
+    (async () => {
+      const M = await A.loadModeles(), D = await M.load(), s = pieceDe(p, D), base = g => D.modeles.find(y => y.id === (GENRES.find(z => z[0] === g)[2]));
+      const dessin = h('div', { class: 'mod-plan' }), sortie = h('div', { class: 'mod-out' }), dims = h('div', { class: 'mod-dims' }), deja = h('div'), poses = () => p.materiel.some(r => !E.existant(r) && r.nom.trim() && !E.demande(p, r));   // ce que le client demande ne suffit pas : on propose le reste
+      const signe = () => JSON.stringify(p.materiel.map(r => [r.nom, r.qte, r.fourni, r.fonction, r.lien]));
+      let tour = 0, vu = '';
+      // la salle change : on montre ce qu'elle demande maintenant, sans toucher au matériel du projet
+      const regle = () => { p.piece = pieceTexte(s, s.auto); ctx.voir = 'propose'; ctx.changed(); maj(); };
+      const mesures = () => fill(dims, s.genre === 'autre' ? null : [
+        M.reglage('pj-jauge', 'Personnes', { valeur: s.jauge, borne: v => Math.min(500, Math.max(2, Math.round(Number(v) || 0))), set: v => { s.jauge = v; regle(); } }),
+        ...[['longueur', 'Longueur'], ['largeur', 'Largeur']].map(([k, l]) => M.reglage('pj-' + k, l, { valeur: s[k], unite: 'm', pas: .5, borne: v => M.borne(v, 40), set: v => { s[k] = v; regle(); } }))]);
+      const genre = v => {
+        const a = base(s.genre), b = base(v);
+        if (b && (!a || ['longueur', 'largeur'].every(k => s[k] === a[k]) && s.jauge === a.places)) Object.assign(s, { jauge: b.places, longueur: b.longueur, largeur: b.largeur });
+        s.genre = v; mesures(); regle();
+      };
+      /* Matériel en place : une case par fonction ; la référence exacte se choisit dans le catalogue. */
+      const enPlace = f => p.materiel.filter(r => E.existant(r) && vue(r).roles.includes(f));
+      for (const c of D.presents) { const l = enPlace(c.fonction); if (l.length > 1 && l.some(r => find(r))) p.materiel = p.materiel.filter(r => !(r.nom === c.nom && !find(r) && l.includes(r))); }
+      const coche = (c, on) => {
+        if (on) p.materiel.push(E.create({ materiel: [{ nom: c.nom, qte: '1', fourni: 'client', fonction: c.fonction }] }).materiel[0]);
+        else { const l = enPlace(c.fonction), at = l.map(r => p.materiel.indexOf(r)); p.materiel = p.materiel.filter(r => !l.includes(r)); if (l.some(r => find(r))) removed(ctx, l.map(r => r.nom).join(', ') + ' retiré', z => { l.forEach((r, i) => putBack(z.p.materiel, r, at[i])); z.gear(); }); }
+        settle(p); if (!poses()) ctx.voir = ''; ctx.changed(); maj();
+      };
+      const cases = () => fill(deja, p.salle !== 'existante' && !p.materiel.some(E.existant)
+        ? h('button', { type: 'button', class: 'btn btn--small', onclick: () => { p.salle = 'existante'; ctx.changed(); cases(); deja.querySelector('input').focus(); } }, 'La salle a déjà du matériel')
+        : h('fieldset', { class: 'mod-deja pj-room__deja' }, h('legend', { class: 'mod-h' }, 'Déjà dans la salle'), D.presents.map(c => h('label', { class: 'mod-tick' }, h('input', { type: 'checkbox', checked: enPlace(c.fonction).length > 0, onchange: ev => coche(c, ev.target.checked) }), h('span', null, c.label))),
+          h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => picker(ctx, { existant: true }) }, 'Choisir les références exactes')));
+
+      const lignesDe = (q, pourquoi) => {
+        const ordre = fonctions.map(f => f.id);
+        return q.materiel.filter(r => r.nom.trim()).map(r => { const v = vue(r), f = fonctions.find(x => v.roles.includes(x.id)); return { row: r, nom: r.nom, qte: v.qte, id: v.id, roles: v.roles, place: v.existant, titre: f ? f.label : 'Accessoire', pourquoi: [E.tailleDe(r), v.existant ? '' : pourquoi(r)].filter(Boolean).join('. '), tile: tile(f ? ICONE[f.id] : iconOf(r)) }; })
+          .sort((a, b) => (ordre.indexOf(a.roles[0]) + 99) % 99 - (ordre.indexOf(b.roles[0]) + 99) % 99);
+      };
+      async function maj() {
+        const n = ++tour, actuel = poses() && ctx.voir !== 'propose';
+        vu = signe();
+        if (s.genre === 'autre' && !actuel) {
+          dessin.replaceChildren();
+          fill(sortie, h('h2', { class: 'mod-h' }, 'Matériel à installer'), h('p', { class: 'mod-note' }, 'Quelques questions sur le stand ou sur les salles suffisent pour proposer le matériel.'),
+            h('div', { class: 'mod-go' }, h('a', { class: 'btn btn--primary', href: recoLink(p) }, 'Répondre aux questions'), poses() ? h('button', { type: 'button', class: 'btn', onclick: () => { ctx.voir = ''; maj(); } }, 'Garder le matériel actuel') : null));
+          return;
+        }
+        const table = D.modeles.filter(y => y.plan === 'table'), m = s.genre === 'reunion' || s.genre === 'u' ? table.find(y => y.places >= s.jauge) || table[table.length - 1] : base(s.genre) || table[2];
+        let q = p, r = null, pouces = 0;
+        if (!actuel) {
+          const rep = params(p.reco.split('?')[1] || ''), garde = !s.auto && rep.type === m.reponses.type ? rep : {};   // réponses données en détail : gardées
+          for (const k of ['projet', 'n', 'q', 'modele', 'deja', 'superficie_salle', 'longueur', 'largeur', 'jauge']) if (k !== 'n') delete garde[k];
+          const a = Object.assign({ longueur: s.longueur, largeur: s.largeur }, m.reponses, garde, { jauge: s.jauge });
+          pouces = await A.diagonale(a);
+          if (!garde.type_affichage) a.type_affichage = pouces > (m.ecran_max || D.ecran_max) ? 'projecteur' : 'ecran';
+          const ro = new Set(p.materiel.filter(x => x.origine !== 'reco' && x.nom.trim()).flatMap(x => vue(x).roles));
+          r = await A.proposer(a, [...ro, ...D.presents.filter(c => ro.has(c.fonction)).flatMap(c => c.couvre)], garde.n);
+          q = E.applyReco(E.create(JSON.parse(JSON.stringify(p))), r.dossier, r.hash, today()).projet;
+          recable(q); E.adapt(q, info, regFit, nameOf, brandOf, () => recable(q));
+        }
+        if (n !== tour) return;   // un réglage plus récent est en cours
+        const why = x => ((r ? r.dossier.nomenclature : []).find(y => plain([y.marque, y.modele].join(' ')) === plain(x.nom)) || {}).pourquoi || '';
+        const l = lignesDe(q, why), neuf = l.filter(x => !x.place), ancien = l.filter(x => x.place), neufs = neuf.flatMap(x => x.roles);
+        fill(dessin, s.genre === 'autre' ? null : M.schema(D, { plan: s.genre === 'u' ? 'u' : m.plan, places: s.jauge, reponses: m.reponses }, s.longueur, s.largeur, l, { neuf: actuel ? 'Matériel du projet' : 'À installer', mic: s.mic, onMic: v => { s.mic = v; p.piece = pieceTexte(s, s.auto || !p.reco); ctx.changed(); } }));
+        const ligne = x => h('li', { class: 'mod-item' + (x.place ? ' is-place' : '') }, x.tile, h('div', { class: 'mod-item__t' }, h('span', { class: 'mod-item__r' }, x.titre),
+          h('button', { type: 'button', class: 'pj-card__open mod-item__n', onclick: () => { const mien = p.materiel.find(y => y === x.row || (x.place && y.nom === x.nom)); if (mien) sheet(ctx, mien); else if (x.id) fiche(x.id); } }, (x.qte > 1 ? x.qte + ' × ' : '') + x.nom),
+          x.pourquoi ? h('span', { class: 'mod-item__w' }, x.pourquoi) : null));
+        const notes = (actuel ? [] : D.presents.filter(c => enPlace(c.fonction).length && (!c.si_ajout || c.si_ajout.some(f => neufs.includes(f)))).map(c => c.verifier.replace('{pouces}', M.fmt(pouces)))).concat(fit(q).list.filter(x => x.niveau !== 'info').map(x => x.texte));
+        fill(sortie, h('h2', { class: 'mod-h' }, actuel ? 'Matériel du projet' : neuf.length ? 'À installer' : 'Rien à ajouter'),
+          neuf.length ? h('ul', { class: 'mod-items' }, neuf.map(ligne)) : h('p', { class: 'mod-note' }, 'Ce qui est en place suffit pour cette salle.'),
+          !actuel && neufs.some(f => f === 'ecran' || f === 'projecteur') ? h('p', { class: 'mod-note' }, (neufs.includes('ecran') ? 'Écran' : 'Image') + ' de ' + M.fmt(pouces) + ' pouces au moins pour lire depuis le fond de la salle.') : null,
+          ancien.length ? [h('h2', { class: 'mod-h' }, 'Vous gardez'), h('ul', { class: 'mod-items' }, ancien.map(ligne))] : null,
+          notes.length ? [h('h2', { class: 'mod-h' }, 'À vérifier'), h('ul', { class: 'mod-verif' }, [...new Set(notes)].map(t => h('li', null, t)))] : null,
+          h('div', { class: 'mod-go' }, actuel
+            ? [h('a', { class: 'btn btn--primary', href: href(p, 'materiel') }, 'Voir le matériel'), h('button', { type: 'button', class: 'btn', onclick: () => { ctx.voir = 'propose'; maj(); } }, 'Nouvelle proposition')]
+            : [neuf.length ? h('button', { type: 'button', class: 'btn btn--primary', onclick: () => fromReco(r.dossier, r.hash, p, pieceTexte(s, !p.reco || s.auto)) }, poses() ? 'Mettre à jour le projet' : 'Ajouter au projet') : null,
+              h('a', { class: 'btn', href: '#/recommander?projet=' + p.id + '&' + r.hash.split('?')[1] }, 'Régler en détail'),
+              poses() ? h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => { ctx.voir = ''; maj(); } }, 'Garder le matériel actuel') : null]));
+      }
+      mesures(); cases();
+      fill(box, h('div', { class: 'mod-in' },
+        h('fieldset', { class: 'pj-genres' }, h('legend', { class: 'mod-h' }, 'La salle'), GENRES.map(([v, l, b]) => h('label', null, h('input', { type: 'radio', name: 'pj-genre', value: v, checked: v === s.genre, onchange: () => genre(v) }),
+          h('span', null, h('i', { 'aria-hidden': 'true' }, b ? M.plan({ plan: v === 'u' ? 'u' : base(v).plan, places: { reunion: 8, u: 11, formation: 18, conference: 32 }[v], reponses: {} }, 6, 4.4, {}, true) : '…'), l)))),
+        dims, deja, dessin), h('section', { class: 'mod-res', 'aria-live': 'polite' }, sortie));
+      ctx.onChange = () => { if (signe() !== vu) { cases(); maj(); } };   // une exigence a ajouté un appareil
+      await maj();
+    })().catch(err => { console.error('[Assistant AV] salle :', err); fill(box, h('div', { class: 'mod-go' }, h('a', { class: 'btn btn--primary', href: recoLink(p) }, 'Trouver le matériel'))); });
+    return box;
   }
   function needSwitch(ctx) {
     const s = E.switchStats(ctx.p)[0] || { used: 0, watts: 0 };
@@ -910,9 +974,8 @@
   const VIEWS = {
     besoin: ctx => {
       const brief = grow('pj-brief__text', { id: 'pj-brief', rows: 3, placeholder: 'Collez ici la demande du client.' }, ctx.p.brief, v => { ctx.p.brief = v; ctx.changed(); });
-      return [h('ol', { class: 'pj-etapes' },
-        etape(1, !!ctx.p.brief.trim(), h('label', { for: 'pj-brief' }, 'La demande du client'), 'Le brief, mot pour mot, ou un document joint.', null, brief.box, attach(ctx, 'besoins')),
-        surPlace(ctx), needs(ctx)), suite(ctx)];
+      return [salle(ctx), h('div', { class: 'pj-bas' },
+        partie(h('label', { for: 'pj-brief' }, 'La demande du client'), 'Le brief, mot pour mot, ou un document joint.', null, brief.box, attach(ctx, 'besoins')), needs(ctx))];
     },
 
     choix: ctx => [block('Choix', '',
@@ -1049,6 +1112,7 @@
   }
 
   /* ---------- un projet ---------- */
+  const onglets = new Map(), onglet = id => onglets.get(id) || 'materiel';   // dernier onglet ouvert, pour le retour
   function pageProject(root, id, tab) {
     const p = all().find(x => x.id === id);
     if (!p) { toast('Ce projet n\'est pas sur cet appareil'); navigate('#/projets', { replace: true }); return; }
@@ -1085,7 +1149,7 @@
     };
     E.autoCable(p, info, regCable); if (tab === 'cablage') save(p, false);   // les alertes ont besoin du câblage à jour, quel que soit l'onglet
     const edit = h('button', { type: 'button', class: 'pj-close pj-name__edit', 'aria-label': 'Modifier le nom, le client et la date', onclick: () => infos(ctx) }, glyph('', PENCIL));
-    live = ctx;
+    live = ctx; onglets.set(p.id, tab);
     ctx.bad = fit(p).list.filter(x => x.niveau !== 'info').map(x => x.sur);
     ctx.title(); ctx.refresh();
     fill(root, h('header', { class: 'pj-head' }, h('div', { class: 'pj-name' }, title, edit), h('p', { class: 'pj-meta' }, badge, who)),
@@ -1101,11 +1165,15 @@
     return '#/recommander?' + ['projet=' + p.id, ...qs].join('&');
   }
   /** Verse une recommandation (dossier construit par app.js) dans le projet, ou dans un nouveau. */
-  async function fromReco(d, hash, lien) {
+  async function fromReco(d, hash, lien, piece = '') {
     const base = lien ? all().find(x => x.id === lien.id) : E.create({ nom: 'Nouveau projet' });
     if (!base) { toast('Ce projet n\'est plus sur cet appareil'); return; }
     if (base.materiel.some(r => r.origine === 'reco') && !await askUser('Le matériel et les liaisons proposés la dernière fois seront remplacés. Ce que vous avez modifié ou saisi est gardé.', 'Remplacer', { title: 'Remplacer la proposition ?' })) return;
     const r = E.applyReco(base, d, hash, today());
+    // réponses données en détail : la forme de la salle est gardée, ses mesures suivent
+    const avant = params(base.piece), rep = params(hash.split('?')[1] || '');
+const type = { reunion: 'reunion', u: 'reunion', formation: 'reunion', conference: 'conf' }[avant.genre];
+    r.projet.piece = piece || (type && type === rep.type && rep.longueur ? pieceTexte({ genre: avant.genre, jauge: rep.jauge, longueur: rep.longueur, largeur: rep.largeur }) : '');
     adapted.delete(r.projet.id); settle(r.projet);
     if (!save(r.projet)) return;
     toast(plural(r.ajoutes, 'matériel proposé', 'matériels proposés') + (r.gardes.length ? ', ' + plural(r.gardes.length, 'déjà présent', 'déjà présents') : ''));
@@ -1122,5 +1190,5 @@
   const recent = async n => { await (ready = ready || loadBook()); return all().sort((a, b) => b.maj.localeCompare(a.maj)).slice(0, n).map(card); };
   const get = id => all().find(x => x.id === id) || null;
 
-  window.DIAGSAV_PROJETS = { render, recent, get, fromReco, fiche, simule, capacite, prevus, rolesDe, chercheur, ajouterA, nouveau, modele, garderModele, supprimerProjets, pret: () => (ready = ready || loadBook()) };
+  window.DIAGSAV_PROJETS = { render, recent, onglet, get, fromReco, fiche, simule, capacite, prevus, rolesDe, chercheur, ajouterA, nouveau, modele, garderModele, supprimerProjets, pret: () => (ready = ready || loadBook()) };
 })();

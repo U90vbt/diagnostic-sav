@@ -19,7 +19,8 @@
     reserves:  ['texte', 'avec', 'echeance', 'etat'],
     risques:   ['risque', 'proba', 'impact', 'prevention', 'planb']
   };
-  const FIELDS = ['nom', 'client', 'echeance', 'brief', 'fonctionnement', 'prixMode', 'totalAnnonce', 'reco', 'ignore', 'salle', 'explique'];   // salle : « existante » ou vide ; explique : dernière explication proposée
+  const FIELDS = ['nom', 'client', 'echeance', 'brief', 'fonctionnement', 'prixMode', 'totalAnnonce', 'reco', 'ignore', 'salle', 'explique', 'piece'];   // piece : type, personnes et dimensions de la salle
+  //   // salle : « existante » ou vide ; explique : dernière explication proposée
   const str = v => v == null ? '' : typeof v === 'object' ? '' : String(v);
 
   function create(values = {}) {

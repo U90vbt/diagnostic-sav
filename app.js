@@ -2196,7 +2196,7 @@
     },
     startPreview, stopPreview, navigate,
     // pour pages.js
-    loadJson, loadCatalogue, renderCrumbs, sourceLabel, diagHash, associatedProducts, portsListe, loadProjets: () => loadProjets(), proposer, diagonale, productLabel, productSourceLabel, copyText, downloadFile, loadScript,
+    loadJson, loadCatalogue, renderCrumbs, sourceLabel, diagHash, associatedProducts, portsListe, loadProjets: () => loadProjets(), loadModeles: () => loadModeles(), proposer, diagonale, productLabel, productSourceLabel, copyText, downloadFile, loadScript,
     data: () => ({ products: state.products, families: state.families, symptoms: state.symptoms, nodes: state.nodes, productsBySymptom: state.productsBySymptom, categories: state.categories }),
     reducedMotion: () => !motionOk()
   };
@@ -2486,7 +2486,7 @@
     else stage = await recoResult(data, answers, { outils, cat, connectique, niveaux, nivSel, projets, lien });
 
     box.replaceChildren(...[
-      lien ? h('a', { class: 'btn reco-back', href: '#/projets/' + lien.id + '/materiel' }, '← Revenir au projet') : salle ? retour('btn reco-back') : null,
+      lien ? h('a', { class: 'btn reco-back', href: '#/projets/' + lien.id + '/' + projets.onglet(lien.id) }, '← Revenir au projet') : salle ? retour('btn reco-back') : null,
       h('div', { class: 'phead' },
         h('h1', { class: 'phead__title' }, 'Trouver le matériel')),
       state.recoIssues.length ? h('p', { class: 'reco-warn' }, '⚠ ' + state.recoIssues.length + ' anomalie(s) dans data/reco.json (détail dans la console).') : null,
@@ -2771,12 +2771,12 @@
   }
   /** Dossier complet d'un niveau : nomenclature, dimensionnement, baie, liaisons, synoptique, points à valider. */
   /** Matériel d'une installation classique (modeles.js) : règles de reco.json, niveau Essentiel, sans les fonctions déjà en place. */
-  async function proposer(answers, couvre) {
+  async function proposer(answers, couvre, niveau) {
     if (!RE()) await loadScript('reco-engine.js', 'DIAGSAV_RECO');
     const charge = path => loadJson(path).catch(() => null), E = RE();
     const [data, projets, cat, outils, connectique] = await Promise.all([loadJson('data/reco.json'), loadProjets(), loadCatalogue().catch(() => null), charge('data/outils.json'), charge('data/connectique.json')]);
     await projets.pret();
-    const a = E.cleanAnswers(data, answers), n = data.niveaux[0], r = E.compute(data, a, n.id, { products: state.products, catalogue: cat, outils: outils || {}, connectique });
+    const a = E.cleanAnswers(data, answers), n = data.niveaux.find(x => x.id === niveau) || data.niveaux[0], r = E.compute(data, a, n.id, { products: state.products, catalogue: cat, outils: outils || {}, connectique });
     const items = r.modules.flatMap(m => m.items), roles = it => it.product ? projets.rolesDe(it.product) : [];
     for (const it of items) it.couvert = roles(it).some(x => couvre.includes(x));
     // le switch proposé ne sert qu'aux micros et à leur processeur

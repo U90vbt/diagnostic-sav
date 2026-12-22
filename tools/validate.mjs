@@ -348,6 +348,10 @@ if (MO) {
     Object.entries(m.reponses || {}).forEach(([k, x]) => { const q = qs.get(k); if (!q) err(F, p, `réponse « ${k} » : question absente de reco.json`); else if (q.options && !q.options.some(o => o.id === x)) err(F, p, `réponse « ${k} » : choix « ${x} » inconnu`); });
     (m.presents || []).forEach(x => { if (!(MO.presents || []).some(y => y.id === x)) err(F, p, `matériel présent « ${x} » inconnu`); });
   });
+  const CO = MO.couverture || {};
+  [...Object.keys(CO.micros || {}), ...Object.keys(CO.cameras || {})].forEach(id => { if (!productIds.has(id)) err(F, 'couverture', `produit « ${id} » introuvable`); });
+  Object.entries(CO.micros || {}).forEach(([id, x]) => { if (!(x.r > 0) === !(x.c > 0)) err(F, `couverture.micros.${id}`, 'rayon (r) ou côté (c), en mètres'); });
+  Object.entries(CO.cameras || {}).forEach(([id, x]) => { if (!(x.a > 0 && x.a < 180) && !(x.m > 0)) err(F, `couverture.cameras.${id}`, 'angle (a, en degrés) ou captation (m, en mètres)'); });
   const fo = new Set(((load('projets.json', false) || {}).fonctions || []).map(f => f.id));
   (MO.presents || []).forEach((x, i) => [x.fonction, ...(x.couvre || []), ...(x.si_ajout || [])].forEach(f => { if (!fo.has(f)) err(F, `presents[${i}]`, `fonction « ${f} » absente de projets.json`); }));
 }
