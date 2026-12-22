@@ -111,6 +111,7 @@ let threw = false; try { E.clean({ a: 1 }); } catch { threw = true; } ok('fichie
   ok('tout va ensemble', txt([[S, 1], [M, 2], [X, 1], ['biamp-desono-ex', 3], ['powersoft-mezzo', 1]]) === '', txt([[S, 1], [M, 2], [X, 1], ['biamp-desono-ex', 3], ['powersoft-mezzo', 1]]));
   ok('ports PoE dépassés', /11 appareils PoE pour 8 ports PoE.*remplacer Netgear/.test(txt([[S, 1], [M, 11]], 'switch')), txt([[S, 1], [M, 11]], 'switch'));
   ok('puissance par port', /AW-UE20.*demande 60 W, un port en donne 30.*GSM4212UX/.test(txt([[S, 1], ['panasonic-aw-ue20', 1]], 'switch')), txt([[S, 1], ['panasonic-aw-ue20', 1]], 'switch'));
+  ok('plusieurs switchs', /remplacer Netgear GSM4248\w+ 2/.test(txt([[S, 1], [M, 60]], 'switch')) && !txt([['netgear-gsm4248px', 2], [M, 60]], 'switch'), txt([[S, 1], [M, 60]], 'switch'));
   ok('budget PoE', /210 W de PoE pour un budget de 130 W/.test(txt([['yealink-rch80', 1], ['yealink-cm50', 7]], 'switch')), txt([['yealink-rch80', 1], ['yealink-cm50', 7]], 'switch'));
   ok('aucun switch', /il en faut un de 2 ports.*ajouter Netgear/.test(txt([[M, 2]], 'switch')), txt([[M, 2]], 'switch'));
   ok('Dante contre AVB', /réseau Dante, que Biamp Devio SCX ne reçoit pas.*remplacer Biamp/.test(txt([[M, 1], ['biamp-devio-scx', 1]], 'micros')), txt([[M, 1], ['biamp-devio-scx', 1]], 'micros'));
@@ -120,6 +121,7 @@ let threw = false; try { E.clean({ a: 1 }); } catch { threw = true; } ok('fichie
   ok('enceintes sans ampli', /3 enceintes passives.*sans amplificateur.*ajouter Powersoft Mezzo/.test(txt([['biamp-desono-ex', 3]], 'amplis')));
   ok('trop d\'enceintes', /remplacer Powersoft Unica 2/.test(txt([['biamp-desono-ex', 12], ['powersoft-mezzo', 1]], 'amplis')));
   ok('Q-SYS sans Core', /processeur Q-SYS Core/.test(txt([['q-sys-spa-qf-60x4', 1]])));
+  ok('25 micros : deux grands processeurs', /25 micros pour 8 voies.*remplacer Biamp TesiraFORTE X 2/.test(txt([['shure-p300', 1], ['shure-mxa310', 25]], 'micros')) && /quantite  2/.test(txt([['biamp-tesiraforte-x', 1], ['shure-mxa310', 25]], 'micros')), txt([['shure-p300', 1], ['shure-mxa310', 25]], 'micros'));
   const V = 'yealink-mvc-s50', EC = 'sharp-serie-me2';
   ok('Teams Rooms : 2 écrans', /2 écrans au maximum, il y en a 3/.test(txt([[V, 1], [EC, 3]], 'teams-ecrans')) && !txt([[V, 1], [EC, 2]], 'teams-ecrans') && !txt([[V, 1], [EC, 3], ['lindy-38434', 1]], 'teams-ecrans') && !txt([[EC, 3]], 'teams-ecrans'));
   ok('Teams Rooms : caméras', /console/.test(txt([[V, 1], ['vaddio-intellishot-m', 2]], 'teams-cameras')) && /4 au maximum/.test(txt([[V, 1], ['vaddio-intellishot-m', 5]], 'teams-cameras')) && !txt([[V, 1], ['yealink-uvc86', 1]], 'teams-cameras'));

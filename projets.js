@@ -337,8 +337,9 @@
     return (book = { list, by: new Map(list.map(x => [plain(x.value), x])) });
   }
   const find = row => catalogue().by.get(plain(row.nom));
-  const groupOf = row => { const x = find(row); return x ? x.groupe : 'Autres'; };
-  const iconOf = row => { const x = find(row); return x ? FAMILY_ICON[x.famille] : 'box'; };
+  // matériel en place sans référence : rangé selon sa fonction
+  const groupOf = row => { const x = find(row), f = !x && fonctions.find(y => y.id === row.fonction), F = f && A.data().families.get(f.familles[0]); return x ? x.groupe : (F && F.group) || 'Autres'; };
+  const iconOf = row => { const x = find(row); return x ? FAMILY_ICON[x.famille] : ICONE[row.fonction] || 'box'; };
   const describe = row => { const x = find(row); return [E.tailleDe(row), x ? x.sub : row.remarque].filter(Boolean).join(' · '); };
   /** Données du catalogue, du réseau et des raccordements (une seule fois). */
   let conn = {};
@@ -421,13 +422,30 @@
       return memo.get(id);
     };
   }
+  /** Rend une proposition cohérente avant de la montrer : switch, processeur ou ampli trop justes sont remplacés tout de suite.
+      libre(ligne) : la ligne n'a pas été choisie par la personne ; rep : réponses, pour respecter une marque demandée. → [{ de, nom, qte }] */
+  function corriger(p, rep = {}, libre = () => true) {
+    const done = [], impose = { switch: !!rep.marque_switch, micros: !!rep.marque_dsp || ['yealink', 'biamp', 'qsc'].includes(rep.ecosysteme), amplis: !!rep.marque_ampli };
+    const id = nom => (find({ nom }) || {}).id;
+    for (let k = 0; k < 8; k++) {
+      const x = fit(p).list.find(y => y.fix && y.sur in impose && ['remplacer', 'quantite'].includes(y.fix.type) && y.fix.row.origine === 'reco' && libre(y.fix.row) && (y.fix.type === 'quantite' || !impose[y.sur] || brandOf(id(y.fix.nom)) === brandOf(id(y.fix.row.nom))));
+      if (!x) break;
+      const row = x.fix.row, avant = row.nom, q = E.qty(row);
+      E.applyFix(p, x.fix, info); recable(p);
+      if (row.nom === avant && E.qty(row) === q) break;
+      const old = done.find(y => y.row === row);
+      if (old) Object.assign(old, { nom: row.nom, qte: E.qty(row) }); else done.push({ row, de: avant, nom: row.nom, qte: E.qty(row) });
+    }
+    return done.map(({ de, nom, qte }) => ({ de, nom, qte, id: id(nom) }));
+  }
   /** Configuration proposée, vue comme un projet : reste de chaque switch et points qui ne vont pas. */
-  async function simule(d, base = null) {
+  async function simule(d, base = null, reglages = null) {
     await (ready = ready || loadBook());
     const p = E.applyReco(E.create({ nom: 'Simulation', materiel: base ? base.materiel.filter(r => E.existant(r) || E.demande(base, r)) : [] }), d, '').projet;
     recable(p);
+    const corrige = reglages ? corriger(p, reglages.rep, r => !reglages.choisis.includes(r.nom)) : [];
     const points = fit(p).list.filter(x => ['erreur', 'alerte'].includes(x.niveau) && !['sans-fil', 'antennes'].includes(x.sur)), court = points.some(x => x.sur === 'switch' && x.niveau === 'erreur');
-    return { reste: id => { const row = p.materiel.find(r => r.nom === nameOf(id)); if (court && row) return 'Insuffisant pour cette configuration'; return row ? reste(p, row) : ''; },
+    return { corrige, reste: id => { const row = p.materiel.find(r => r.nom === nameOf(id)); if (court && row) return 'Insuffisant pour cette configuration'; return row ? reste(p, row) : ''; },
       points: points.map(x => ({ niveau: x.niveau, sur: x.sur, message: x.texte + (x.fix && x.fix.auto && x.fix.row.origine === 'reco' ? ' Le site l\'adaptera à l\'ajout au projet.' : '') })) };
   }
   /** Installation classique (modeles.js) : projet prêt, lignes à montrer, points à vérifier. garde : matériel déjà présent, sans référence. */
@@ -435,7 +453,7 @@
     await (ready = ready || loadBook());
     const base = E.create({ nom, salle: garde.length ? 'existante' : '', materiel: garde.map(g => ({ nom: g.nom, qte: '1', fourni: 'client', fonction: g.fonction })) });
     const projet = E.applyReco(base, d, hash, today()).projet;
-    E.adapt(projet, info, regFit, nameOf, brandOf, () => recable(projet)); recable(projet);
+    recable(projet); corriger(projet, params(hash.split('?')[1] || '')); recable(projet);
     const ordre = fonctions.map(f => f.id), why = r => (d.nomenclature.find(n => plain([n.marque, n.modele].join(' ')) === plain(r.nom)) || {}).pourquoi || '';
     const lignes = projet.materiel.map(r => { const v = vue(r), f = fonctions.find(x => v.roles.includes(x.id)); return { nom: r.nom, qte: v.qte, id: v.id, roles: v.roles, place: v.existant, titre: f ? f.label : 'Accessoire', pourquoi: v.existant ? '' : why(r), tile: tile(f ? ICONE[f.id] : iconOf(r)) }; })
       .sort((a, b) => ordre.indexOf(a.roles[0]) - ordre.indexOf(b.roles[0]));
@@ -871,93 +889,118 @@
     const x = params(p.piece), r = params(p.reco.split('?')[1] || ''), m2 = Number(r.superficie_salle);
     const s = x.genre ? x : r.type ? { genre: { conf: 'conference', reunion: 'reunion' }[r.type] || 'autre', jauge: r.jauge, longueur: r.longueur || (m2 ? Math.sqrt(m2 * 1.5) : ''), largeur: r.largeur || (m2 ? Math.sqrt(m2 / 1.5) : '') } : { genre: 'reunion' };
     const g = GENRES.find(y => y[0] === s.genre) || GENRES[0], m = D.modeles.find(y => y.id === (g[2] || 'salle-moyenne')), dix = v => Math.round(v * 10) / 10;
-    return { genre: g[0], jauge: Math.round(Number(s.jauge)) || m.places, longueur: dix(Number(s.longueur)) || m.longueur, largeur: dix(Number(s.largeur)) || m.largeur, auto: s.auto === '1', mic: /^[\d.]+_[\d.]+(-[\d.]+_[\d.]+)*$/.test(s.mic || '') ? s.mic.split('-').map(y => y.split('_').map(Number)) : null };
+    return { genre: g[0], jauge: Math.round(Number(s.jauge)) || m.places, longueur: dix(Number(s.longueur)) || m.longueur, largeur: dix(Number(s.largeur)) || m.largeur, auto: s.auto === '1', veut: s.veut != null ? s.veut.split('.').filter(y => USAGES.some(u => u.id === y)) : usagesDefaut(g[0]), visio: VISIOS.some(y => y[0] === s.visio) ? s.visio : (r.visio || m.reponses.visio || 'salle'), gamme: [s.n, r.n].find(y => GAMMES.some(z => z[0] === y)) || 'essentiel', mic: /^[\d.]+_[\d.]+(-[\d.]+_[\d.]+)*$/.test(s.mic || '') ? s.mic.split('-').map(y => y.split('_').map(Number)) : null };
   }
-  const pieceTexte = (s, auto) => ['genre=' + s.genre, 'jauge=' + s.jauge, 'longueur=' + s.longueur, 'largeur=' + s.largeur].concat(auto ? 'auto=1' : [], s.mic ? 'mic=' + s.mic.map(x => x.join('_')).join('-') : []).join('&');
+  const pieceTexte = (s, auto) => ['genre=' + s.genre, 'jauge=' + s.jauge, 'longueur=' + s.longueur, 'largeur=' + s.largeur].concat(s.veut ? ['veut=' + s.veut.join('.'), 'visio=' + s.visio, 'n=' + s.gamme] : [], auto ? 'auto=1' : [], s.mic ? 'mic=' + s.mic.map(x => x.join('_')).join('-') : []).join('&');
+  /** Ce que la salle doit permettre : fonctions concernées, et formes de salle où la question se pose. */
+  const USAGES = [
+    { id: 'image', label: 'Voir une image', aide: 'Écran ou vidéoprojecteur', roles: ['ecran', 'projecteur'] },
+    { id: 'visio', label: 'Réunion à distance', aide: 'Avec des participants en visio', roles: ['visio', 'camera'], sauf: 'conference' },
+    { id: 'micros', label: 'Capter les voix', aide: 'Micros de salle', roles: ['micros', 'dsp'] },
+    { id: 'son', label: 'Diffuser le son', aide: 'Enceintes dans la salle', roles: ['enceintes', 'ampli'] },
+    { id: 'partage', label: 'Partager sans fil', aide: 'Son écran, depuis un portable', roles: ['partage'], sauf: 'conference' },
+    { id: 'capt', label: 'Filmer', aide: 'Captation ou retransmission', roles: ['regie'], seul: 'conference' }
+  ];
+  const usagesDe = g => USAGES.filter(u => u.sauf !== g && (!u.seul || u.seul === g)), usagesDefaut = g => g === 'conference' ? ['image', 'micros', 'son'] : ['image', 'visio', 'micros'];
+  const GAMMES = [['essentiel', 'Essentiel', 'L\'indispensable'], ['confort', 'Confort', 'Plus de qualité et de marge'], ['premium', 'Premium', 'Haut de gamme, évolutif']];
+  const VISIOS = [['salle', 'Un système dans la salle'], ['byod', 'Le portable d\'un participant'], ['deux', 'Les deux']];
+  /** Modèle de salle qui correspond au besoin (data/modeles.json). */
+  const modeleDe = (D, s) => { const t = D.modeles.filter(y => y.plan === 'table'), g = GENRES.find(y => y[0] === s.genre); return s.genre === 'reunion' || s.genre === 'u' ? t.find(y => y.places >= s.jauge) || t[t.length - 1] : D.modeles.find(y => y.id === g[2]) || t[2]; };
+  const formeDe = (D, s) => { const m = modeleDe(D, s); return { plan: s.genre === 'u' ? 'u' : m.plan, places: s.jauge, reponses: m.reponses }; };
+  /** Lignes du matériel, avec leurs fonctions, pour le plan. */
+  const lignesPlan = l => l.filter(r => r.nom.trim()).map(r => { const v = vue(r); return { qte: v.qte, id: v.id, roles: v.roles, place: v.existant }; });
+
+  /* ---------- page Besoin : des questions, pas de matériel ---------- */
   function salle(ctx) {
-    const p = ctx.p, box = h('div', { class: 'mod pj-room' });
+    const p = ctx.p, reglages = h('div', { class: 'pj-questions' }), bref = h('section', { class: 'mod-res pj-bref', 'aria-label': 'Le besoin en bref' });
     (async () => {
       const M = await A.loadModeles(), D = await M.load(), s = pieceDe(p, D), base = g => D.modeles.find(y => y.id === (GENRES.find(z => z[0] === g)[2]));
-      const dessin = h('div', { class: 'mod-plan' }), sortie = h('div', { class: 'mod-out' }), dims = h('div', { class: 'mod-dims' }), deja = h('div'), poses = () => p.materiel.some(r => !E.existant(r) && r.nom.trim() && !E.demande(p, r));   // ce que le client demande ne suffit pas : on propose le reste
-      const signe = () => JSON.stringify(p.materiel.map(r => [r.nom, r.qte, r.fourni, r.fonction, r.lien]));
-      let tour = 0, vu = '';
-      // la salle change : on montre ce qu'elle demande maintenant, sans toucher au matériel du projet
-      const regle = () => { p.piece = pieceTexte(s, s.auto); ctx.voir = 'propose'; ctx.changed(); maj(); };
+      const dims = h('div', { class: 'mod-dims' }), deja = h('div'), usages = h('div'), choisi = () => p.materiel.some(r => !E.existant(r) && r.nom.trim() && !E.demande(p, r));
+      const signe = () => JSON.stringify([p.materiel.map(r => [r.nom, r.qte, r.fourni, r.fonction]), p.besoins.length, !!p.brief.trim()]);
+      let vu = '';
+      const regle = () => { p.piece = pieceTexte(s, s.auto); ctx.changed(); resume(); };
       const mesures = () => fill(dims, s.genre === 'autre' ? null : [
         M.reglage('pj-jauge', 'Personnes', { valeur: s.jauge, borne: v => Math.min(500, Math.max(2, Math.round(Number(v) || 0))), set: v => { s.jauge = v; regle(); } }),
         ...[['longueur', 'Longueur'], ['largeur', 'Largeur']].map(([k, l]) => M.reglage('pj-' + k, l, { valeur: s[k], unite: 'm', pas: .5, borne: v => M.borne(v, 40), set: v => { s[k] = v; regle(); } }))]);
       const genre = v => {
-        const a = base(s.genre), b = base(v);
+        const a = base(s.genre), b = base(v), avant = s.genre;
         if (b && (!a || ['longueur', 'largeur'].every(k => s[k] === a[k]) && s.jauge === a.places)) Object.assign(s, { jauge: b.places, longueur: b.longueur, largeur: b.largeur });
-        s.genre = v; mesures(); regle();
+        if (String(s.veut) === String(usagesDefaut(avant))) s.veut = usagesDefaut(v); else s.veut = s.veut.filter(x => usagesDe(v).some(u => u.id === x));
+        s.genre = v; mesures(); demandes(); regle();
       };
+      const demandes = () => fill(usages, s.genre === 'autre' ? null : [
+        h('fieldset', { class: 'pj-usages' }, h('legend', { class: 'mod-h' }, 'Ce que la salle doit permettre'), usagesDe(s.genre).map(u => h('label', null,
+          h('input', { type: 'checkbox', name: 'pj-usage', value: u.id, checked: s.veut.includes(u.id), onchange: ev => { s.veut = usagesDe(s.genre).map(y => y.id).filter(y => y === u.id ? ev.target.checked : s.veut.includes(y)); if (u.id === 'visio') demandes(); regle(); if (u.id === 'visio') usages.querySelector('[value="visio"]').focus(); } }),
+          h('span', null, h('b', null, u.label), h('small', null, u.aide))))),
+        s.veut.includes('visio') ? h('fieldset', { class: 'reco-avec pj-visio' }, h('legend', null, 'La réunion est lancée par'), VISIOS.map(([v, l]) => h('label', null, h('input', { type: 'radio', name: 'pj-visio', value: v, checked: v === s.visio, onchange: () => { s.visio = v; regle(); } }), h('span', null, l)))) : null,
+        h('fieldset', { class: 'reco-choix pj-gamme' }, h('legend', { class: 'mod-h' }, 'Niveau attendu'), GAMMES.map(([v, l, t]) => h('label', null, h('input', { type: 'radio', name: 'pj-gamme', value: v, checked: v === s.gamme, onchange: () => { s.gamme = v; regle(); } }), h('span', null, h('b', null, l), h('small', null, t)))))]);
       /* Matériel en place : une case par fonction ; la référence exacte se choisit dans le catalogue. */
       const enPlace = f => p.materiel.filter(r => E.existant(r) && vue(r).roles.includes(f));
       for (const c of D.presents) { const l = enPlace(c.fonction); if (l.length > 1 && l.some(r => find(r))) p.materiel = p.materiel.filter(r => !(r.nom === c.nom && !find(r) && l.includes(r))); }
       const coche = (c, on) => {
         if (on) p.materiel.push(E.create({ materiel: [{ nom: c.nom, qte: '1', fourni: 'client', fonction: c.fonction }] }).materiel[0]);
         else { const l = enPlace(c.fonction), at = l.map(r => p.materiel.indexOf(r)); p.materiel = p.materiel.filter(r => !l.includes(r)); if (l.some(r => find(r))) removed(ctx, l.map(r => r.nom).join(', ') + ' retiré', z => { l.forEach((r, i) => putBack(z.p.materiel, r, at[i])); z.gear(); }); }
-        settle(p); if (!poses()) ctx.voir = ''; ctx.changed(); maj();
+        settle(p); ctx.changed(); resume();
       };
       const cases = () => fill(deja, p.salle !== 'existante' && !p.materiel.some(E.existant)
         ? h('button', { type: 'button', class: 'btn btn--small', onclick: () => { p.salle = 'existante'; ctx.changed(); cases(); deja.querySelector('input').focus(); } }, 'La salle a déjà du matériel')
         : h('fieldset', { class: 'mod-deja pj-room__deja' }, h('legend', { class: 'mod-h' }, 'Déjà dans la salle'), D.presents.map(c => h('label', { class: 'mod-tick' }, h('input', { type: 'checkbox', checked: enPlace(c.fonction).length > 0, onchange: ev => coche(c, ev.target.checked) }), h('span', null, c.label))),
           h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => picker(ctx, { existant: true }) }, 'Choisir les références exactes')));
 
-      const lignesDe = (q, pourquoi) => {
-        const ordre = fonctions.map(f => f.id);
-        return q.materiel.filter(r => r.nom.trim()).map(r => { const v = vue(r), f = fonctions.find(x => v.roles.includes(x.id)); return { row: r, nom: r.nom, qte: v.qte, id: v.id, roles: v.roles, place: v.existant, titre: f ? f.label : 'Accessoire', pourquoi: [E.tailleDe(r), v.existant ? '' : pourquoi(r)].filter(Boolean).join('. '), tile: tile(f ? ICONE[f.id] : iconOf(r)) }; })
-          .sort((a, b) => (ordre.indexOf(a.roles[0]) + 99) % 99 - (ordre.indexOf(b.roles[0]) + 99) % 99);
-      };
-      async function maj() {
-        const n = ++tour, actuel = poses() && ctx.voir !== 'propose';
-        vu = signe();
-        if (s.genre === 'autre' && !actuel) {
-          dessin.replaceChildren();
-          fill(sortie, h('h2', { class: 'mod-h' }, 'Matériel à installer'), h('p', { class: 'mod-note' }, 'Quelques questions sur le stand ou sur les salles suffisent pour proposer le matériel.'),
-            h('div', { class: 'mod-go' }, h('a', { class: 'btn btn--primary', href: recoLink(p) }, 'Répondre aux questions'), poses() ? h('button', { type: 'button', class: 'btn', onclick: () => { ctx.voir = ''; maj(); } }, 'Garder le matériel actuel') : null));
-          return;
+      /** Du besoin aux réponses attendues par les règles (data/reco.json) ; sans : fonctions dont personne n'a besoin. */
+      async function proposer(bouton) {
+        bouton.disabled = true;
+        const m = modeleDe(D, s), rep = params(p.reco.split('?')[1] || ''), garde = !s.auto && rep.type === m.reponses.type ? rep : {};   // réponses données en détail : gardées
+        for (const k of ['projet', 'n', 'q', 'modele', 'deja', 'sans', 'superficie_salle', 'longueur', 'largeur', 'jauge', 'visio', 'sono', 'partage_sf', 'captation']) delete garde[k];
+        const a = Object.assign({ longueur: s.longueur, largeur: s.largeur }, m.reponses, garde, { jauge: s.jauge }), conf = m.reponses.type === 'conf';
+        if (conf) { a.captation = s.veut.includes('capt') ? 'oui' : 'non'; if (a.captation === 'oui') a.reseau = 'oui'; }
+        else {
+          if (s.veut.includes('visio')) { a.visio = s.visio; if (s.visio !== 'salle' && a.ecosysteme === 'yealink') a.ecosysteme = 'libre'; }
+          if (s.veut.includes('son')) a.sono = 'oui';
+          if (s.veut.includes('partage')) a.partage_sf = 'oui';
         }
-        const table = D.modeles.filter(y => y.plan === 'table'), m = s.genre === 'reunion' || s.genre === 'u' ? table.find(y => y.places >= s.jauge) || table[table.length - 1] : base(s.genre) || table[2];
-        let q = p, r = null, pouces = 0;
-        if (!actuel) {
-          const rep = params(p.reco.split('?')[1] || ''), garde = !s.auto && rep.type === m.reponses.type ? rep : {};   // réponses données en détail : gardées
-          for (const k of ['projet', 'n', 'q', 'modele', 'deja', 'superficie_salle', 'longueur', 'largeur', 'jauge']) if (k !== 'n') delete garde[k];
-          const a = Object.assign({ longueur: s.longueur, largeur: s.largeur }, m.reponses, garde, { jauge: s.jauge });
-          pouces = await A.diagonale(a);
-          if (!garde.type_affichage) a.type_affichage = pouces > (m.ecran_max || D.ecran_max) ? 'projecteur' : 'ecran';
-          const ro = new Set(p.materiel.filter(x => x.origine !== 'reco' && x.nom.trim()).flatMap(x => vue(x).roles));
-          r = await A.proposer(a, [...ro, ...D.presents.filter(c => ro.has(c.fonction)).flatMap(c => c.couvre)], garde.n);
-          q = E.applyReco(E.create(JSON.parse(JSON.stringify(p))), r.dossier, r.hash, today()).projet;
-          recable(q); E.adapt(q, info, regFit, nameOf, brandOf, () => recable(q));
-        }
-        if (n !== tour) return;   // un réglage plus récent est en cours
-        const why = x => ((r ? r.dossier.nomenclature : []).find(y => plain([y.marque, y.modele].join(' ')) === plain(x.nom)) || {}).pourquoi || '';
-        const l = lignesDe(q, why), neuf = l.filter(x => !x.place), ancien = l.filter(x => x.place), neufs = neuf.flatMap(x => x.roles);
-        fill(dessin, s.genre === 'autre' ? null : M.schema(D, { plan: s.genre === 'u' ? 'u' : m.plan, places: s.jauge, reponses: m.reponses }, s.longueur, s.largeur, l, { neuf: actuel ? 'Matériel du projet' : 'À installer', mic: s.mic, onMic: v => { s.mic = v; p.piece = pieceTexte(s, s.auto || !p.reco); ctx.changed(); } }));
-        const ligne = x => h('li', { class: 'mod-item' + (x.place ? ' is-place' : '') }, x.tile, h('div', { class: 'mod-item__t' }, h('span', { class: 'mod-item__r' }, x.titre),
-          h('button', { type: 'button', class: 'pj-card__open mod-item__n', onclick: () => { const mien = p.materiel.find(y => y === x.row || (x.place && y.nom === x.nom)); if (mien) sheet(ctx, mien); else if (x.id) fiche(x.id); } }, (x.qte > 1 ? x.qte + ' × ' : '') + x.nom),
-          x.pourquoi ? h('span', { class: 'mod-item__w' }, x.pourquoi) : null));
-        const notes = (actuel ? [] : D.presents.filter(c => enPlace(c.fonction).length && (!c.si_ajout || c.si_ajout.some(f => neufs.includes(f)))).map(c => c.verifier.replace('{pouces}', M.fmt(pouces)))).concat(fit(q).list.filter(x => x.niveau !== 'info').map(x => x.texte));
-        fill(sortie, h('h2', { class: 'mod-h' }, actuel ? 'Matériel du projet' : neuf.length ? 'À installer' : 'Rien à ajouter'),
-          neuf.length ? h('ul', { class: 'mod-items' }, neuf.map(ligne)) : h('p', { class: 'mod-note' }, 'Ce qui est en place suffit pour cette salle.'),
-          !actuel && neufs.some(f => f === 'ecran' || f === 'projecteur') ? h('p', { class: 'mod-note' }, (neufs.includes('ecran') ? 'Écran' : 'Image') + ' de ' + M.fmt(pouces) + ' pouces au moins pour lire depuis le fond de la salle.') : null,
-          ancien.length ? [h('h2', { class: 'mod-h' }, 'Vous gardez'), h('ul', { class: 'mod-items' }, ancien.map(ligne))] : null,
-          notes.length ? [h('h2', { class: 'mod-h' }, 'À vérifier'), h('ul', { class: 'mod-verif' }, [...new Set(notes)].map(t => h('li', null, t)))] : null,
-          h('div', { class: 'mod-go' }, actuel
-            ? [h('a', { class: 'btn btn--primary', href: href(p, 'materiel') }, 'Voir le matériel'), h('button', { type: 'button', class: 'btn', onclick: () => { ctx.voir = 'propose'; maj(); } }, 'Nouvelle proposition')]
-            : [neuf.length ? h('button', { type: 'button', class: 'btn btn--primary', onclick: () => fromReco(r.dossier, r.hash, p, pieceTexte(s, !p.reco || s.auto)) }, poses() ? 'Mettre à jour le projet' : 'Ajouter au projet') : null,
-              h('a', { class: 'btn', href: '#/recommander?projet=' + p.id + '&' + r.hash.split('?')[1] }, 'Régler en détail'),
-              poses() ? h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => { ctx.voir = ''; maj(); } }, 'Garder le matériel actuel') : null]));
+        const pouces = await A.diagonale(a);
+        if (!garde.type_affichage) a.type_affichage = pouces > (m.ecran_max || D.ecran_max) ? 'projecteur' : 'ecran';
+        const sans = usagesDe(s.genre).filter(u => !s.veut.includes(u.id)).flatMap(u => u.roles).filter(x => !(x === 'partage' && s.veut.includes('visio') && s.visio !== 'salle'));
+        const ro = new Set(p.materiel.filter(x => x.origine !== 'reco' && x.nom.trim()).flatMap(x => vue(x).roles));
+        const r = await A.proposer(a, [...ro, ...sans, ...D.presents.filter(c => ro.has(c.fonction)).flatMap(c => c.couvre)], s.gamme);
+        await fromReco(r.dossier, r.hash + (sans.length ? '&sans=' + sans.join('.') : ''), p, pieceTexte(s, !p.reco || s.auto));
+        bouton.disabled = false;
       }
-      mesures(); cases();
-      fill(box, h('div', { class: 'mod-in' },
+      /** À droite : la salle telle qu'elle est, et le besoin en quelques lignes. */
+      function resume() {
+        vu = signe();
+        const autre = s.genre === 'autre', la = [...new Set(p.materiel.filter(r => E.existant(r) && r.nom.trim()).map(r => r.nom))], n = p.besoins.length, g = GENRES.find(x => x[0] === s.genre)[1];
+        const ligne = (t, v, vide) => [h('dt', null, t), h('dd', { class: vide ? 'is-vide' : null }, v)];
+        const go = h('button', { type: 'button', class: 'btn btn--primary', disabled: !s.veut.length, onclick: () => proposer(go).catch(err => { console.error('[Assistant AV] proposition :', err); go.disabled = false; toast('La proposition n\'a pas pu être préparée'); }) }, choisi() ? 'Mettre à jour le matériel' : 'Proposer le matériel');
+        fill(bref, h('h2', { class: 'mod-h' }, 'Le besoin en bref'),
+          autre ? null : M.plan(formeDe(D, s), s.longueur, s.largeur, M.rolesDuPlan(lignesPlan(p.materiel.filter(E.existant)))),
+          h('dl', { class: 'pj-bref__l' },
+            autre ? ligne('Salle', g) : ligne('Salle', g + ', ' + s.jauge + ' personnes'),
+            autre ? null : ligne('Usages', s.veut.length ? usagesDe(s.genre).filter(u => s.veut.includes(u.id)).map(u => u.label.toLowerCase()).join(', ') : 'Cochez au moins un usage', !s.veut.length),
+            la.length ? ligne('On garde', la.join(', ')) : null,
+            ligne('Exigences', n ? plural(n, 'exigence', 'exigences') : 'Aucune pour l\'instant', !n)),
+          h('div', { class: 'mod-go' }, autre ? h('a', { class: 'btn btn--primary', href: recoLink(p) }, 'Répondre aux questions') : go, choisi() ? h('a', { class: 'btn', href: href(p, 'materiel') }, 'Voir le matériel') : null));
+      }
+      mesures(); cases(); demandes();
+      fill(reglages,
         h('fieldset', { class: 'pj-genres' }, h('legend', { class: 'mod-h' }, 'La salle'), GENRES.map(([v, l, b]) => h('label', null, h('input', { type: 'radio', name: 'pj-genre', value: v, checked: v === s.genre, onchange: () => genre(v) }),
           h('span', null, h('i', { 'aria-hidden': 'true' }, b ? M.plan({ plan: v === 'u' ? 'u' : base(v).plan, places: { reunion: 8, u: 11, formation: 18, conference: 32 }[v], reponses: base(v).reponses }, 6, 4.4, {}, true) : '…'), l)))),
-        dims, deja, dessin), h('section', { class: 'mod-res', 'aria-live': 'polite' }, sortie));
-      ctx.onChange = () => { if (signe() !== vu) { cases(); maj(); } };   // une exigence a ajouté un appareil
-      await maj();
-    })().catch(err => { console.error('[Assistant AV] salle :', err); fill(box, h('div', { class: 'mod-go' }, h('a', { class: 'btn btn--primary', href: recoLink(p) }, 'Trouver le matériel'))); });
+        dims, deja, usages);
+      ctx.onChange = () => { if (signe() !== vu) { cases(); resume(); } };   // une exigence a changé
+      resume();
+    })().catch(err => { console.error('[Assistant AV] salle :', err); fill(bref, h('div', { class: 'mod-go' }, h('a', { class: 'btn btn--primary', href: recoLink(p) }, 'Trouver le matériel'))); });
+    return [reglages, bref];
+  }
+  /** Onglet Matériel : le plan de la salle avec les appareils choisis. */
+  function planMateriel(ctx) {
+    const p = ctx.p, box = h('aside', { class: 'pj-vueplan', 'aria-label': 'Plan de la salle' });
+    if (!p.piece && !p.reco) return null;
+    (async () => {
+      const M = await A.loadModeles(), D = await M.load(), s = pieceDe(p, D);
+      if (s.genre === 'autre') { box.remove(); return; }
+      box.append(M.schema(D, formeDe(D, s), s.longueur, s.largeur, lignesPlan(p.materiel), { neuf: 'À installer', mic: s.mic, onMic: v => { s.mic = v; p.piece = pieceTexte(s, s.auto || !p.reco); ctx.changed(); } }));
+    })().catch(err => { console.error('[Assistant AV] plan :', err); box.remove(); });
     return box;
   }
   function needSwitch(ctx) {
@@ -974,8 +1017,9 @@
   const VIEWS = {
     besoin: ctx => {
       const brief = grow('pj-brief__text', { id: 'pj-brief', rows: 3, placeholder: 'Collez ici la demande du client.' }, ctx.p.brief, v => { ctx.p.brief = v; ctx.changed(); });
-      return [salle(ctx), h('div', { class: 'pj-bas' },
-        partie(h('label', { for: 'pj-brief' }, 'La demande du client'), 'Le brief, mot pour mot, ou un document joint.', null, brief.box, attach(ctx, 'besoins')), needs(ctx))];
+      const [questions, bref] = salle(ctx);
+      return h('div', { class: 'mod pj-room' }, h('div', { class: 'mod-in' },
+        partie(h('label', { for: 'pj-brief' }, 'La demande du client'), 'Le brief, mot pour mot, ou un document joint.', null, brief.box, attach(ctx, 'besoins')), questions, needs(ctx)), bref);
     },
 
     choix: ctx => [block('Choix', '',
@@ -990,7 +1034,7 @@
       if (!list.length) return [h('section', { class: 'pj-start' }, tile('network'),
         h('h2', { class: 'pj-start__title' }, 'Composez votre installation'),
         h('p', { class: 'pj-start__text' }, 'Choisissez dans le catalogue, ou partez de votre besoin. Le câblage se prépare tout seul.'),
-        h('div', { class: 'pj-start__actions' }, add, reco('Partir du besoin'))), bring];
+        h('div', { class: 'pj-start__actions' }, add, h('a', { class: 'btn', href: href(ctx.p, 'besoin') }, 'Partir du besoin'))), bring];
       // un switch montre ses ports et son budget PoE, et ce qu'il en reste
       const sub = row => { const x = find(row), c = x && capacite(x.id); return c ? [c, h('br'), reste(ctx.p, row)] : describe(row) || (fonctions.find(f => f.id === row.fonction) || {}).label || 'Hors catalogue'; };
       const groups = new Map();
@@ -1000,12 +1044,12 @@
       const tri = [['', 'Tout', n], ['neuf', 'À installer', n - here], ['place', 'Déjà sur place', here]];
       return [fitPanel(ctx), h('div', { class: 'pj-bar' }, here && here < n ? h('div', { class: 'pj-tri', role: 'group', 'aria-label': 'Afficher' }, tri.map(([k, l, q]) => h('button', { type: 'button', class: 'pj-tri__b' + (k === 'place' ? ' pj-tri__b--place' : ''), 'aria-pressed': String((ctx.vue || '') === k), onclick: e => { ctx.vue = k; ctx.redraw(); const b = document.querySelector('.pj-tri [aria-pressed="true"]'); if (b) b.focus({ preventScroll: true }); } }, l, h('span', null, String(q)))))
         : h('p', { class: 'pj-bar__count' }, plural(n, 'appareil', 'appareils') + (here ? ', déjà sur place' : '')), h('div', { class: 'pj-bar__actions' }, reco(ctx.p.reco ? 'Revoir la proposition' : 'Partir du besoin'), add)),
-        h('div', { class: 'pj-groups' }, GROUPS.concat('Autres').filter(g => groups.has(g)).map(g => h('section', { class: 'pj-group' }, h('h2', { class: 'pj-group__title' }, g),
+        h('div', { class: 'pj-avecplan' }, h('div', { class: 'pj-groups' }, GROUPS.concat('Autres').filter(g => groups.has(g)).map(g => h('section', { class: 'pj-group' }, h('h2', { class: 'pj-group__title' }, g),
           h('ul', { class: 'pj-gear' }, groups.get(g).map(row => h('li', { class: 'pj-item' + (E.existant(row) ? ' is-place' : '') },
             h('button', { type: 'button', class: 'pj-item__open', onclick: () => sheet(ctx, row) }, tile(iconOf(row)),
               h('span', { class: 'pj-item__main' }, h('span', { class: 'pj-item__name' }, row.nom || 'Sans nom', E.existant(row) ? h('span', { class: 'pj-place' }, 'Déjà sur place') : null), h('span', { class: 'pj-item__type' }, sub(row)), E.demande(ctx.p, row) ? h('span', { class: 'pj-here pj-here--ask' }, 'Demandé par le client') : null)),
             stepper(row, () => ctx.gear(), () => drop(ctx, row)),
-            h('button', { type: 'button', class: 'pj-close pj-ask__del pj-item__del', title: 'Retirer', 'aria-label': 'Retirer ' + (row.nom || 'cet appareil'), onclick: () => drop(ctx, row) }, '✕'))))))), bring];
+            h('button', { type: 'button', class: 'pj-close pj-ask__del pj-item__del', title: 'Retirer', 'aria-label': 'Retirer ' + (row.nom || 'cet appareil'), onclick: () => drop(ctx, row) }, '✕'))))))), planMateriel(ctx)), bring];
     },
 
     cablage: ctx => {
@@ -1173,8 +1217,9 @@
     // réponses données en détail : la forme de la salle est gardée, ses mesures suivent
     const avant = params(base.piece), rep = params(hash.split('?')[1] || '');
 const type = { reunion: 'reunion', u: 'reunion', formation: 'reunion', conference: 'conf' }[avant.genre];
-    r.projet.piece = piece || (type && type === rep.type && rep.longueur ? pieceTexte({ genre: avant.genre, jauge: rep.jauge, longueur: rep.longueur, largeur: rep.largeur }) : '');
-    adapted.delete(r.projet.id); settle(r.projet);
+    r.projet.piece = piece || (type && type === rep.type && rep.longueur ? pieceTexte(Object.assign({ genre: avant.genre, jauge: rep.jauge, longueur: rep.longueur, largeur: rep.largeur }, avant.veut != null ? { veut: avant.veut.split('.').filter(Boolean), visio: rep.visio || avant.visio, gamme: rep.n } : {})) : '');
+    adapted.delete(r.projet.id); if (piece) { recable(r.projet); corriger(r.projet, rep); }   // ce qui était montré dans la page Besoin
+    settle(r.projet);
     if (!save(r.projet)) return;
     toast(plural(r.ajoutes, 'matériel proposé', 'matériels proposés') + (r.gardes.length ? ', ' + plural(r.gardes.length, 'déjà présent', 'déjà présents') : ''));
     navigate(href(r.projet, lien ? 'materiel' : 'besoin'));

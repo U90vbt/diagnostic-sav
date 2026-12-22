@@ -366,6 +366,42 @@
       "si": "type == \"stand\""
     },
     {
+      "id": "sono",
+      "label": "Diffusion du son",
+      "type": "choix",
+      "texte": "Faut-il des enceintes dans la salle ?",
+      "options": [
+        {
+          "id": "oui",
+          "label": "Oui"
+        },
+        {
+          "id": "non",
+          "label": "Non"
+        }
+      ],
+      "si": "type == \"reunion\"",
+      "optionnelle": true
+    },
+    {
+      "id": "partage_sf",
+      "label": "Partage sans fil",
+      "type": "choix",
+      "texte": "Faut-il partager son écran sans fil ?",
+      "options": [
+        {
+          "id": "oui",
+          "label": "Oui"
+        },
+        {
+          "id": "non",
+          "label": "Non"
+        }
+      ],
+      "si": "type == \"reunion\"",
+      "optionnelle": true
+    },
+    {
       "id": "camera",
       "label": "Caméras",
       "type": "choix",
@@ -2484,7 +2520,7 @@
           ]
         },
         {
-          "si": "type == \"reunion\" et jauge > 8 et ecosysteme == \"yealink\" et niveau == \"essentiel\" et type_micro == \"plafond\" et (jauge > 30 ou marque_enceintes dans [\"biamp\", \"bose\", \"shure\", \"qsc\", \"focal\", \"electrovoice\", \"yealink\"] ou marque_micros dans [\"shure\", \"biamp\"] ou marque_dsp dans [\"biamp\", \"qsc\", \"shure\", \"yealink\"])",
+          "si": "type == \"reunion\" et jauge > 8 et ecosysteme == \"yealink\" et niveau == \"essentiel\" et type_micro == \"plafond\" et (jauge > 30 ou sono == \"oui\" ou marque_enceintes dans [\"biamp\", \"bose\", \"shure\", \"qsc\", \"focal\", \"electrovoice\", \"yealink\"] ou marque_micros dans [\"shure\", \"biamp\"] ou marque_dsp dans [\"biamp\", \"qsc\", \"shure\", \"yealink\"])",
           "niveaux": [
             "essentiel"
           ],
@@ -2505,7 +2541,7 @@
       "mode": "toutes",
       "regles": [
         {
-          "si": "type == \"reunion\" et jauge > 8 et (jauge > 30 ou marque_enceintes dans [\"biamp\", \"bose\", \"shure\", \"qsc\", \"focal\", \"electrovoice\", \"yealink\"]) et non (ecosysteme == \"yealink\" et niveau == \"premium\") et ecosysteme == \"yealink\" et non (marque_enceintes dans [\"biamp\", \"bose\", \"qsc\", \"focal\", \"electrovoice\"])",
+          "si": "type == \"reunion\" et jauge > 8 et (jauge > 30 ou sono == \"oui\" ou marque_enceintes dans [\"biamp\", \"bose\", \"shure\", \"qsc\", \"focal\", \"electrovoice\", \"yealink\"]) et non (ecosysteme == \"yealink\" et niveau == \"premium\") et ecosysteme == \"yealink\" et non (marque_enceintes dans [\"biamp\", \"bose\", \"qsc\", \"focal\", \"electrovoice\"])",
           "items": [
             {
               "produit": "yealink-cs10-d",
@@ -2515,7 +2551,7 @@
           ]
         },
         {
-          "si": "type == \"reunion\" et jauge > 8 et (jauge > 30 ou marque_enceintes dans [\"biamp\", \"bose\", \"shure\", \"qsc\", \"focal\", \"electrovoice\", \"yealink\"]) et non (ecosysteme == \"yealink\" et niveau == \"premium\") et non (ecosysteme == \"yealink\" et non (marque_enceintes dans [\"biamp\", \"bose\", \"qsc\", \"focal\", \"electrovoice\"]))",
+          "si": "type == \"reunion\" et jauge > 8 et (jauge > 30 ou sono == \"oui\" ou marque_enceintes dans [\"biamp\", \"bose\", \"shure\", \"qsc\", \"focal\", \"electrovoice\", \"yealink\"]) et non (ecosysteme == \"yealink\" et niveau == \"premium\") et non (ecosysteme == \"yealink\" et non (marque_enceintes dans [\"biamp\", \"bose\", \"qsc\", \"focal\", \"electrovoice\"]))",
           "items": [
             {
               "produit": "biamp-desono-dx",
@@ -2525,7 +2561,7 @@
           ]
         },
         {
-          "si": "type == \"reunion\" et jauge > 8 et (jauge > 30 ou marque_enceintes dans [\"biamp\", \"bose\", \"shure\", \"qsc\", \"focal\", \"electrovoice\", \"yealink\"]) et non (ecosysteme == \"yealink\" et niveau == \"premium\") et non (marque_enceintes dans [\"shure\", \"yealink\"]) et non (ecosysteme == \"yealink\" et non (marque_enceintes dans [\"biamp\", \"bose\", \"qsc\", \"focal\", \"electrovoice\"]))",
+          "si": "type == \"reunion\" et jauge > 8 et (jauge > 30 ou sono == \"oui\" ou marque_enceintes dans [\"biamp\", \"bose\", \"shure\", \"qsc\", \"focal\", \"electrovoice\", \"yealink\"]) et non (ecosysteme == \"yealink\" et niveau == \"premium\") et non (marque_enceintes dans [\"shure\", \"yealink\"]) et non (ecosysteme == \"yealink\" et non (marque_enceintes dans [\"biamp\", \"bose\", \"qsc\", \"focal\", \"electrovoice\"]))",
           "items": [
             {
               "produit": "powersoft-mezzo",
@@ -2641,6 +2677,17 @@
               "produit": "barco-clickshare-c-5-c-10-gen-2",
               "qte": 1,
               "pourquoi": "Partage sans fil, branché sur l'entrée HDMI du système de salle."
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et partage_sf == \"oui\"",
+          "items": [
+            {
+              "produit": "barco-clickshare-c-5-c-10-gen-2",
+              "qte": 1,
+              "pourquoi": "Partage sans fil, branché sur l'entrée HDMI du système de salle.",
+              "hors_marque": true
             }
           ]
         }
@@ -3582,6 +3629,13 @@
       "niveau": "alerte",
       "message": "MVC S50 pour {jauge} personnes : Yealink l'annonce pour 16 participants environ. Prendre un système pour grande salle (MVC S80 ou S90).",
       "source": "Yealink, page « What is MVC S50 »"
+    },
+    {
+      "type": "regle",
+      "si": "type == \"reunion\" et type_micro == \"table\" et nb_micros_table > 8",
+      "niveau": "alerte",
+      "message": "{nb_micros_table} micros de table : beaucoup de câbles, de ports PoE et de voies à traiter. {max(1, arrondi_sup((longueur - 2 * p.marge_mur_m) / p.mxa920_cote_m) * arrondi_sup((largeur - 2 * p.marge_mur_m) / p.mxa920_cote_m))} micro(s) de plafond Shure MXA920 couvriraient la même salle.",
+      "source": "Shure, zone de 9 x 9 m par MXA920"
     }
   ],
   "zones": [

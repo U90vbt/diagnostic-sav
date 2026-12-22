@@ -472,9 +472,11 @@
         if (why.length) {
           const garde = sw.some(x => existant(x.r)), k = { n: Math.max(1, d.n - cap('rj45')), poe: Math.max(0, d.poe - cap('poe')), w: Math.max(0, d.w - cap('budget')) };
           const plus = garde && best(Object.keys(C.switchs).filter(id => { const c = C.switchs[id]; return !c.option && c.rj45 > k.n && c.poe >= k.poe && c.w >= Math.min(d.max, 90) && c.budget * 0.8 >= k.w; }), sw[0].i.marque, id => C.switchs[id].poe * 1e4 + C.switchs[id].budget);
-          const id = !garde && sw.length === 1 ? pick(sw[0].i.marque) : null;
+          let id = !garde && sw.length === 1 ? pick(sw[0].i.marque) : null, nb = 1;
+          // aucun ne suffit seul : le même en plusieurs exemplaires, avec deux ports par liaison entre switchs
+          while (!garde && sw.length === 1 && !id && nb < 4) { nb++; id = best(Object.keys(C.switchs).filter(y => !C.switchs[y].option && fits(C.switchs[y], nb) && C.switchs[y].rj45 * nb >= d.n + 2 * (nb - 1)), sw[0].i.marque, y => C.switchs[y].poe * 1e4 + C.switchs[y].budget); }
           if (garde) add('erreur', 'switch', names(sw) + (sw.length > 1 ? ' ne suffisent plus : ' : ' ne suffit plus : ') + why.join(' ; ') + '.', plus && { type: 'ajouter', nom: nom(plus), qte: 1 });
-          else add('erreur', 'switch', names(sw) + (sw.length > 1 ? ' ne suffisent plus : ' : ' ne suffit plus : ') + why.join(' ; ') + '.', id && swapTo(sw[0], id, true, 1));
+          else add('erreur', 'switch', names(sw) + (sw.length > 1 ? ' ne suffisent plus : ' : ' ne suffit plus : ') + why.join(' ; ') + '.', id && swapTo(sw[0], id, true, nb));
         } else if (sum(sw) > 1) {
           // un switch de trop : les autres portent déjà tout, avec 20 % de marge PoE. Un switch repéré ou câblé à la main est voulu.
           const libre = x => !existant(x.r) && !reperes(x.r).length && !p.ports.some(r => r.origine !== 'auto' && norm(r.sw).startsWith(norm(x.r.nom)));
@@ -492,6 +494,11 @@
     const dsp = of(Object.keys(C.processeurs)), P = x => C.processeurs[x.i.id], hf = of(C.sans_fil.systemes), nHf = sum(hf);
     const mics = { dante: of(C.micros.dante), avb: of(C.micros.avb) }, kinds = Object.keys(mics).filter(k => mics[k].length), LABEL = { dante: 'Dante', avb: 'AVB' }, total = kinds.reduce((t, k) => t + sum(mics[k]), 0);
     const better = (x, voies, ana) => best(Object.keys(C.processeurs).filter(id => { const c = C.processeurs[id]; return id !== x.i.id && kinds.every(k => c.reseau.includes(k)) && (c.voies || 0) >= voies && (c.analogique || 0) >= ana; }), x.i.marque, id => (C.processeurs[id].voies || 0));
+    // aucun processeur ne suffit seul : deux du même au plus, sinon le plus grand, en plusieurs exemplaires
+    const plusieurs = (x, voies) => {
+      const n = Math.ceil(voies / P(x).voies), grand = Object.keys(C.processeurs).filter(id => kinds.every(k => C.processeurs[id].reseau.includes(k))).sort((a, b) => (C.processeurs[b].voies || 0) - (C.processeurs[a].voies || 0))[0];
+      return n <= 2 || !grand || C.processeurs[grand].voies <= P(x).voies ? { type: 'quantite', row: x.r, qte: n } : swapTo(x, grand, false, Math.ceil(voies / C.processeurs[grand].voies));
+    };
     let deaf = false;
     for (const k of kinds) if (dsp.length && !dsp.some(x => P(x).reseau.includes(k))) {
       deaf = true;
@@ -502,7 +509,7 @@
       const use = dsp.filter(x => P(x).voies && kinds.some(k => P(x).reseau.includes(k))), cap = use.reduce((t, x) => t + P(x).voies * x.q, 0);
       if (use.length && total > cap) {
         const id = use.length === 1 ? better(use[0], total, 0) : null, one = use.length === 1 && use[0];
-        add(mics.avb.length ? 'erreur' : 'alerte', 'micros', many(total, 'micro', 'micros') + ' pour ' + cap + ' voies de traitement (' + names(use) + '). Source : ' + P(use[0]).source + '.', id ? swapTo(one, id, !!mics.avb.length) : one && { type: 'quantite', row: one.r, qte: Math.ceil(total / P(one).voies) });
+        add(mics.avb.length ? 'erreur' : 'alerte', 'micros', many(total, 'micro', 'micros') + ' pour ' + cap + ' voies de traitement (' + names(use) + '). Source : ' + P(use[0]).source + '.', id ? swapTo(one, id, !!mics.avb.length) : one && plusieurs(one, total));
       } else if (mics.avb.length && use.length === 1 && use[0].q === 1 && P(use[0]).modeles) {
         const m = P(use[0]).modeles.find(y => y[0] >= total);
         if (m) add('info', 'modele', use[0].r.nom + ' : ' + many(total, 'micro', 'micros') + ', prendre le modèle ' + m[1] + ' ou plus. Source : ' + P(use[0]).source + '.');

@@ -146,11 +146,11 @@ if (roles.micros && conf) { const n = roles.micros.qte, y = Math.min(W - 94, cy 
     else { s.setAttribute('role', 'group'); s.setAttribute('aria-label', `Plan de la salle, ${fmt(longueur)} sur ${fmt(largeur)} mètres`); }
     return s;
   }
+  const rolesDuPlan = lignes => { const roles = {}; for (const l of lignes) for (const f of l.roles) roles[f] = { qte: (roles[f] && !l.place ? roles[f].qte : 0) + l.qte, place: l.place, id: l.id || (roles[f] || {}).id }; return roles; };
   let vue = 'micros';   // zone affichée, gardée d'une salle à l'autre
   /** Plan complet : choix de la zone, dessin, places couvertes, légende. lignes : matériel de la salle ; mic : positions choisies ; onMic(positions ou null). */
   function schema(D, m, longueur, largeur, lignes, { mic = null, onMic, neuf = 'À installer' } = {}) {
-    const roles = {}, box = h('div', { class: 'mp-bloc' });
-    for (const l of lignes) for (const f of l.roles) roles[f] = { qte: (roles[f] && !l.place ? roles[f].qte : 0) + l.qte, place: l.place, id: l.id || (roles[f] || {}).id };
+    const roles = rolesDuPlan(lignes), box = h('div', { class: 'mp-bloc' });
     const C = D.couverture, conf = m.reponses.type === 'conf', aCam = [roles.camera, roles.visio].some(r => r && (C.cameras[r.id] || {}).a), aMic = !conf && ((roles.micros && C.micros[roles.micros.id]) || (!roles.micros && roles.visio && (C.cameras[roles.visio.id] || {}).m));
     const dessine = () => {
       const v = vue === 'camera' && aCam ? 'camera' : 'micros', dit = h('p', { class: 'mp-bilan', role: 'status' });
@@ -237,5 +237,5 @@ const conseil = !reste ? '' : b.vue === 'camera' ? 'Reculer la table ou ajouter 
     root.querySelector('h1').focus({ preventScroll: true });
     await maj();
   }
-  window.DIAGSAV_MODELES = { render, cartes, load, plan, schema, reglage, borne, fmt };
+  window.DIAGSAV_MODELES = { render, cartes, load, plan, schema, rolesDuPlan, reglage, borne, fmt };
 })();

@@ -2261,9 +2261,10 @@
     return out;
   }
   let recoProjet = '';   // projet auquel la recommandation est destinée (paramètre « projet » de l'adresse)
+  let recoSans = '';   // fonctions hors du besoin, « visio.camera » : proposées décochées
   let recoModele = null;   // installation classique d'où l'on vient (« Régler en détail ») : { id, deja }
   function recoHash(answers, extra = {}) {
-    const all = Object.assign(recoProjet ? { projet: recoProjet } : {}, recoModele ? { modele: recoModele.id, deja: recoModele.deja } : {}, answers, extra);
+    const all = Object.assign(recoProjet ? { projet: recoProjet } : {}, recoModele ? { modele: recoModele.id, deja: recoModele.deja } : {}, recoSans ? { sans: recoSans } : {}, answers, extra);
     const qs = Object.entries(all).filter(([, v]) => v !== undefined && v !== null && v !== '')
       .map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
     return '#/recommander' + (qs ? '?' + qs : '');
@@ -2448,6 +2449,7 @@
     recoProjet = lien ? lien.id : '';
     let salle = null;
     if (params.modele && !lien) try { salle = (await loadJson('data/modeles.json')).modeles.find(m => m.id === params.modele) || null; } catch (err) { console.warn('[DIAG·SAV] modeles.json indisponible', err); }
+    recoSans = lien && /^[a-z]+(\.[a-z]+)*$/.test(params.sans || '') ? params.sans : '';
     recoModele = salle ? { id: salle.id, deja: params.deja || '' } : null;
     // réponses : seulement celles des questions visibles, dans l'ordre
     const raw = E.cleanAnswers(data, params);
@@ -2615,10 +2617,13 @@
     const configs = niveaux.map(n => ({ n, r: E.compute(data, answers, n.id, ctx) }));
     /* Salle déjà équipée : ce qui est en place est déduit, ou décoche l'équivalent proposé. court : fonctions en place qui ne suffisent pas. */
     const place = projets && lien ? projets.prevus(lien) : [];
+    const hors = recoSans && projets ? recoSans.split('.') : [];
     const deduire = ({ n, r }, court = new Set()) => {
       for (const m of r.modules) for (const it of m.items) {
         if (it.inclus || !it.product) continue;
-        const roles = projets.rolesDe(it.product), here = place.filter(x => !x.accessoire && x.roles.some(y => roles.includes(y)));
+        const roles = projets.rolesDe(it.product);
+        if (hors.length && roles.length && roles.every(x => hors.includes(x))) { it.voulu = it.voulu || it.qty; it.couvert = true; it.deja = 'Pas dans le besoin'; continue; }
+        const here = place.filter(x => !x.accessoire && x.roles.some(y => roles.includes(y)));
         it.voulu = it.voulu || it.qty; it.couvert = false; it.deja = '';
         if (!here.length) continue;
         const asked = here.filter(x => x.demande);
@@ -2631,7 +2636,18 @@
         else { it.couvert = true; it.deja = 'Déjà sur place : ' + noms; }
       }
     };
-    if (place.length) configs.forEach(c => deduire(c));
+    if (place.length || hors.length) configs.forEach(c => deduire(c));
+    /* Une proposition doit marcher telle quelle : ce qui est trop juste est remplacé avant l'affichage. Les choix faits à la main sont gardés. */
+    const rendreCoherent = async c => {
+      if (!projets || (c.r.liaisons || []).length) return;
+      const l = c.r.modules.flatMap(m => m.items).filter(it => it.product && !it.inclus), main = it => (c.n.id + '|' + it.key) in recoSwaps || (c.n.id + '|' + it.key) in quantites;
+      const { corrige } = await projets.simule(recoDossier(data, answers, c), lien, { rep: answers, choisis: l.filter(main).map(recoItemName) });
+      for (const x of corrige) {
+        const it = l.find(y => recoItemName(y) === x.de && !main(y));
+        if (it && x.id) { it.product = it.original = x.id; it.qty = x.qte; it.why = ''; }
+      }
+    };
+    try { for (const c of configs) await rendreCoherent(c); } catch (err) { console.warn('[DIAG·SAV] mise en cohérence :', err); }
     const calc = (configs[0] || { r: { calculs: [] } }).r.calculs;
     const params = data.parametres || {};
     const rerender = () => onRoute();
@@ -2718,11 +2734,11 @@
     if (projets && sel && !(sel.r.liaisons || []).length) try {
       simu = await projets.simule(recoDossier(data, answers, sel), lien);
       const role = { switch: 'switch', micros: 'dsp', amplis: 'ampli' }, court = new Set(simu.points.filter(x => x.niveau === 'erreur').map(x => role[x.sur]).filter(x => x && place.some(y => y.roles.includes(x))));
-      if (court.size) { deduire(sel, court); simu = await projets.simule(recoDossier(data, answers, sel), lien); }
+      if (court.size) { deduire(sel, court); await rendreCoherent(sel); simu = await projets.simule(recoDossier(data, answers, sel), lien); }
     } catch (err) { console.warn('[DIAG·SAV] simulation :', err); }
     if (simu) {
-      const points = simu.points, sw = points.some(x => x.sur === 'switch');
-      sel.r.alerts = points.concat(sel.r.alerts.filter(a => !sw || !/PoE/.test(a.message)));
+      const points = simu.points;   // les ports et le PoE sont ceux du projet simulé
+      sel.r.alerts = points.concat(sel.r.alerts.filter(a => !/PoE/.test(a.message) || /micros de table/.test(a.message)));
     }
     const checks = sel ? sel.r.alerts.filter(a => a.niveau !== 'ok').concat(sel.r.alerts.filter(a => a.niveau === 'ok')) : [];
     const swapped = Object.keys(recoSwaps).length;
@@ -2780,7 +2796,7 @@
     for (const it of items) it.couvert = roles(it).some(x => couvre.includes(x));
     // le switch proposé ne sert qu'aux micros et à leur processeur
     if (!items.some(it => !it.couvert && roles(it).some(x => x === 'micros' || x === 'dsp'))) for (const it of items) if (roles(it).includes('switch')) it.couvert = true;
-    recoProjet = ''; recoModele = null;
+    recoProjet = ''; recoModele = null; recoSans = '';
     return { dossier: recoDossier(data, a, { n, r, tout: true }), hash: recoHash(a, { n: n.id }) };
   }
   /** Diagonale nécessaire pour ces dimensions, en pouces. */

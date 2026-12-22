@@ -350,7 +350,8 @@ Onglet **Projets** (`#/projets`) : le cœur du site. Un projet se remplit en qua
 - **Une taille par écran** : question de type `liste` (`pour` : la question commune qu'elle précise), réponse « 75-75-55 » (0 : selon la salle). `par_taille` sur un bloc : condition pour calculer le bloc une fois par taille.
 - **Contrôles liés à un produit** : `avec_produit` et `sauf_produit` limitent un contrôle `regle` à certains produits de la configuration.
 - **Teams Rooms** (`projets.json › compatibilite.teams_rooms`) : systèmes concernés, écrans et caméras au maximum, appareils qui font double emploi, avec leurs sources.
-- **Salle d'un projet** (onglet Besoin) : forme, personnes, dimensions et matériel en place à gauche, matériel proposé à droite. Mêmes règles que les installations classiques (`modeles.js`, `data/modeles.json`).
+- **Page Besoin d'un projet** : demande du client, forme et dimensions de la salle, usages, niveau attendu, exigences. Elle ne montre aucun matériel ; « Proposer le matériel » applique les règles et ouvre l'onglet Matériel, où le plan montre les appareils et les zones couvertes.
+- **Proposition cohérente** (`corriger`, projets.js) : switch, processeur ou ampli trop justes sont remplacés avant l'affichage, sauf choix fait à la main ou marque demandée.
 - **Zones couvertes** (`modeles.json › couverture`) : rayon ou côté couvert par chaque micro, angle horizontal de chaque caméra, d'après les constructeurs. Un appareil absent est dessiné sans zone.
 - **Marques par type de produit** (`reco.json › marques`) : pour chaque question, les produits remplaçables (`de`) et leur équivalent par marque (`vers` ; `null` retire la ligne). `implique` : une marque en entraîne une autre. `max` : diagonale maximale de la gamme. Sans équivalent, le choix conseillé est gardé et signalé.
 - **Critères de comparaison** : `data/projets.json › criteres`, utilisés par la fiche et par `#/comparer`.
