@@ -792,10 +792,69 @@
   /** Type de matériel demandé sans modèle (« 3 écrans 98 pouces ») → { id, qte } ou null. */
   function typeDemande(texte, fonctions) {
     for (const f of fonctions) {
-      const m = f.mots && texte.trim().match(new RegExp('^(?:(\\d{1,2}|' + Object.keys(NOMBRES).join('|') + ')\\s*(?:x\\s*)?|(?:des|le|la|les)\\s+)?(?:' + f.mots + ')(?![\\wé])', 'i'));
+      const m = f.mots && texte.trim().match(new RegExp('^(?:(?:il (?:faut|faudrait)|pr[ée]voir|fournir|installer|ajouter|besoin d(?:e |\'))\\s*)?(?:(\\d{1,2}|' + Object.keys(NOMBRES).join('|') + ')\\s*(?:x\\s*)?|(?:des|le|la|les)\\s+)?(?:' + f.mots + ')(?![\\wé])', 'i'));
       if (m) return { id: f.id, qte: m[1] ? Number(m[1]) || NOMBRES[m[1].toLowerCase()] || 1 : 1 };
     }
     return null;
+  }
+  /** Ce qu'une demande précise : taille, ports, puissance, zoom, caractéristiques, mots qui orientent le choix. */
+  const TAILLES = [32, 43, 50, 55, 65, 75, 86, 98];   // tailles d'écran courantes, en pouces
+  function precisions(texte, type, filtres) {
+    const t = texte.replace(/[\u00a0\u202f]/g, ' '), n = (re, k = 1) => { const m = t.match(re); return m ? Number(m[k].replace(/ /g, '')) : 0; };
+    const d = { tactile: /tactile|interactif/i.test(t), mur: /murale?s?\b|en saillie/i.test(t), hf: /sans[ -]fil|\bHF\b|cravate|serre-t[êe]te|micros? main/i.test(t), special: /\bLED\b|vitrine|ultra-?large|21:9|58:9|mur (d'images|vid[ée]o)|e-?paper/i.test(t) };
+    if (type === 'ecran') d.pouces = n(/(\d{2,3})\s*(?:"|''|”|″|pouces?|p\b)/i) || n(/\b(3[2-9]|[4-9]\d|10\d|11\d)\b(?!\s*(?:hz|cd|nits|cm|m\b|k\b|ports))/i);
+    if (type === 'switch') { d.ports = n(/(\d{1,2})\s*ports?/i); d.poe = /poe/i.test(t); d.watts = n(/(\d{2,4})\s*W\b/); }
+    if (type === 'projecteur') d.lumens = n(/(\d[\d ]{2,6})\s*(?:lumens?|lm)\b/i);
+    if (type === 'camera') d.zoom = n(/(\d{1,2})\s*x\b/i);
+    if (d.pouces > 105) d.special = true;   // au-delà, il n'y a que du LED ou une projection
+    d.mots = [/\bptz\b/i, /\bbarre/i].filter(re => re.test(t));
+    d.traits = filtres.filter(f => !['Sans fil', 'PoE'].includes(f.label) && !(f.label === 'Tactile') && new RegExp(f.motif, 'i').test(t)).map(f => f.label);
+    return d;
+  }
+  /** Tailles d'écran citées dans une fiche ; « 43" à 98" » donne les tailles courantes de cet intervalle. */
+  function taillesDe(phrases) {
+    const s = new Set();
+    for (const t of phrases) {
+      for (const m of t.matchAll(/(\d{2,3})"?(?: \([^)]*\))?\s*(?:à|–|-)\s*(\d{2,3})"/g)) TAILLES.filter(x => x >= m[1] && x <= m[2]).forEach(x => s.add(x));
+      for (const m of t.matchAll(/(?<![\d,.])(\d{2,3})"/g)) if (m[1] >= 24) s.add(Number(m[1]));
+    }
+    return [...s].sort((a, b) => a - b);
+  }
+  /** Appareils qui répondent à une demande, le meilleur d'abord : [{ id, qte, taille, pourquoi: [...], manque: [...] }].
+      o : { fonctions, filtres, phrases(id), gout(id) : préférence des règles de proposition, marques : celles déjà dans le projet, visio : un système de visio est déjà là }. */
+  function solutions(texte, items, o) {
+    const type = typeDemande(texte, o.fonctions); if (!type) return [];
+    const f = o.fonctions.find(x => x.id === type.id), d = precisions(texte, type.id, o.filtres), dit = ' ' + norm(texte) + ' ', cite = [...new Set(items.map(x => x.marque))].filter(m => dit.includes(' ' + norm(m) + ' ')), out = [];
+    for (const x of items) {
+      if (!rolesOf({ id: x.id, famille: x.famille }, o.fonctions).includes(type.id) || accessoire(x.id, o.fonctions)) continue;
+      const ph = o.phrases(x.id).concat(x.sub || ''), tout = ph.join(' | '), pourquoi = [], manque = [], max = re => Math.max(0, ...[...tout.matchAll(re)].map(m => Number(m[1].replace(/[ \u00a0\u202f]/g, '')))); let s = o.gout(x.id), taille = 0;
+      if (d.mots.some(re => !re.test(tout))) continue;
+      if (cite.length) { if (!cite.includes(x.marque)) continue; } else if (o.marques.includes(x.marque)) s += 2;
+      if (type.id === 'ecran') {
+        const inter = /interactif|tactile/i.test(tout) || (f.aussi || []).includes(x.id), special = /led-/.test(x.famille) || /ultra-large|mur vid[ée]o|vitrine|\d:9 /i.test(x.sub);
+        if (inter !== d.tactile || (special && !d.special) || (o.visio && (f.aussi || []).includes(x.id))) continue;
+        if (d.special && special) s += 4;
+        if (d.tactile) pourquoi.push('Tactile');
+        if (d.pouces) {
+          const l = taillesDe(ph), sup = l.find(v => v >= d.pouces), inf = l.filter(v => v < d.pouces).pop();
+          if (!l.length) manque.push('taille à vérifier sur la fiche'); else if (!sup) { taille = inf; s -= 14 - inf / 20; manque.push(inf + ' pouces au maximum'); } else { taille = sup; s += sup === d.pouces ? 12 : 8 - Math.min(7, (sup - d.pouces) / 4); pourquoi.push(sup === d.pouces ? sup + ' pouces' : 'Existe en ' + sup + ' pouces, la taille juste au-dessus' + (TAILLES.includes(d.pouces) ? '' : ' : ' + d.pouces + ' n\'est pas une taille courante')); }
+        }
+      }
+      if (type.id === 'micros') { if ((x.famille === 'micro-hf') !== d.hf) continue; if (d.hf) pourquoi.push('Sans fil'); }
+      if (type.id === 'enceintes' && d.mur) { if (/plafond|encastr/i.test(tout) && !/mural/i.test(tout)) continue; if (/mural/i.test(tout)) s += 4; if (/ext[ée]rieure?s?\b/i.test(x.sub)) s -= 3; pourquoi.push('Murale'); }
+      if (type.id === 'switch') {
+        const total = (o.ports ? o.ports(x.id) : 0) || x.poe || 0, a = d.poe ? x.poe || 0 : total;
+        if (d.ports) { if (a < d.ports) continue; s += 5 - Math.min(5, (a - d.ports) / 6); pourquoi.push(a + ' ports' + (d.poe ? ' PoE' : '')); } else if (d.poe && !x.poe) continue;
+        if (d.watts) { if ((x.budget || 0) < d.watts) continue; }
+        if (x.budget && (d.poe || d.watts)) pourquoi.push(x.budget + ' W de PoE');
+      }
+      if (type.id === 'projecteur' && d.lumens) { const v = max(/(\d[\d \u00a0\u202f]*)\s*(?:lumens|lm)\b/gi); if (v && v < d.lumens) continue; if (v) { s += 5 - Math.min(4, (v - d.lumens) / 2000); pourquoi.push(v.toLocaleString('fr-FR') + ' lumens'); } else manque.push('luminosité à vérifier'); }
+      if (type.id === 'camera' && d.zoom) { const v = max(/zoom(?: optique)? (\d+)\s*x/gi); if (v && v < d.zoom) continue; if (v) { s += 4 - Math.min(3, (v - d.zoom) / 4); pourquoi.push('Zoom optique ' + v + 'x'); } else manque.push('zoom à vérifier'); }
+      for (const t of d.traits) if (x.traits.includes(t)) { s += 3; pourquoi.push(t); } else { s -= 4; manque.push(t + ' : pas indiqué dans la fiche'); }
+      out.push({ id: x.id, qte: type.qte, taille, pourquoi, manque, s: s - manque.length });
+    }
+    out.sort((a, b) => b.s - a.s);
+    return out.filter(x => x.manque.length <= (out[0] || x).manque.length);   // pas d'autre choix moins bon sur ce qui est demandé
   }
   /** Ligne demandée par une exigence encore présente. */
   const demande = (p, r) => !!r.lien && p.besoins.some(b => b.lien === r.lien);
@@ -836,7 +895,7 @@
     }).filter(Boolean);
   }
 
-  const api = { options, raisonDe, priseMurale, portErreur, externe: x => EXTERNE.test(norm(x)), reconnaitre, typeDemande, demande, reseauAudio, comparaison, existant, rolesOf, accessoire, explain, suggest, similar, sansRedite, filter, traitsOf, visible, rank, SCHEMA, ETAT, answered, stateOf, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, tailleDe, applyReco, autoCable, compat, verdict, applyFix, adapt, dismiss, rename, orphans, parseTable };
+  const api = { options, solutions, precisions, taillesDe, raisonDe, priseMurale, portErreur, externe: x => EXTERNE.test(norm(x)), reconnaitre, typeDemande, demande, reseauAudio, comparaison, existant, rolesOf, accessoire, explain, suggest, similar, sansRedite, filter, traitsOf, visible, rank, SCHEMA, ETAT, answered, stateOf, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, tailleDe, applyReco, autoCable, compat, verdict, applyFix, adapt, dismiss, rename, orphans, parseTable };
   if (typeof window !== 'undefined') window.DIAGSAV_PROJETS_ENGINE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

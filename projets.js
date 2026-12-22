@@ -333,12 +333,14 @@
   let conn = {};
   /** Ports de l'appareil ; pour un switch, sa capacité est déjà donnée. */
   const blocPorts = x => { const l = x && !capacite(x.id) && A.portsListe(conn, x.id); return l ? h('section', null, h('h3', { class: 'pj-sheet__h' }, 'Ports'), l) : null; };
+  const gouts = new Map();   // produit → niveaux où les règles de proposition le retiennent (data/reco.json)
   let formes = null;   // data/modeles.json, pour lire la salle d'un projet
   async function loadBook() {
     const get = async f => { try { return await A.loadJson('data/' + f + '.json'); } catch (err) { console.error('[Assistant AV]', err); return {}; } };
     try { await A.loadCatalogue(); } catch (err) { console.error('[Assistant AV]', err); }   // produits associés
     const [cat, con, out, pj] = await Promise.all(['catalogue', 'connectique', 'outils', 'projets'].map(get));
     synonyms = cat.synonyms || {}; facts = cat.products || {}; regles = pj.incompatibilites || []; regCable = pj.raccordements || []; sansCable = pj.sans_cable || []; regFit = pj.compatibilite || null; filtres = pj.filtres || []; fonctions = pj.fonctions || []; criteres = pj.criteres || [];
+    { const r = await get('reco'); for (const m of r.modules || []) for (const g of m.regles || []) for (const it of g.items || []) { const s = gouts.get(it.produit) || new Set(); (g.niveaux || ['essentiel', 'confort', 'premium']).forEach(n => s.add(n)); gouts.set(it.produit, s); } }
     conn = con; { const m = await get('modeles'); formes = m.modeles ? m : null; }
     menage();
     const POE = { poe: 'PoE', 'poe+': 'PoE+', 'poe++3': 'PoE++', 'poe++4': 'PoE++ type 4' };
@@ -585,6 +587,35 @@
   }
   const enter = run => e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); run(); } };
 
+  /** Les meilleures réponses du catalogue à une demande, celles qui vont avec le projet d'abord ; trois au plus. */
+  function reponses(ctx, b) {
+    const p = ctx.p, la = p.materiel.filter(r => r.nom.trim()), roles = new Set(la.flatMap(r => vue(r).roles)), niveau = params(p.piece).n || params(p.reco.split('?')[1] || '').n || 'essentiel';
+    const l = E.solutions(b.exigence, catalogue().list, { fonctions, filtres, marques: [...new Set(la.map(r => (find(r) || {}).marque).filter(Boolean))], visio: roles.has('visio'), ports: id => (net.sw.get(id) || {}).ports || 0,
+      phrases: id => ((facts[id] || {}).facts || []).concat(...((facts[id] || {}).extra || []).map(e => e.facts || [])), gout: id => { const g = gouts.get(id); return (g ? g.has(niveau) ? 3 : 1.5 : 0) + (la.some(r => (find(r) || {}).id === id) ? 4 : 0); } });
+    const erreurs = q => { E.autoCable(q, info, regCable); return new Set(E.compat(q, info, regFit, nameOf, brandOf).list.filter(x => x.niveau === 'erreur' && x.sur !== 'switch').map(x => x.sur)); }, avant = erreurs(JSON.parse(JSON.stringify(p))), out = [], garde = [];
+    for (const x of l.slice(0, 14)) {
+      const q = JSON.parse(JSON.stringify(p)), ancien = aRemplacer(q, x.id); if (ancien) q.materiel.splice(q.materiel.indexOf(ancien), 1);
+      if (!q.materiel.some(r => plain(r.nom) === plain(nameOf(x.id)))) q.materiel.push(E.create({ materiel: [{ nom: nameOf(x.id), qte: String(x.qte) }] }).materiel[0]);
+      ([...erreurs(q)].some(e => !avant.has(e)) ? garde : out).push(x); if (out.length === 3) break;
+    }
+    return out.length ? out : garde.slice(0, 1).map(x => Object.assign({}, x, { manque: x.manque.concat('ne va pas avec le reste du projet') }));
+  }
+  /** Appareil proposé par le site pour la même fonction, que la demande du client vient remplacer. */
+  const aRemplacer = (p, id) => { const mes = rolesDe(id), l = p.materiel.filter(r => r.origine === 'reco' && !E.existant(r) && !r.lien && vue(r).roles.some(y => mes.includes(y)) && ((find(r) || {}).famille === (A.data().products.get(id) || {}).family || mes.includes('ecran'))); return l.length === 1 && plain(l[0].nom) !== plain(nameOf(id)) ? l[0] : null; };
+  /** Retient une réponse : l'appareil rejoint le matériel, relié à la demande. */
+  function retenir(ctx, b, x) {
+    const p = ctx.p, avant = JSON.stringify({ materiel: p.materiel, switchs: p.switchs, ports: p.ports, liaisons: p.liaisons, ignore: p.ignore }), etat = b.etat, lien = b.lien, nom = nameOf(x.id);
+    b.lien = b.lien || Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    let row = p.materiel.find(r => plain(r.nom) === plain(nom) && !E.existant(r)), texte = nom + ' retenu, déjà dans le matériel';
+    const ancien = row ? null : aRemplacer(p, x.id);
+    if (ancien) { texte = nom + ' remplace ' + ancien.nom; E.applyFix(p, { type: 'remplacer', row: ancien, nom, qte: x.qte }, info); row = ancien; }
+    else if (!row) { row = E.create({ materiel: [{ nom, qte: String(x.qte) }] }).materiel[0]; p.materiel.push(row); texte = nom + ' ajouté au matériel'; }
+    if (E.qty(row) < x.qte) row.qte = String(x.qte);
+    row.lien = b.lien; row.origine = ''; row.raison = ''; if (x.taille) row.taille = E.qty(row) + ' × ' + x.taille;
+    if (!b.solution.trim()) b.etat = 'valide';
+    settle(p); ctx.changed(); ctx.redraw();
+    removed(ctx, texte, c => { Object.assign(c.p, JSON.parse(avant)); const z = c.p.besoins.find(y => y.lien === b.lien) || b; z.etat = etat; z.lien = lien; c.changed(); c.redraw(); });
+  }
   /** Produits nommés dans une exigence : ajoutés au matériel et reliés à elle. Renvoie les noms ajoutés. */
   function demander(ctx, b) {
     const added = [], found = E.reconnaitre(b.exigence, catalogue().list);
@@ -621,7 +652,16 @@
         li.classList.toggle('is-gear', !!(rows.length || miss.length || type)); gear.hidden = !(rows.length || miss.length || type);
         fill(gear, rows.map(r => h('button', { type: 'button', class: 'pj-asked', title: 'Voir l\'appareil', onclick: () => sheet(ctx, r) }, tile(iconOf(r)), h('span', null, (E.existant(r) ? 'Déjà sur place : ' : 'Dans le matériel : ') + (E.qty(r) > 1 ? E.qty(r) + ' ' : '') + r.nom))),
           miss.length ? h('button', { type: 'button', class: 'btn btn--small', onclick: () => { annonce(demander(ctx, b)); show(); count(); ctx.changed(); } }, 'Ajouter ' + (miss.length > 1 ? 'ces ' + miss.length + ' appareils' : nameOf(miss[0].id)) + ' au matériel') : null,
-          type ? h('button', { type: 'button', class: 'btn btn--small', onclick: () => picker(ctx, { pour: b, qte: type.qte, famille: f.familles[0] }) }, 'Choisir : ' + f.label.toLowerCase()) : null);
+          type ? proposition(type, f) : null);
+      };
+      /** Demande qui désigne un type d'appareil : la meilleure réponse, deux autres, et tout le catalogue. */
+      const proposition = (type, f) => {
+        const [x, ...autres] = b.etat === 'valide' || b.solution.trim() ? [] : reponses(ctx, b), tout = h('button', { type: 'button', class: 'pj-filters__more', onclick: () => picker(ctx, { pour: b, qte: type.qte, famille: f.familles[0] }) }, x ? 'Tout voir' : 'Choisir : ' + f.label.toLowerCase());
+        if (!x) return tout;
+        const n = nameOf(x.id), t = y => nameOf(y.id) + (y.taille ? ', ' + y.taille + ' pouces' : ''), deja = ctx.p.materiel.some(r => plain(r.nom) === plain(n) && !E.existant(r)), ancien = aRemplacer(ctx.p, x.id), dit = [...x.pourquoi, ...x.manque.map(m => 'À vérifier : ' + m)];
+        return h('div', { class: 'pj-prop' }, h('div', { class: 'pj-prop__un' }, tile(FAMILY_ICON[A.data().products.get(x.id).family]), h('div', null, h('p', { class: 'pj-prop__h' }, 'Le site propose'), h('button', { type: 'button', class: 'pj-prop__n', onclick: () => fiche(x.id, '') }, (x.qte > 1 ? x.qte + ' × ' : '') + t(x)), dit.length ? h('ul', { class: 'pj-prop__w' }, dit.map(y => h('li', null, y))) : null)),
+          h('button', { type: 'button', class: 'btn btn--small btn--primary', onclick: () => retenir(ctx, b, x) }, deja ? 'Retenir, déjà dans le matériel' : ancien ? 'Remplacer ' + ancien.nom : 'Ajouter au matériel'),
+          h('div', { class: 'pj-prop__a' }, autres.length ? h('span', null, 'Ou') : null, autres.map(y => h('button', { type: 'button', class: 'pj-prop__o', title: y.pourquoi.join(', ') || null, onclick: () => retenir(ctx, b, y) }, t(y))), tout));
       };
       const show = () => {
         if (b.solution.trim() && b.etat === 'valide') b.etat = '';   // la réponse écrite prend le relais
@@ -1276,7 +1316,7 @@
     doc.text([p.client, (client ? 'Présentation' : 'Dossier technique') + ' du ' + date, p.echeance ? 'fin du projet le ' + fmtDate(p.echeance) : ''].filter(Boolean).join(' · '), { size: 11, color: '#555555', after: 6 });
     { const s = salleTexte(p); if (p.brief.trim() || s.length) { doc.heading('Le besoin'); if (p.brief.trim()) paras(p.brief); s.forEach(x => doc.text(x, { after: 4 }));
       if (s.length) try { const im = await planImage(p); if (im) doc.image(im, client ? 340 : 280); } catch (err) { console.error('[Assistant AV] plan absent du PDF', err); } } }
-    t('Réponse au besoin', [['Demande', .34], ['Solution', .5], ['État', .16]], p.besoins.map(b => [b.exigence, b.solution || '—', E.stateOf(b)]));
+    t('Réponse au besoin', [['Demande', .34], ['Solution', .5], ['État', .16]], p.besoins.map(b => [b.exigence, b.solution || (b.lien ? p.materiel.filter(r => r.lien === b.lien).map(r => (E.qty(r) > 1 ? E.qty(r) + ' × ' : '') + r.nom + (E.tailleDe(r) ? ', ' + E.tailleDe(r) : '')).join(' ; ') : '') || '—', E.stateOf(b)]));
     if (p.fonctionnement.trim()) { doc.heading('Le fonctionnement'); paras(p.fonctionnement); }
     t('Les choix et leur justification', client ? [['Sujet', .24], ['Retenu', .28], ['Pourquoi', .48]] : [['Sujet', .18], ['Retenu', .22], ['Écarté', .2], ['Pourquoi', .4]], p.choix.map(c => client ? [c.sujet, c.retenu, c.pourquoi] : [c.sujet, c.retenu, c.ecarte, c.pourquoi]));
     if (client || !E.options.details) for (const [titre, keep] of p.materiel.some(E.existant) ? [['Le matériel à ajouter', false], ['Le matériel déjà sur place', true]] : [[client ? 'Le matériel' : 'Liste du matériel', false]])
