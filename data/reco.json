@@ -903,7 +903,7 @@
       "status": "draft"
     },
     "mxa920_cote_m": {
-      "label": "Côté de la zone couverte par un Shure MXA920 ou MXA925",
+      "label": "Côté de la zone couverte par un micro de plafond carré",
       "valeur": 9,
       "unite": "m",
       "source": "Shure, « How Do MXA920 Coverage Areas Work? » (9 x 9 m) ; MXA925 : catalogue Focus été 2026, p. 65 (30 x 30 pieds)",
@@ -1073,7 +1073,7 @@
     },
     {
       "id": "nb_mxa920",
-      "label": "Micros de plafond MXA920 ou MXA925",
+      "label": "Micros de plafond, zone de 9 × 9 m",
       "formule": "max(1, arrondi_sup((longueur - 2 * p.marge_mur_m) / p.mxa920_cote_m) * arrondi_sup((largeur - 2 * p.marge_mur_m) / p.mxa920_cote_m))",
       "unite": "",
       "decimales": 0,
@@ -1204,8 +1204,8 @@
           "items": [
             {
               "produit": "shure-slxd-plus",
-              "qte": "nb_hf",
-              "pourquoi": "Bande large, réglages à distance (ShowLink Ease), anti-larsen automatique."
+              "qte": "arrondi_sup(nb_hf / 4)",
+              "pourquoi": "Récepteur 4 canaux pour {nb_hf} micros ; les émetteurs se commandent à part."
             }
           ]
         },
@@ -2385,7 +2385,7 @@
           "items": [
             {
               "produit": "yealink-cs10-d",
-              "qte": "max(2, arrondi_sup(surface_salle / p.hp_plafond_m2))",
+              "qte": "max(2, 2 * arrondi_sup(surface_salle / p.hp_plafond_m2 / 2))",
               "pourquoi": "Enceintes de plafond Dante."
             }
           ]
@@ -2545,7 +2545,7 @@
           "items": [
             {
               "produit": "yealink-cs10-d",
-              "qte": "max(2, arrondi_sup(surface_salle / p.hp_plafond_m2))",
+              "qte": "max(2, 2 * arrondi_sup(surface_salle / p.hp_plafond_m2 / 2))",
               "pourquoi": "Enceintes de plafond réseau : une pour {p.hp_plafond_m2} m²."
             }
           ]
@@ -2555,7 +2555,7 @@
           "items": [
             {
               "produit": "biamp-desono-dx",
-              "qte": "max(2, arrondi_sup(surface_salle / p.hp_plafond_m2))",
+              "qte": "max(2, 2 * arrondi_sup(surface_salle / p.hp_plafond_m2 / 2))",
               "pourquoi": "Enceintes de plafond : une pour {p.hp_plafond_m2} m²."
             }
           ]

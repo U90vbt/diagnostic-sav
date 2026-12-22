@@ -40,9 +40,9 @@
       },
       {
         "product": "netgear-gsm4352",
-        "budget": 1440,
+        "budget": 236,
         "ports": 48,
-        "note": "Budget maximal, selon les alimentations installées."
+        "note": "Budget de base ; 1440 W avec deux modules d'alimentation en plus."
       },
       {
         "product": "netgear-gsm4212px",

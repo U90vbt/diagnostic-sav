@@ -12,14 +12,14 @@
   const SCHEMA = {
     besoins:   ['exigence', 'solution', 'etat', 'lien'],   // lien : repris par le matériel que cette exigence demande
     choix:     ['sujet', 'retenu', 'ecarte', 'pourquoi', 'date', 'origine'],
-    materiel:  ['lot', 'nom', 'reperes', 'qte', 'prix', 'fourni', 'cable', 'etat', 'remarque', 'fonction', 'lien', 'origine', 'taille'],   // taille : « 2 × 75, 1 × 55 » (pouces)
+    materiel:  ['lot', 'nom', 'reperes', 'qte', 'prix', 'fourni', 'cable', 'etat', 'remarque', 'fonction', 'lien', 'origine', 'taille', 'raison', 'inclus'],   // taille : « 2 × 75, 1 × 55 » (pouces)
     switchs:   ['nom', 'ports', 'budget', 'origine'],
     ports:     ['sw', 'port', 'materiel', 'poe', 'usage', 'lieu', 'origine'],
     liaisons:  ['de', 'portDe', 'cable', 'vers', 'portVers', 'lot', 'note', 'origine'],
     reserves:  ['texte', 'avec', 'echeance', 'etat'],
     risques:   ['risque', 'proba', 'impact', 'prevention', 'planb']
   };
-  const FIELDS = ['nom', 'client', 'echeance', 'brief', 'fonctionnement', 'prixMode', 'totalAnnonce', 'reco', 'ignore', 'salle', 'explique', 'piece'];   // piece : type, personnes et dimensions de la salle
+  const FIELDS = ['nom', 'client', 'echeance', 'brief', 'fonctionnement', 'prixMode', 'totalAnnonce', 'reco', 'ignore', 'salle', 'explique', 'piece', 'points'];   // piece : type, personnes et dimensions de la salle
   //   // salle : « existante » ou vide ; explique : dernière explication proposée
   const str = v => v == null ? '' : typeof v === 'object' ? '' : String(v);
 
@@ -85,6 +85,7 @@
   const toks = t => norm(t).split(' ').filter(x => x && !SMALL.has(x));
   const within = (a, b) => a.length > 0 && a.every(x => b.includes(x));
   const reperes = r => str(r.reperes).split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
+  const RESEAU = /rj45|cat ?\d|ethernet|reseau|dante|avb|\blan\b|fibre|sfp|vch|codec|mtouch|gpio/;   // câble qui relie déjà l'appareil au reste de l'installation
   const EXTERNE = /^(ordinateur|portable) d(u|'un) (presentateur|participant)$/;   // apporté par l'utilisateur : jamais dans la liste du matériel
   const FREE = /^(libres?|reserve|non cable|-|)$/;
 
@@ -164,8 +165,28 @@
   }
 
   /* ---------------- Budget par switch ---------------- */
+  /** Ports qu'une liaison directe occupe sur ce switch : un par appareil de l'autre côté. */
+  function surSwitch(p, l, nom) {
+    const a = norm(l.de) === norm(nom), b = norm(l.vers) === norm(nom); if (a === b) return 0;
+    const autre = a ? l.vers : l.de, r = resolve(p, autre)[0], lignes = p.liaisons.filter(y => (norm(y.de) === norm(nom) && norm(y.vers) === norm(autre)) || (norm(y.vers) === norm(nom) && norm(y.de) === norm(autre))).length;   // plusieurs lignes pour un même repère : une par appareil
+    return r && !p.switchs.some(s => norm(s.nom) === norm(autre)) ? Math.max(1, Math.round(qty(r) / (reperes(r).length || 1) / lignes)) : 1;
+  }
+  /** Sans switch, un seul appareil réseau sans PoE : la prise murale suffit. */
+  const priseMurale = p => { const l = p.ports.filter(r => !FREE.test(norm(r.materiel))); return !p.switchs.length && l.length === 1 && watts(l[0].poe) === 0 && expandPorts(l[0].port).length <= 1; };
+  /** Ce qui ne va pas dans la saisie d'un port, ou '' : écriture, numéro trop grand, port déjà pris. */
+  function portErreur(p, r) {
+    if (!norm(r.port) || !p.switchs.length) return '';
+    const s = p.switchs.find(x => norm(x.nom) === norm(r.sw)) || p.switchs[0], max = num(s.ports), l = expandPorts(r.port);
+    const mauvais = l.filter(x => !/\d/.test(x) && !GENERIC_PORT.test(norm(x)));
+    if (mauvais.length) return 'Port « ' + mauvais[0].toLowerCase() + ' » non reconnu : écrivez P3, ou P1 à P4.';
+    const trop = l.filter(x => /^P?\d+$/.test(x) && max && (+x.replace(/\D/g, '') > max || +x.replace(/\D/g, '') < 1));
+    if (trop.length) return s.nom + ' a ' + max + ' ports : ' + trop[0] + ' n\'existe pas.';
+    const pris = p.ports.find(y => y !== r && (norm(y.sw) || norm(p.switchs[0].nom)) === norm(s.nom) && expandPorts(y.port).some(x => l.includes(x)));
+    return pris ? 'Déjà utilisé par ' + pris.materiel + '.' : '';
+  }
   function switchStats(p) {
     const names = p.switchs.length ? p.switchs : (p.ports.length ? [{ nom: '', ports: '', budget: '' }] : []);
+    const mural = priseMurale(p);
     return names.map((s, i) => {
       const rows = p.ports.filter(r => norm(r.sw) === norm(s.nom) || (!norm(r.sw) && i === 0)).filter(r => !FREE.test(norm(r.materiel)));
       let w = 0, used = 0; const unknown = [];
@@ -174,7 +195,8 @@
         used += n;
         if (x == null) unknown.push(r); else w += x * n;
       }
-      return { nom: s.nom || 'Switch', ports: num(s.ports), budget: num(s.budget), used, watts: Math.round(w * 10) / 10, unknown, sfp: rows.filter(r => /sfp/i.test(r.port)).reduce((t, r) => t + expandPorts(r.port).length, 0) };
+      const direct = p.liaisons.reduce((t, l) => t + (norm(s.nom) ? surSwitch(p, l, s.nom) : 0), 0); used += direct;   // liaisons saisies ou issues d'une proposition
+      return { direct, nom: s.nom || (mural ? 'Prise réseau murale' : 'Switch'), ports: num(s.ports), budget: num(s.budget), used, watts: Math.round(w * 10) / 10, unknown, sfp: rows.filter(r => /sfp/i.test(r.port)).reduce((t, r) => t + expandPorts(r.port).length, 0) };
     });
   }
 
@@ -198,10 +220,10 @@
     for (const r of regles) if (r.materiels.every(m => p.materiel.some(x => within(toks(m), toks(x.nom))))) add('erreur', 'materiel', r.texte + (r.source ? ' Source : ' + r.source + '.' : ''));
 
     // Besoin
-    if (!p.besoins.length) add('alerte', 'besoin', 'Aucune exigence saisie : le dossier ne peut pas être comparé au brief.');
+    if (!p.besoins.length && p.brief.trim()) add('info', 'besoin', 'Aucune demande précise relevée dans le brief.');
     for (const b of p.besoins) {
       if (!b.exigence.trim()) continue;
-      if (!answered(b)) add('erreur', 'besoin', 'Exigence sans réponse : ' + q(b.exigence) + '.');
+      if (!answered(b)) add('alerte', 'besoin', 'Demande sans réponse : ' + q(b.exigence) + '.');
       else if (b.etat === 'confirmer') add('alerte', 'besoin', 'Réponse à confirmer : ' + q(b.exigence) + '.');
       else if (b.etat === 'ecart') add('info', 'besoin', 'Écart assumé, à annoncer au client : ' + q(b.exigence) + '.');
     }
@@ -279,11 +301,17 @@
 
     // Switch et PoE
     for (const r of p.ports) if (norm(r.sw) && p.switchs.length && !p.switchs.some(s => norm(s.nom) === norm(r.sw))) add('erreur', 'cablage', 'Le port ' + r.port + ' est rattaché à ' + q(r.sw) + ', qui n\'est pas déclaré.');
-    const w = s => s.watts.toLocaleString('fr-FR');
+    for (const r of p.ports) { const m = portErreur(p, r); if (m && !/^Déjà/.test(m)) add('erreur', 'cablage', q(r.materiel) + ' : ' + m); }
+    // autant de ports que d'appareils
+    for (const x of p.materiel) {
+      const l = p.ports.filter(r => norm(r.materiel) === norm(x.nom) && norm(r.port)), n = l.reduce((t, r) => t + expandPorts(r.port).length, 0);
+      if (l.length && !reperes(x).length && qty(x) > n) add('erreur', 'cablage', q(x.nom) + ' : ' + qty(x) + ' appareils pour ' + n + (n > 1 ? ' ports' : ' port') + '.');
+    }
+    const w = s => s.watts.toLocaleString('fr-FR'), mural = priseMurale(p);
     for (const s of switchStats(p)) {
       if (s.unknown.length) add('alerte', 'cablage', s.nom + ' : puissance PoE à préciser pour ' + some(s.unknown.map(r => r.materiel)) + '.');
       if (bySwitch && s.ports != null && s.used > s.ports) add('erreur', 'cablage', s.nom + ' : ' + s.used + ' ports utilisés pour ' + s.ports + ' disponibles.');
-      if (!p.switchs.length) { if (bySwitch && s.used) add('alerte', 'cablage', 'Aucun switch dans le projet : il en faut un de ' + s.used + (s.used > 1 ? ' ports' : ' port') + ' au moins' + (s.watts ? ', avec ' + w(s) + ' W de PoE' : '') + '.'); continue; }
+      if (!p.switchs.length) { if (bySwitch && s.used && !mural) add('alerte', 'cablage', 'Aucun switch dans le projet : il en faut un de ' + s.used + (s.used > 1 ? ' ports' : ' port') + ' au moins' + (s.watts ? ', avec ' + w(s) + ' W de PoE' : '') + '.'); continue; }
       if (s.watts > 0 && s.budget == null) add('alerte', 'cablage', s.nom + ' : ' + w(s) + ' W de PoE à fournir, budget du switch non renseigné.');
       if (s.budget != null && s.watts > s.budget) { if (bySwitch) add('erreur', 'cablage', s.nom + ' : ' + w(s) + ' W de PoE pour un budget de ' + s.budget + ' W.'); }
       else if (s.budget != null && s.watts > s.budget * 0.8) add('alerte', 'cablage', s.nom + ' : ' + w(s) + ' W de PoE sur ' + s.budget + ' W, moins de 20 % de marge.');
@@ -303,7 +331,6 @@
       else if (r.risque.trim() && !r.prevention.trim()) add('alerte', 'reserves', 'Risque sans prévention : ' + q(r.risque) + '.');
     }
     if (p.echeance && p.echeance < today) add('alerte', 'besoin', 'La date de fin du projet est passée.');
-    if (!p.fonctionnement.trim()) add('info', 'dossier', 'Le fonctionnement n\'est pas encore expliqué en phrases simples.');
     const order = { erreur: 0, alerte: 1, info: 2 };
     return out.sort((a, b) => order[a.niveau] - order[b.niveau]);
   }
@@ -344,8 +371,8 @@
       const twin = added.find(r => norm(r.nom) === k);
       if (twin) { twin.qte = String(qty(twin) + q); if (n.taille) twin.taille = [twin.taille, q + ' × ' + n.taille].filter(Boolean).join(', '); if (rep && !reperes(twin).includes(rep)) twin.reperes = [...reperes(twin), rep].join(', '); continue; }
       const prev = old.find(r => norm(r.nom) === k);
-      added.push(prev ? Object.assign({}, prev, { qte: String(q), reperes: rep, taille: n.taille ? q + ' × ' + n.taille : '' })
-        : { lot: n.bloc.replace(/ · salle \d+$/i, ''), nom, reperes: rep, qte: String(q), etat: n.statut ? 'confirmer' : '', cable: n.type === 'Hors catalogue' || d.nomenclature.some(x => x.inclus === 'Inclus dans ' + nom) ? 'non' : '', remarque: [n.pourquoi, n.inclus, n.source].filter(Boolean).join(' · '), origine: 'reco', taille: n.taille ? q + ' × ' + n.taille : '' });
+      added.push(prev ? Object.assign({}, prev, { qte: String(q), reperes: rep, taille: n.taille ? q + ' × ' + n.taille : '', raison: n.pourquoi ? nom + '|' + n.pourquoi : '', inclus: n.inclus || '' })
+        : { lot: n.bloc.replace(/ · salle \d+$/i, ''), nom, reperes: rep, qte: String(q), etat: n.statut ? 'confirmer' : '', cable: n.type === 'Hors catalogue' || d.nomenclature.some(x => x.inclus === 'Inclus dans ' + nom) ? 'non' : '', remarque: [n.pourquoi, n.inclus, n.source].filter(Boolean).join(' · '), origine: 'reco', taille: n.taille ? q + ' × ' + n.taille : '', raison: n.pourquoi ? nom + '|' + n.pourquoi : '', inclus: n.inclus || '' });
     }
     const choix = { sujet: 'Base matérielle proposée', retenu: 'Niveau ' + d.niveau, pourquoi: d.besoin.map(([q, a]) => q + ' ' + a).join(' ; '), date, origine: 'reco' };
     const points = d.points.filter(x => x[0] === 'Bloquant' || x[0] === 'À vérifier').map(x => ({ texte: x[1], avec: 'Interne' })).filter(x => !p.reserves.some(r => norm(r.texte) === norm(x.texte)));
@@ -360,11 +387,14 @@
   const ignored = p => new Set(p.ignore.split('\n').filter(Boolean));
   /** « 2 × 75 et 1 × 55 pouces » ; sans le détail si la quantité a été changée depuis. */
   function tailleDe(r) {
+    const min = String(r.taille || '').match(/^min (\d+)$/); if (min) return min[1] + ' pouces au moins';
     const l = [...String(r.taille || '').matchAll(/(\d+) × (\d+)/g)].map(m => [Number(m[1]), m[2]]);
     if (!l.length) return '';
     const juste = l.length > 1 && l.reduce((t, x) => t + x[0], 0) === qty(r);
     return l.map(x => (juste ? x[0] + ' × ' : '') + x[1]).join(' et ') + ' pouces';
   }
+  /** Pourquoi cet appareil a été proposé ; vide si l'appareil a changé depuis. */
+  const raisonDe = r => { const [n, ...t] = String(r.raison || '').split('|'); return norm(n) === norm(r.nom) ? t.join('|') : ''; };
   /** Une proposition supprimée ne revient pas. */
   function dismiss(p, kind, r) { p.ignore = [...ignored(p).add(ignoreKey(kind, r))].join('\n'); }
   /** Recalcule les lignes proposées (origine « auto ») ; celles saisies, modifiées ou issues d'une recommandation restent.
@@ -381,12 +411,13 @@
     // noms déjà câblés à la main, même écrits autrement (« Caméra NC-20x60 » pour « Q-SYS NC-20x60 »)
     const handmade = new Set();
     for (const n of [...p.ports.map(r => r.materiel), ...p.liaisons.flatMap(l => [l.de, l.vers])]) if (!rows.some(x => x.noms.some(y => same(y, n)))) resolve(p, n).forEach(r => handmade.add(r));
-    const linked = x => handmade.has(x.r) || p.liaisons.some(l => x.noms.some(n => same(n, l.de) || same(n, l.vers)));
+    const main = x => handmade.has(x.r) || p.liaisons.some(l => l.origine !== 'auto' && x.noms.some(n => same(n, l.de) || same(n, l.vers)));
     const direct = new Set();
     for (const g of regles) {
       const pick = (list, ids) => rows.filter(x => list.includes(x.i.famille) && (!g.marque || x.i.marque === g.marque) && (!ids || ids.includes(x.i.id)));
-      if ((g.sauf && pick(g.sauf).length) || (g.sauf_produits && rows.some(x => g.sauf_produits.includes(x.i.id)))) continue;
-      const B = pick(g.vers, g.produits_vers).filter(x => !g.poe_out || x.i.poeOut);
+      if ((g.sauf && pick(g.sauf).length) || (g.sauf_produits && rows.some(x => g.sauf_produits.includes(x.i.id))) || (g.sauf_familles && rows.some(x => g.sauf_familles.includes(x.i.famille))) || (g.si_produits && !rows.some(x => g.si_produits.includes(x.i.id)))) continue;
+      let B = pick(g.vers, g.produits_vers).filter(x => !g.poe_out || x.i.poeOut);
+      if (g.un_seul && B.length > 1) B = [B.find(x => x.i.famille === g.vers[0]) || B[0]];   // une seule sortie : un seul appareil
       if (g.externe) {   // source apportée par l'utilisateur, si rien d'autre n'arrive déjà sur l'appareil
         for (const b of B) {
           const l = { de: g.externe, portDe: '', cable: g.cable, vers: b.r.nom, portVers: '', lot: '', note: g.note || '', origine: 'auto' };
@@ -394,13 +425,13 @@
         }
         continue;
       }
-      const A = pick(g.de, g.produits_de);
+      const A = pick(g.de, g.produits_de).filter(x => !(g.sauf_de || []).includes(x.i.id));
       if (!A.length || !B.length || (A.length > 1 && B.length > 1)) continue;     // plusieurs choix possibles : on ne devine pas
       for (const a of A) for (const b of B) {
-        if (linked(a) && linked(b) && (handmade.has(a.r) || handmade.has(b.r) || p.liaisons.some(l => l.origine !== 'auto' && a.noms.concat(b.noms).some(n => same(n, l.de) || same(n, l.vers))))) continue;
+        if (main(a) && main(b)) continue;   // les deux déjà câblés à la main : on n'ajoute rien
         if (g.hors_reseau && a.i.reseau != null && b.i.reseau != null) continue;
         const l = { de: a.r.nom, portDe: '', cable: g.cable, vers: b.r.nom, portVers: '', lot: '', note: g.note || '', origine: 'auto' };
-        if (no.has(ignoreKey('liaisons', l)) || p.liaisons.some(y => (same(y.de, l.de) && same(y.vers, l.vers)) || (same(y.de, l.vers) && same(y.vers, l.de)))) continue;
+        if (no.has(ignoreKey('liaisons', l)) || p.liaisons.some(y => (y.origine !== 'auto' || same(y.cable, l.cable)) && ((same(y.de, l.de) && same(y.vers, l.vers)) || (same(y.de, l.vers) && same(y.vers, l.de))))) continue;
         p.liaisons.push(l);
         if (g.poe_out) direct.add(a);
       }
@@ -408,14 +439,15 @@
     // ports : numéros libres, switch après switch
     const taken = p.switchs.map((s, i) => {
       const set = new Set(p.ports.filter(r => same(r.sw, s.nom) || (!norm(r.sw) && i === 0)).flatMap(r => expandPorts(r.port)));
-      const busy = p.liaisons.filter(l => l.origine !== 'auto' && (same(l.de, s.nom) || same(l.vers, s.nom))).length;
+      const busy = p.liaisons.filter(l => l.origine !== 'auto').reduce((t, l) => t + surSwitch(p, l, s.nom), 0);
       for (let n = 1; n <= busy; n++) set.add('P' + n);
       return set;
     });
     const label = list => { const c = list.every((n, i) => !i || n === list[i - 1] + 1); return list.length > 1 && c ? 'P' + list[0] + ' à P' + list[list.length - 1] : list.map(n => 'P' + n).join(', '); };
     for (const x of rows) {
       if (isSw(x) || x.i.reseau == null || direct.has(x) || handmade.has(x.r)) continue;
-      const wired = n => p.ports.some(r => r.origine !== 'auto' && same(r.materiel, n)) || p.liaisons.some(l => l.origine !== 'auto' && (same(l.de, n) || same(l.vers, n)));
+      // relié au réseau à la main : un port saisi, ou un câble réseau vers un autre appareil
+      const wired = n => p.ports.some(r => r.origine !== 'auto' && same(r.materiel, n)) || p.liaisons.some(l => l.origine !== 'auto' && (same(l.de, n) || same(l.vers, n)) && (RESEAU.test(norm(l.cable)) || rows.some(z => isSw(z) && z.noms.some(y => same(y, l.de) || same(y, l.vers)))));
       const reps = reperes(x.r), names = reps.length ? reps : [x.r.nom], each = Math.max(1, Math.round(qty(x.r) / names.length));
       for (const nom of names) {
         if (wired(nom) || (reps.length && wired(x.r.nom))) continue;
@@ -452,6 +484,17 @@
     const swapTo = (x, id, auto = true, n) => ({ type: 'remplacer', row: x.r, nom: nom(id), qte: n || x.q, auto });
     const best = (ids, brand, size) => ids.sort((a, b) => (marque(b) === brand) - (marque(a) === brand) || size(a) - size(b))[0];
 
+    // Qui lance la réunion : système de la salle, portable, ou les deux
+    if (C.modes) {
+      const veut = (String(p.piece + '&' + p.reco).match(/[?&]visio=(\w+)/) || [])[1], M = C.modes, vis = rows.filter(x => x.i.famille === 'visio' && x.i.id && !M.accessoires.includes(x.i.id)), pont = rows.some(x => M.pont.includes(x.i.id));
+      if (vis.length && (veut === 'salle' || veut === 'deux') && vis.every(x => M.portable.includes(x.i.id))) add('alerte', 'visio-mode', vis[0].r.nom + ' marche avec un ordinateur : ce n\'est pas un système de salle autonome.');
+      if (vis.length && (veut === 'byod' || veut === 'deux') && vis.every(x => M.fixe.includes(x.i.id)) && !pont) add('alerte', 'visio-mode', 'Depuis un portable, la caméra et les micros de la salle ne seront pas disponibles : prévoir un ClickShare CX ou une prise Yealink VCH51 Pro.');
+    }
+    // Une seule sortie image pour plusieurs écrans
+    if (C.sortie_unique && !rows.some(x => x.i.famille === 'visio' || x.i.famille === 'commutateur-video' || x.i.famille === 'av-ip')) for (const x of of(C.sortie_unique)) {
+      const n = rows.filter(y => ['ecran', 'ecran-interactif', 'videoprojecteur', 'led-tout-en-un'].includes(y.i.famille)).reduce((t, y) => t + y.q, 0);
+      if (n > x.q && !rows.some(y => y.i.famille === 'lecteur-media')) add('alerte', 'sortie', x.r.nom + ' n\'a qu\'une sortie image pour ' + n + ' écrans : prévoir un distributeur HDMI.');
+    }
     // Switch : ports, ports PoE, watts par port, budget
     const sw = rows.filter(x => x.i.sw), hand = p.switchs.some(s => norm(s.nom) && !sw.some(x => norm(s.nom) === norm(x.r.nom) || norm(s.nom).startsWith(norm(x.r.nom) + ' n')));
     const known = !hand && sw.every(x => C.switchs[x.i.id]) && !rows.some(x => !x.i.id && x.r.fonction === 'switch');   // switch saisi sans référence : capacités inconnues
@@ -673,7 +716,8 @@
   /** Explication simple du fonctionnement. rows : [{ nom, qte, roles, existant, accessoire }] ; poe : le switch alimente des appareils. */
   function explain(rows, poe = false) {
     const list = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l[0] || '';
-    const group = l => { const m = new Map(); l.forEach(x => m.set(x.nom, (m.get(x.nom) || 0) + x.qte)); return [...m].map(([nom, q]) => (q > 1 ? q + ' ' : '') + nom); };
+    const PLACE = { 'Écran en place': 'l\'écran déjà en place', 'Vidéoprojecteur en place': 'le vidéoprojecteur déjà en place', 'Système de visio en place': 'le système de visio déjà en place', 'Micros en place': 'les micros déjà en place', 'Enceintes et ampli en place': 'les enceintes déjà en place', 'Switch en place': 'le switch déjà en place' };
+    const group = l => { const m = new Map(); l.forEach(x => { const n = PLACE[x.nom] || x.nom; m.set(n, (m.get(n) || 0) + x.qte); }); return [...m].map(([nom, q]) => (q > 1 ? q + ' ' : '') + nom); };
     const of = id => rows.filter(x => x.roles.includes(id) && !x.accessoire), T = id => list(group(of(id))), n = id => of(id).reduce((t, x) => t + x.qte, 0);
     const has = id => n(id) > 0, out = [], para = (...l) => { const t = l.filter(Boolean).join(' '); if (t) out.push(t); };
     para(has('projecteur') ? 'L\'image est projetée par ' + T('projecteur') + (has('ecran') ? ', et reprise sur ' + T('ecran') : '') + '.' : has('ecran') ? 'L\'image s\'affiche sur ' + T('ecran') + '.' : '',
@@ -684,7 +728,7 @@
       has('enceintes') ? (n('enceintes') > 1 ? 'Il sort par les enceintes (' + T('enceintes') + ')' : 'Il sort par l\'enceinte ' + T('enceintes')).replace(/^Il/, has('dsp') ? 'Il' : 'Le son') + (has('ampli') ? ', alimentée' + (n('enceintes') > 1 ? 's' : '') + ' par ' + T('ampli') : '') + '.' : '');
     para(has('switch') ? 'Les appareils en réseau sont reliés entre eux par ' + T('switch') + (poe ? ', qui alimente aussi ceux en PoE' : '') + '.' : '');
     para(has('reservation') ? 'Les réservations de la salle se voient sur ' + T('reservation') + '.' : '');
-    const garde = rows.filter(x => x.existant);
+    const garde = rows.filter(x => x.existant && !PLACE[x.nom]);
     if (out.length) para(garde.length ? 'Déjà sur place et conservé : ' + list(group(garde)) + '.' : '');
     return out.join('\n');
   }
@@ -786,7 +830,7 @@
     }).filter(Boolean);
   }
 
-  const api = { options, externe: x => EXTERNE.test(norm(x)), reconnaitre, typeDemande, demande, reseauAudio, comparaison, existant, rolesOf, accessoire, explain, suggest, similar, sansRedite, filter, traitsOf, visible, rank, SCHEMA, ETAT, answered, stateOf, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, tailleDe, applyReco, autoCable, compat, verdict, applyFix, adapt, dismiss, rename, orphans, parseTable };
+  const api = { options, raisonDe, priseMurale, portErreur, externe: x => EXTERNE.test(norm(x)), reconnaitre, typeDemande, demande, reseauAudio, comparaison, existant, rolesOf, accessoire, explain, suggest, similar, sansRedite, filter, traitsOf, visible, rank, SCHEMA, ETAT, answered, stateOf, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, tailleDe, applyReco, autoCable, compat, verdict, applyFix, adapt, dismiss, rename, orphans, parseTable };
   if (typeof window !== 'undefined') window.DIAGSAV_PROJETS_ENGINE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

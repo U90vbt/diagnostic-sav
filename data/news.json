@@ -45,6 +45,7 @@
       "date": "2026-12-02",
       "impact": "eleve",
       "summary": "La faille CVE-2026-111497 (décodeur Brotli du navigateur intégré, CVSS 3.1 de 8,1, inscrite par la CISA au catalogue des failles exploitées) touche tous les appareils Neat sous Neat OS antérieur à 26.6.3. Le correctif arrive avec la 26.6.3 ; la 26.6.5, publiée en Stable le 2 décembre, l'inclut pour les barres, boards et Center, tandis que les Pad restent en 26.6.3. Les versions 26.6.x corrigent aussi une adresse MAC supplémentaire après redémarrage qui pouvait bloquer le port sur les switchs limités à un appareil par port.",
+      "court": "Mettre tout le parc Neat en 26.6.3 au minimum, 26.6.5 pour les barres et boards.",
       "action": "Vérifier dans Neat Pulse que tout le parc est au minimum en 26.6.3 (26.6.5 pour les barres et boards) et forcer la mise à jour des appareils en retard. En attendant : pas de portail captif, Neat Browser désactivé ou limité à des sites de confiance, appareils isolés sur un réseau segmenté.",
       "products": [
         "neat-neat-bar-2",
@@ -67,6 +68,7 @@
       "date": "2026-11-12",
       "impact": "moyen",
       "summary": "NETGEAR publie la 13.0.7.6 pour les petits M4250 (GSM4210PD/PX, GSM4212P/PX/UX) et, sous une image séparée « M4250H », pour les GSM4230P/PX/UP et GSM4248P/PX/UX. Elle corrige notamment des redémarrages liés aux réponses ICMP, un défaut d'IGMPv3 fast-leave qui coupait la vidéo et une instabilité PTP avec les horloges Milan AVB ; aucun correctif de sécurité n'est annoncé. Problème connu : avec PIM et IGMPv2 snooping, le multicast peut remonter au processeur toutes les 4 minutes et provoquer des coupures image et son.",
+      "court": "Mettre à jour les sites avec coupures multicast. Pas si le réseau utilise PIM avec IGMPv2.",
       "action": "Planifier la mise à jour sur les sites AVB, Dante ou IPTV qui ont des coupures multicast ou des redémarrages, en prenant le bon fichier (M4250 ou M4250H). Ne pas l'installer sur un réseau qui utilise PIM avec IGMPv2 snooping : y rester en 13.0.5.26. Sauvegarder la configuration avant.",
       "products": [
         "netgear-gsm4210pd",
@@ -93,6 +95,7 @@
       "date": "2026-11-12",
       "impact": "moyen",
       "summary": "La 14.0.9.13 couvre toute la série M4350 (dont GSM4328, GSM4352, MSM4310 et XSM4340V). Elle corrige des plantages ARP/ICMP, des pertes de LAG et de MLAG, l'IGMPv3 fast-leave et l'instabilité PTP avec les horloges Milan AVB ; aucun correctif de sécurité n'est annoncé. Points d'attention : le code de démarrage peut ne pas se mettre à jour seul, les sauvegardes contenant d'anciennes commandes PTP ne se réimportent pas, et le retour en 14.0.6.x est déconseillé.",
+      "court": "Sauvegarder, puis mettre à jour. Attendre si le réseau utilise PIM avec IGMPv2.",
       "action": "Sauvegarder la configuration puis planifier la mise à jour, en vérifiant ensuite la version du code de démarrage. Sur un réseau avec PIM et IGMPv2 snooping, attendre la version suivante (contournement NETGEAR : rester en 14.0.6.19).",
       "products": [
         "netgear-gsm4328",
@@ -112,6 +115,7 @@
       "date": "2026-11-13",
       "impact": "moyen",
       "summary": "Barco présente la version 04.04.00.0053 comme une mise à jour de sécurité fortement recommandée, sans citer de CVE ; elle exige d'être au minimum en 04.03.00.0054. Elle corrige entre autres l'écran noir du Control Panel au réveil via extendeur CAT, les scintillements HDMI et écrans secondaires noirs après veille profonde, la coupure audio au jumelage d'un Button pendant un partage Teams Rooms et les fausses alertes « Limited Connectivity ».",
+      "court": "Mettre à jour les ClickShare Hub (écran noir, son coupé).",
       "action": "Planifier la mise à jour des Hub (passer par la 04.03.00.0054 si besoin). Penser à cette version pour les tickets d'écran noir au réveil, de scintillement HDMI ou de son coupé au jumelage d'un Button.",
       "products": [
         "barco-clickshare-hub-core",
@@ -129,6 +133,7 @@
       "date": "2026-11-19",
       "impact": "moyen",
       "summary": "Après le passage en 2.27, les bases ClickShare placées derrière un proxy ne se connectaient plus au cloud XMS. La 2.27.2.2 corrige ce défaut pour les C-5/C-10, CX-20/CX-30 et Bar Pro/Bar Core. Elle conserve le correctif des failles PHP apporté par la 2.27.1.",
+      "court": "Installer la 2.27.2.2 si une base est hors ligne dans XMS derrière un proxy.",
       "action": "Si une base apparaît hors ligne dans XMS depuis la 2.27 sur un réseau avec proxy, installer la 2.27.2.2 (localement ou via XMS si la connexion le permet).",
       "products": [
         "barco-clickshare-c-5-c-10-gen-2",
@@ -147,6 +152,7 @@
       "date": "2026-11-23",
       "impact": "moyen",
       "summary": "Shure publie une révision de la 6.11.0 : 6.11.0.97 pour les MXA920, MXA901 et MXA902, 6.11.0.77 pour le MXA710 et 6.11.0.79 pour l'ANIUSB-MATRIX. Les micros MXW neXt passent en 6.11.2 (18 novembre) et le logiciel Designer en 6.11.1 (18 novembre). Shure ne détaille pas les changements dans l'archive.",
+      "court": "Mettre à jour Designer d'abord, puis tous les appareils Shure de la salle.",
       "action": "Mettre à jour Designer et Shure Update Utility sur les PC d'intervention, lire les notes de version, puis planifier le firmware. Garder la même version sur tous les appareils Shure d'une salle (micros, point d'accès, interfaces).",
       "products": [
         "shure-mxa920",
@@ -168,6 +174,7 @@
       "date": "2026-11-30",
       "impact": "moyen",
       "summary": "Nouvelle version 1.4.9 pour les émetteurs SLXD1, SLXD2 et SLXD3, qui succède à la 1.4.7 de février 2026. La page ne précise pas si les modèles SLX-D+ sont concernés.",
+      "court": "Aligner émetteurs et récepteurs à la prochaine intervention.",
       "action": "Lire les notes de version, puis aligner émetteurs et récepteurs sur la même version avec Wireless Workbench ou Shure Update Utility lors de la prochaine intervention.",
       "products": [
         "shure-slxd"
@@ -184,6 +191,7 @@
       "date": "2026-12-04",
       "impact": "faible",
       "summary": "Huddly publie la version 2.0.1 du logiciel de la caméra S1. Elle n'annonce que des corrections mineures et une meilleure stabilité.",
+      "court": "Aucune urgence : à la prochaine maintenance.",
       "action": "Aucune urgence : appliquer lors de la prochaine maintenance, ou en premier recours sur une S1 instable.",
       "products": [
         "huddly-s1"
@@ -200,6 +208,7 @@
       "date": "2026-10-29",
       "impact": "eleve",
       "summary": "Deux vulnérabilités PHP touchent le configurateur web des bases ClickShare des séries C, CX et Bar Core / Bar Pro (ainsi que les anciennes CS(E), CSC-1, CSM-1 et wePresent). Barco publie le correctif v2.27.01.0009 pour les modèles encore supportés ; les anciens modèles ne seront pas corrigés.",
+      "court": "Installer le correctif 2.27.01.0009 et changer le mot de passe Wi-Fi par défaut.",
       "action": "Installer le correctif v2.27.01.0009 (XMS Cloud ou site Barco). Changer le mot de passe Wi-Fi par défaut, limiter l'accès au configurateur (pare-feu, réseau séparé, accès via le Wi-Fi ClickShare désactivé). Prévoir le remplacement des CS(E), CSC-1, CSM-1 et wePresent.",
       "products": [
         "barco-clickshare-c-5-c-10-gen-2",
@@ -219,6 +228,7 @@
       "date": "2026-06-12",
       "impact": "moyen",
       "summary": "Une faille du firmware des bases ClickShare permet à un administrateur ou à une personne ayant un accès physique d'exécuter des commandes. Concernés : C-5, C-10, CX-20, CX-30, Bar Pro et Bar Core. Les CX-50 ne sont pas concernées.",
+      "court": "Mettre à jour les bases concernées à la prochaine intervention.",
       "action": "Mettre à jour le firmware des bases concernées (ClickShare Configurator ou clé USB) lors de la prochaine intervention.",
       "products": [
         "barco-clickshare-c-5-c-10-gen-2",
@@ -237,6 +247,7 @@
       "date": "2026-09-03",
       "impact": "moyen",
       "summary": "Microsoft ne certifie plus les appareils Teams sous Android 10 et 11 depuis le 3 septembre 2026 et les supporte jusqu'au 3 septembre 2027. La fin de certification d'Android 12 est repoussée au 15 août 2027. La gestion des appareils Android quitte le centre d'administration Teams pour le portail Teams Rooms Pro fin septembre 2026 ; les appareils en fin de support peuvent ne plus être gérables.",
+      "court": "Relever la version d'Android des barres et écrans, prévoir le remplacement.",
       "action": "Relever la version d'Android des barres et écrans de visio du parc, et planifier le remplacement de ceux restés sous Android 10 ou 11. Vérifier qu'ils apparaissent dans le portail Teams Rooms Pro.",
       "products": [
         "yealink-a40",
@@ -257,6 +268,7 @@
       "date": "2026-02-12",
       "impact": "moyen",
       "summary": "Depuis la version 14.0.6.10, l'interface web passe en HTTPS par défaut, avec un certificat auto-signé (avertissement du navigateur). La version 14.0.6.17 ajuste les profils AV (IGMP, Dante) et corrige 11 bugs. Problème connu : un appareil Dante à deux ports reliés tous les deux au switch peut créer une boucle.",
+      "court": "Prévenir de l'avertissement HTTPS. Ne pas couper le switch pendant la mise à jour.",
       "action": "Prévenir les équipes de l'avertissement HTTPS à la connexion. Ne pas couper le switch pendant la mise à jour (environ 3 minutes). Sur les appareils Dante à deux ports : ne relier qu'un port, ou séparer les réseaux primaire et secondaire en VLAN.",
       "products": [
         "netgear-gsm4352",
@@ -274,6 +286,7 @@
       "date": "2026-06-01",
       "impact": "faible",
       "summary": "Shure publie la version 6.9.0 du firmware du micro plafond MXA920, après les versions 6.7.0 (février 2026) et 6.8.0 (avril 2026).",
+      "court": "Vérifier les versions compatibles avant de mettre à jour une salle en service.",
       "action": "Lire les notes de version et les versions compatibles (Designer, Shure Update Utility) avant de mettre à jour une salle en service.",
       "products": [
         "shure-mxa920"
@@ -290,6 +303,7 @@
       "date": "2026-01-21",
       "impact": "faible",
       "summary": "Shure présente le SLX-D+, évolution du SLX-D : accord large (jusqu'à 138 MHz) pour utiliser un même système dans plusieurs bandes, contrôle à distance, chiffrement AES-256 et suppression automatique du larsen.",
+      "court": "Vérifier la compatibilité avant de mélanger SLX-D et SLX-D+.",
       "action": "Pour information. Vérifier la compatibilité avec les SLX-D du parc avant de mélanger les deux gammes.",
       "products": [
         "shure-slxd"

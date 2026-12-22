@@ -68,7 +68,7 @@
         <nav class="menu__panel" id="menu" aria-label="Sections" hidden>
           <a class="nav__link" href="#/" data-tab="home">Accueil</a>
           <a class="nav__link" href="#/projets" data-tab="projets">Projets</a>
-          <a class="nav__link" href="#/produits" data-tab="produits">Produits</a>
+          <a class="nav__link" href="#/produits" data-tab="produits">Catalogue</a>
           <a class="nav__link" href="#/outils" data-tab="outils">Outils</a>
           <a class="nav__link" href="#/veille" data-tab="news">Veille</a>
         </nav>
@@ -116,7 +116,7 @@
       <div class="start">
         <div class="start__text">
           <h1 id="hub-title" class="start__title">Composez<br>votre salle</h1>
-          <p class="start__lead">Du brief au dossier technique, sans incohérence.</p>
+          <p class="start__lead">Du besoin au dossier technique. Une panne ? <a href="#/diagnostic">Lancez un diagnostic</a>.</p>
           <div id="hub-new"></div>
         </div>
         <figure class="plan" id="hub-plan" aria-hidden="true">
@@ -203,13 +203,13 @@
     <!-- Catalogue produit -->
     <section id="view-products" class="view" hidden aria-labelledby="products-title">
       <div class="phead">
-        <h1 id="products-title" class="phead__title">Catalogue produit</h1>
+        <h1 id="products-title" class="phead__title">Catalogue</h1>
         <p class="phead__lead">Choisissez un type et des caractéristiques, ou tapez une marque ou un modèle.</p>
         <form class="search" role="search" id="psearch-form" autocomplete="off">
           <label for="psearch-input" class="visually-hidden">Rechercher un produit ou une caractéristique</label>
           <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           <input id="psearch-input" class="search__input" type="search" inputmode="search" enterkeyhint="search"
-                 placeholder="Marque, modèle ou référence">
+                 placeholder="Ex. : micro plafond PoE Teams">
         </form>
         <div id="pfacets" class="pfacets" role="group" aria-label="Choisir des caractéristiques"></div>
       </div>

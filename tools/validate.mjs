@@ -394,7 +394,7 @@ if (PJ) {
       (PJ.raccordements || []).forEach((r, i) => {
         const p = `raccordements[${i}]`;
         need(F, p, r, 'cable');
-        ['produits_de', 'produits_vers', 'sauf_produits'].forEach(k => (r[k] || []).forEach(id => { if (!productIds.has(id)) err(F, p, `${k} : produit « ${id} » introuvable`); }));
+        ['produits_de', 'produits_vers', 'sauf_produits', 'sauf_de', 'si_produits'].forEach(k => (r[k] || []).forEach(id => { if (!productIds.has(id)) err(F, p, `${k} : produit « ${id} » introuvable`); }));
         (r.externe ? ['vers'] : ['de', 'vers']).forEach(k => { if (!Array.isArray(r[k]) || !r[k].length) err(F, p, `« ${k} » : liste de familles attendue`); });
         [...(r.de || []), ...(r.vers || []), ...(r.sauf || [])].forEach(f => { if (!fams[f]) err(F, p, `famille « ${f} » inconnue`); });
       });

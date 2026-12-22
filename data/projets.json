@@ -165,6 +165,7 @@
       "q-sys-nv-21-hu": "45 W",
       "sonos-era-100-pro": "PoE+",
       "arec-ls-410": "",
+      "yealink-ap08": "",
       "visionary-e5100-d5100": "PoE",
       "visionary-d5000": "PoE",
       "visionary-duet5": "",
@@ -200,20 +201,27 @@
     {"de": ["micro-conference"], "vers": ["dsp"], "marque": "Biamp", "poe_out": true, "cable": "Cat 6 (PoE du processeur)"},
     {"de": ["camera-usb"], "vers": ["visio"], "cable": "USB"},
     {"de": ["dsp"], "vers": ["visio"], "cable": "USB"},
-    {"de": ["visio"], "vers": ["ecran", "videoprojecteur", "ecran-interactif", "led-tout-en-un"], "cable": "HDMI"},
+    {"de": ["visio"], "vers": ["ecran", "videoprojecteur", "ecran-interactif", "led-tout-en-un"], "cable": "HDMI", "sauf_de": ["biamp-parle-vbc-2500a", "biamp-parle-vbc-2800", "huddly-c1"]},
     {"de": ["presentation-sans-fil"], "produits_de": ["barco-clickshare-c-5-c-10-gen-2", "barco-clickshare-cx-20-cx-30-gen-2", "barco-clickshare-cx-50-gen-2", "biamp-max-connect"], "vers": ["visio"], "produits_vers": ["neat-neat-bar-2", "neat-neat-bar-pro", "neat-neat-board-pro", "yealink-mvc-s40", "yealink-mvc-s50", "yealink-mvc-s80", "yealink-mvc-s90", "yealink-meetingboard-pro-65", "yealink-meetingboard-pro-86", "yealink-meetingboard-c-65-75", "yealink-mcore-4"], "cable": "HDMI", "note": "Sur l'entrée HDMI du système de visio", "source": "https://www.barco.com/en/support/knowledge-base/clickshare-base-wireless-presentation-using-c-cx-devices-and-logitech-collabos-bars-in-appliance-only-mode"},
-    {"de": ["presentation-sans-fil"], "produits_de": ["barco-clickshare-c-5-c-10-gen-2", "barco-clickshare-cx-20-cx-30-gen-2", "barco-clickshare-cx-50-gen-2", "biamp-max-connect"], "vers": ["ecran", "videoprojecteur", "ecran-interactif", "led-tout-en-un"], "sauf_produits": ["neat-neat-bar-2", "neat-neat-bar-pro", "neat-neat-board-pro", "yealink-mvc-s40", "yealink-mvc-s50", "yealink-mvc-s80", "yealink-mvc-s90", "yealink-meetingboard-pro-65", "yealink-meetingboard-pro-86", "yealink-meetingboard-c-65-75", "yealink-mcore-4"], "cable": "HDMI", "note": "Sur une entrée HDMI libre de l'écran"},
+    {"de": ["presentation-sans-fil"], "produits_de": ["barco-clickshare-c-5-c-10-gen-2", "barco-clickshare-cx-20-cx-30-gen-2", "barco-clickshare-cx-50-gen-2", "biamp-max-connect"], "vers": ["ecran", "videoprojecteur", "ecran-interactif", "led-tout-en-un"], "sauf_produits": ["neat-neat-bar-2", "neat-neat-bar-pro", "neat-neat-board-pro", "yealink-mvc-s40", "yealink-mvc-s50", "yealink-mvc-s80", "yealink-mvc-s90", "yealink-meetingboard-pro-65", "yealink-meetingboard-pro-86", "yealink-meetingboard-c-65-75", "yealink-mcore-4"], "un_seul": true, "cable": "HDMI", "note": "Sur une entrée HDMI libre de l'écran"},
     {"de": ["presentation-sans-fil"], "produits_de": ["yealink-mshare-e2"], "vers": ["visio"], "cable": "USB"},
     {"de": ["lecteur-media"], "vers": ["ecran", "videoprojecteur", "ecran-interactif", "led-tout-en-un"], "sauf": ["visio"], "cable": "HDMI"},
     {"de": ["camera-ptz"], "produits_de": ["panasonic-aw-ue20", "panasonic-aw-ue50", "aver-tr615"], "vers": ["regie-captation"], "produits_vers": ["pixelhue-s16"], "cable": "SDI", "source": "https://www.logando.de/wp-content/uploads/2026/01/S16-4K-Live-Production-Switcher-Specifications-V1.1.0.pdf"},
     {"de": ["regie-captation"], "produits_de": ["pixelhue-s16"], "vers": ["ecran", "videoprojecteur", "ecran-interactif", "led-tout-en-un"], "cable": "HDMI", "source": "https://www.logando.de/wp-content/uploads/2026/01/S16-4K-Live-Production-Switcher-Specifications-V1.1.0.pdf"},
-    {"externe": "Ordinateur du présentateur", "vers": ["regie-captation"], "produits_vers": ["pixelhue-s16"], "cable": "HDMI"},
-    {"externe": "Ordinateur du présentateur", "vers": ["ecran", "videoprojecteur", "ecran-interactif", "led-tout-en-un"], "sauf": ["visio", "presentation-sans-fil", "lecteur-media", "commutateur-video", "processeur-mur", "av-ip"], "sauf_produits": ["pixelhue-s16"], "cable": "HDMI", "note": "Prolongateur à prévoir si l'écran est loin"},
+    {"externe": "Ordinateur du présentateur", "vers": ["regie-captation"], "produits_vers": ["pixelhue-s16", "arec-ls-410"], "cable": "HDMI", "note": "La présentation, à enregistrer et à projeter"},
+    {"de": ["regie-captation"], "produits_de": ["arec-ls-410"], "vers": ["ecran", "videoprojecteur", "ecran-interactif", "led-tout-en-un"], "cable": "HDMI", "note": "Sortie de recopie de l'entrée HDMI 2", "source": "https://www.everfocus.com/upload/download_files/eeb3f4c0ec52a40c623a6e12ec792629.pdf"},
+    {"de": ["dsp"], "vers": ["regie-captation"], "produits_vers": ["pixelhue-s16", "arec-ls-410"], "cable": "Audio ligne", "note": "Le son de la salle, à enregistrer", "source": "https://www.everfocus.com/upload/download_files/eeb3f4c0ec52a40c623a6e12ec792629.pdf"},
+    {"externe": "Ordinateur du présentateur", "vers": ["dsp"], "sauf_produits": ["yealink-ap08"], "sauf_familles": ["visio"], "cable": "USB ou jack (son)", "note": "Le son des vidéos"},
+    {"externe": "Ordinateur du présentateur", "vers": ["ampli"], "produits_vers": ["cloud-serie-mpa", "dynacord-u120-1m"], "sauf_familles": ["visio", "dsp"], "cable": "Jack vers entrée ligne (son)", "note": "Le son des vidéos"},
+    {"externe": "Ordinateur du présentateur", "vers": ["ecran", "videoprojecteur", "ecran-interactif", "led-tout-en-un"], "sauf": ["visio", "presentation-sans-fil", "lecteur-media", "commutateur-video", "processeur-mur", "av-ip"], "sauf_produits": ["pixelhue-s16", "arec-ls-410"], "cable": "HDMI", "note": "Prolongateur à prévoir si l'écran est loin"},
     {"de": ["micro-hf"], "vers": ["dsp"], "cable": "XLR"},
     {"de": ["micro-hf"], "vers": ["ampli"], "produits_vers": ["cloud-serie-mpa", "dynacord-u120-1m"], "sauf": ["dsp"], "cable": "Audio (XLR)", "note": "Sur une entrée micro de l'ampli-mélangeur", "source": "https://cloud.co.uk/uploads/2022/01/MPA Series_Datasheet_v3_EN.pdf"},
     {"de": ["interface-audio-reseau"], "vers": ["ampli"], "cable": "Audio ligne"},
     {"de": ["dsp"], "vers": ["ampli"], "hors_reseau": true, "cable": "Audio ligne"},
-    {"de": ["ampli"], "vers": ["enceinte"], "cable": "Câble haut-parleur"}
+    {"de": ["ampli"], "vers": ["enceinte"], "cable": "Câble haut-parleur"},
+    {"de": ["presentation-sans-fil"], "produits_de": ["barco-clickshare-cx-20-cx-30-gen-2", "barco-clickshare-cx-50-gen-2"], "vers": ["visio"], "cable": "USB", "note": "Caméra et micros de la salle pour le portable ; compatibilité à confirmer chez Barco", "source": "https://www.barco.com/en/support/knowledge-base/clickshare-base-flexible-meeting-room-usage"},
+    {"externe": "Ordinateur du participant", "vers": ["visio"], "produits_vers": ["neat-neat-bar-byod", "biamp-parle-vbc-2500a", "biamp-parle-vbc-2800", "biamp-parle-cbc-2500", "huddly-c1", "huddly-c1-crew", "vaddio-venture-videobar", "aver-vb150", "aver-vb342-pro"], "sauf_produits": ["barco-clickshare-cx-20-cx-30-gen-2", "barco-clickshare-cx-50-gen-2"], "cable": "USB", "note": "Caméra, micros et son de la salle"},
+    {"externe": "Ordinateur du participant", "vers": ["ecran", "videoprojecteur", "ecran-interactif", "led-tout-en-un"], "si_produits": ["biamp-parle-vbc-2500a", "biamp-parle-vbc-2800", "huddly-c1"], "sauf_familles": ["presentation-sans-fil"], "cable": "HDMI", "note": "L'image du portable"}
   ],
   "compatibilite": {
     "note": "Capacités relevées dans les fiches du catalogue (decisions.json, catalogue.json). switchs : ports RJ45, ports PoE, watts par port, budget. option : budget dépendant d'un module d'alimentation, jamais proposé d'office.",
@@ -434,6 +442,8 @@
         "source": "fiche du catalogue"
       }
     },
+    "modes": { "portable": ["neat-neat-bar-byod", "biamp-parle-vbc-2500a", "biamp-parle-vbc-2800", "biamp-parle-cbc-2500", "huddly-c1", "huddly-c1-crew", "vaddio-venture-videobar", "aver-vb150", "aver-vb342-pro"], "fixe": ["yealink-mvc-s40", "yealink-mvc-s50", "yealink-mvc-s80", "yealink-mvc-s90", "yealink-mvc-s98"], "pont": ["barco-clickshare-cx-20-cx-30-gen-2", "barco-clickshare-cx-50-gen-2", "yealink-vch51-pro"], "accessoires": ["yealink-mcore-4", "yealink-mtouch-plus", "yealink-avhub"] },
+    "sortie_unique": ["barco-clickshare-c-5-c-10-gen-2", "barco-clickshare-cx-20-cx-30-gen-2"],
     "sans_fil": {
       "systemes": [
         "shure-slxd",

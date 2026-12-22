@@ -604,8 +604,14 @@
   /** Onglet Projets : moteur (contrôles) puis interface. */
   const loadProjets = () => loadScript('projets-engine.js', 'DIAGSAV_PROJETS_ENGINE').then(() => loadScript('fichiers.js', 'DIAGSAV_FICHIERS')).then(() => loadScript('projets.js', 'DIAGSAV_PROJETS'));
 
+  /* Une page ouverte par un lien commence en haut ; le retour arrière garde sa position. */
+  let versHaut = false, pageVue = '';
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('a[href^="#/"]')) versHaut = true; }, true);
   function onRoute() {
     onRouteInner();
+    const page = location.hash.split('?')[0];
+    if (versHaut && page !== pageVue) window.scrollTo(0, 0);
+    versHaut = false; pageVue = page;
     // visite guidée en cours : la barre de guidage suit la navigation
     let tour = null;
     try { tour = sessionStorage.getItem('diagsav.tour'); } catch { /* stockage indisponible */ }
@@ -1681,8 +1687,25 @@
    * Recherche : renvoie { results, partial }.
    * results : [{ entry, score, matchedFacts:Set<index> }] ; partial = aucun produit ne couvre tous les critères.
    */
+  /** Une lettre de trop, manquante, changée ou inversée. */
+  function presque(a, b) {
+    if (Math.abs(a.length - b.length) > 1 || a[0] !== b[0]) return false;
+    let i = 0; while (i < a.length && a[i] === b[i]) i++;
+    const x = a.slice(i), y = b.slice(i);
+    return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1) || (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
+  }
+  /** Recherche ; sans résultat complet, on essaie « mxa 920 » → « mxa920 », puis les mots presque justes (« netgaer »). */
   function productSearch(query) {
-    const raw = pNormalize(query, state.pSyn).filter(t => !P_STOP.has(t));
+    const mots = pNormalize(query, state.pSyn).filter(t => !P_STOP.has(t)), bon = r => r.results.length && !r.partial, r0 = searchTokens(mots);
+    if (bon(r0) || !mots.length) return r0;
+    const colle = []; for (const t of mots) { const d = colle[colle.length - 1]; if (d && /\d/.test(d + t) && !UNITS[t] && !(/^\d/.test(d)) ) colle[colle.length - 1] = d + t; else colle.push(t); }
+    if (colle.length < mots.length) { const r = searchTokens(colle); if (bon(r)) return r; }
+    const voc = state.pVoc = state.pVoc || new Set(state.pIndex.flatMap(e => e.fields.flatMap(f => [...f.tokens])).filter(t => t.length > 3));
+    const corrige = mots.map(t => t.length < 5 || /\d/.test(t) || voc.has(t) ? t : [...voc].find(v => presque(t, v)) || t);
+    if (corrige.some((t, i) => t !== mots[i])) { const r = searchTokens(corrige); if (r.results.length) return r; }
+    return r0;
+  }
+  function searchTokens(raw) {
     // contraintes numériques « 48 port », « 8000 lumen »
     const constraints = [];
     const words = [];
@@ -1906,7 +1929,7 @@
 
   async function renderProducts(route) {
     showView('products');
-    const crumbs = [{ label: 'Accueil', href: '#/' }, { label: 'Catalogue produit', href: '#/produits' }];
+    const crumbs = [{ label: 'Accueil', href: '#/' }, { label: 'Catalogue', href: '#/produits' }];
     renderCrumbs(crumbs);
     const statusEl = $('#products-status');
     statusEl.textContent = 'Chargement du catalogue…';
@@ -1974,7 +1997,7 @@
       box.replaceChildren(h('div', { class: 'empty' }, 'Ce produit n\'existe pas dans le catalogue. ', back));
       return;
     }
-    renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Catalogue produit', href: '#/produits' }, { label: productLabel(pr) }]);
+    renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Catalogue', href: '#/produits' }, { label: productLabel(pr) }]);
     $('#products-status').textContent = '';
     const fam = state.families.get(pr.family);
     const entry = state.catalogue.products[pid];
@@ -2647,7 +2670,7 @@
         if (it.inclus || !it.product) continue;
         const roles = projets.rolesDe(it.product);
         if (hors.length && roles.length && roles.every(x => hors.includes(x))) { it.voulu = it.voulu || it.qty; it.couvert = true; it.deja = 'Pas dans le besoin'; continue; }
-        const here = place.filter(x => !x.accessoire && x.roles.some(y => roles.includes(y)));
+        const voir = ['ecran', 'projecteur'], here = place.filter(x => !x.accessoire && x.roles.some(y => roles.includes(y) || (x.existant && voir.includes(y) && roles.some(z => voir.includes(z)))));   // un écran gardé remplace aussi le vidéoprojecteur proposé
         it.voulu = it.voulu || it.qty; it.couvert = false; it.deja = '';
         if (!here.length) continue;
         const asked = here.filter(x => x.demande);
@@ -2939,7 +2962,7 @@
       const prods = (it.products || []).map(pid => [pid, state.products.get(pid)]);
       return h('li', null, h('details', { class: 'news', open: shown.length === 1 },
         h('summary', { class: 'news__tete' },
-          h('span', { class: 'news__titre' }, h('span', { class: 'news__title' }, it.title), it.action ? h('span', { class: 'news__faire' }, it.action) : null),
+          h('span', { class: 'news__titre' }, h('span', { class: 'news__title' }, it.title), it.action ? h('span', { class: 'news__faire' }, it.court || it.action) : null),
           h('span', { class: 'news__cote' }, h('span', { class: 'badge badge--' + sev, title: imp.description || null }, 'Impact ' + String(imp.label || it.impact).toLowerCase()), h('span', { class: 'news__meta' }, catLabel(it.category) + ', ', h('time', { datetime: it.date }, fmtDate(it.date))))),
         h('div', { class: 'news__corps' },
           it.action ? h('p', { class: 'news__action' }, h('strong', null, 'À faire : '), it.action) : null,
@@ -2958,9 +2981,9 @@
       filters,
       h('p', { class: 'visually-hidden', 'aria-live': 'polite' }, shown.length + ' actualité' + (shown.length > 1 ? 's' : '') + ' affichée' + (shown.length > 1 ? 's' : '')),
       route.q ? h('p', { class: 'news-q' }, h('a', { class: 'pj-tag', href: '#/veille' + (filter === 'all' ? '' : '?f=' + encodeURIComponent(filter)), 'aria-label': 'Enlever la recherche ' + route.q }, '« ' + truncate(route.q, 60) + ' »', h('span', { 'aria-hidden': 'true' }, '✕'))) : null,
-      shown.length ? h('ul', { class: 'news-list' }, shown.map(card)) : h('p', { class: 'empty' }, route.q ? 'Aucune actualité pour cette recherche.' : 'Aucune actualité dans cette catégorie.'),
+      shown.length ? (() => { const u = shown.filter(x => x.impact === 'eleve'), r = shown.filter(x => x.impact !== 'eleve'); return u.length && r.length ? [h('h2', { class: 'news-h' }, 'À traiter en priorité'), h('ul', { class: 'news-list' }, u.map(card)), h('h2', { class: 'news-h' }, 'Le reste'), h('ul', { class: 'news-list' }, r.map(card))] : h('ul', { class: 'news-list' }, shown.map(card)); })() : h('p', { class: 'empty' }, route.q ? 'Aucune actualité pour cette recherche.' : 'Aucune actualité dans cette catégorie.'),
       (data.meta && data.meta.note) ? h('p', { class: 'muted news-note' }, data.meta.note) : null
-    ].filter(Boolean));
+    ].flat().filter(Boolean));
   }
 
   async function copyText(text, okMsg) {

@@ -2703,8 +2703,8 @@
       "summary": "Le signal radio n'arrive pas correctement jusqu'au récepteur.",
       "actions": [
         "Vérifier que les antennes sont branchées, droites et dans la bonne bande.",
-        "Garder une ligne de vue directe entre la scène et les antennes ; ne pas les cacher derrière un mur LED, une structure métallique ou dans un rack fermé.",
-        "Utiliser des antennes déportées (directives si possible) au plus près de la zone de jeu, avec un câble coaxial adapté.",
+        "Garder une ligne de vue directe entre les micros et les antennes ; ne pas les cacher derrière un écran, un mur LED, une structure métallique ou dans un rack fermé.",
+        "Utiliser des antennes déportées (directives si possible) au plus près de l'endroit où l'on parle, avec un câble coaxial adapté.",
         "Contrôler le distributeur d'antennes et ses câbles (alimentation, connecteurs BNC).",
         "Faire un test de couverture en marchant sur toute la zone avec l'émetteur."
       ],
@@ -2712,7 +2712,7 @@
         {
           "src": "img/schemas/hf-antennes.svg",
           "alt": "Schéma : antennes HF en hauteur avec une ligne de vue dégagée vers l'orateur ; une antenne placée derrière le mur LED est barrée.",
-          "caption": "Antennes en hauteur, face à la zone de jeu, jamais derrière un mur LED.",
+          "caption": "Antennes en hauteur, face à l'endroit où l'on parle, jamais derrière un écran ou un mur LED.",
           "width": 800,
           "height": 450
         }
@@ -2726,7 +2726,7 @@
       "summary": "Une autre source occupe ou perturbe la fréquence utilisée.",
       "actions": [
         "Lancer un scan de fréquences sur le récepteur et choisir une fréquence libre.",
-        "Demander le plan de fréquences du salon à l'organisateur : les stands voisins utilisent peut-être les mêmes.",
+        "Relever les micros sans fil des salles ou stands voisins : ils utilisent peut-être les mêmes fréquences. Sur un salon, demander le plan de fréquences à l'organisateur.",
         "Éloigner émetteurs et récepteurs des sources de perturbation (murs LED, processeurs, Wi-Fi, émetteurs intercom).",
         "Rester dans les bandes autorisées pour le matériel utilisé.",
         "Noter la fréquence perturbée dans le rapport pour les prochains montages sur ce site."

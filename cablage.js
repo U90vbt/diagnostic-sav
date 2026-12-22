@@ -8,10 +8,10 @@
   /* Nature d'un câble, d'après son nom ; le premier qui correspond l'emporte. */
   const TYPES = [['image', 'Image', /hdmi|hdbaset|display ?port|\bdp\b|sdi|vga|dvi/], ['usb', 'USB', /usb/], ['reseau', 'Réseau', /rj45|cat ?\d|ethernet|reseau|lan|dante|avb|fibre|sfp|vch|codec|poe|mtouch|switch/], ['audio', 'Audio', /audio|xlr|jack|haut-parleur|enceinte|\bhp\b|ligne|speakon/], ['autre', 'Autre', /./]];
   const typeDe = t => (TYPES.find(x => x[2].test(norm(t))) || TYPES[4])[0];
-  const PAS = 28, LANE = 9;   // écart entre deux câbles sur un appareil, entre deux montées
+  const PAS = 28, LANE = 8;   // écart entre deux câbles sur un appareil, entre deux montées
 
   /** Nom court d'un câble, pour le schéma ; le nom complet reste au survol et dans le détail. */
-  const court = t => t.replace(/ \((sans PoE|câble du kit|[^)]*salles)\)/, '').replace(/^Réseau (PoE)/, '$1').replace(/ direct$/, '');
+  const court = t => t.replace(/ \((sans PoE|câble du kit|[^)]*salles)\)/, '').replace(/^Réseau (PoE)/, '$1').replace(/ direct$/, '').replace(/^Câble haut-parleur$/, 'Haut-parleur');
   /** Appareils et liens. rangee(nom) : ligne du matériel ; stats : occupation de chaque switch. */
   function graphe(p, rangee, stats) {
     const N = new Map(), liens = [];
@@ -81,7 +81,8 @@
       const dispo = cadre.clientWidth - 4; if (dispo <= 0) return;
       // couloirs : montées des câbles, puis place pour leurs noms
       for (const B of blocs) B.couloir = B.cols.map((_, c) => { const l = B.liens.filter(x => Math.min(x.a.c, x.b.c) === c), entre = l.filter(x => x.a.c !== x.b.c), boucle = l.filter(x => x.a.c === x.b.c); return { entre, boucle, w: l.length ? 24 + l.length * LANE + Math.max(...l.map(x => x.el.firstChild.offsetWidth + 14)) : c === B.cols.length - 1 ? 0 : 24 }; });
-      const nw = Math.max(150, Math.min(230, ...blocs.map(B => Math.floor((dispo - B.couloir.reduce((s, x) => s + x.w, 0)) / B.cols.length))));
+      const nw = Math.max(134, Math.min(230, ...blocs.map(B => Math.floor((dispo - B.couloir.reduce((s, x) => s + x.w, 0)) / B.cols.length))));
+      toile.classList.toggle('is-serre', nw < 175);
       let large = 0, y0 = 0;
       for (const B of blocs) { const [l, h] = bloc(B, nw, y0); large = Math.max(large, l); y0 += h + 36; }
       const haut = y0 - 36, deborde = large > dispo + 1;
@@ -129,9 +130,30 @@
     const vus = TYPES.filter(t => liens.some(l => l.type === t[0])), aide = h('span', { class: 'cb-aide', hidden: true }, 'Faites défiler vers la droite pour voir la suite.');
     new ResizeObserver(place).observe(cadre);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
-    return h('div', { class: 'cb' }, cadre,
+    const cb = h('div', { class: 'cb' }, cadre,
       h('div', { class: 'cb-pied' }, h('ul', { class: 'cb-cle' }, vus.map(t => h('li', { class: 'cb-cle--' + t[0] }, t[1]))), h('span', { class: 'cb-aide' }, 'Cliquez sur un câble pour le modifier.'), aide),
       o.seuls.length ? h('p', { class: 'cb-seuls' }, h('b', null, 'Pas encore reliés : '), o.seuls.join(', ')) : null);
+    cb.place = place;
+    return cb;
   }
-  window.DIAGSAV_CABLAGE = { schema, typeDe };
+  /** Le même schéma pour le PDF (doc.figure) : boîtes, câbles et légende ; null s'il n'y a rien à relier. */
+  function figure(p, o) {
+    const el = schema(p, o); if (!el) return null;
+    const boite = h('div', { class: 'cb-papier', 'aria-hidden': 'true' }, el); document.body.append(boite);
+    try {
+      el.place();
+      const T = el.querySelector('.cb-toile'), R = T.getBoundingClientRect(), rel = n => { const b = n.getBoundingClientRect(); return { x: b.left - R.left, y: b.top - R.top, w: b.width, h: b.height }; };
+      const coul = { image: '#7a45b8', reseau: '#1c71a5', audio: '#18754a', usb: '#95600a', autre: '#5b6871' }, coupe = (t, w, s) => { let x = t; while (x.length > 3 && x.length * s * .55 > w) x = x.slice(0, -1); return x === t ? t : x.trim() + '…'; };
+      const nature = z => [...z.classList].find(k => /^cb-l--/.test(k)).slice(6);
+      const paths = [...T.querySelectorAll('path.cb-l')].map(z => {
+        const pts = []; let x = 0, y = 0;
+        for (const c of z.getAttribute('d').match(/[MHVQ][^MHVQ]*/g)) { const v = c.slice(1).trim().split(/[ ,]+/).map(Number); if (c[0] === 'M') [x, y] = v; else if (c[0] === 'H') x = v[0]; else if (c[0] === 'V') y = v[0]; else { pts.push([v[0], v[1]]); [x, y] = [v[2], v[3]]; } pts.push([x, y]); }
+        return { pts, color: coul[nature(z)] };
+      });
+      const boxes = [...T.querySelectorAll('.cb-n')].map(n => { const b = rel(n); return Object.assign(b, { title: coupe(n.querySelector('b').textContent, b.w - 18, 12), sub: coupe((n.querySelector('.cb-n__c') || n.querySelector('small')).textContent, b.w - 18, 10.5) }); });
+      const textes = [...T.querySelectorAll('.cb-e span')].map(n => Object.assign(rel(n), { text: n.textContent })), H = T.offsetHeight;
+      return { W: Math.max(T.offsetWidth, 620), H: H + 44, zones: [], boxes, paths, textes, legend: [...new Set([...T.querySelectorAll('path.cb-l')].map(nature))].map((k, i) => ({ x: i * 110, y: H + 30, color: coul[k], label: TYPES.find(t => t[0] === k)[1] })) };
+    } finally { boite.remove(); }
+  }
+  window.DIAGSAV_CABLAGE = { schema, figure, typeDe };
 })();

@@ -166,10 +166,10 @@
     const names = { poe: 'Budget PoE', video: 'Débit vidéo', longueurs: 'Longueurs de liaison' };
     A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Outils', href: '#/outils' }, { label: names[tool] }]);
     let O;
-    try { await loadSearch(); O = await A.loadJson('data/outils.json'); } catch (err) { fill(root, errorBox(err)); return; }
+    try { await loadSearch(); O = await A.loadJson('data/outils.json'); const S = (await A.loadJson('data/projets.json')).compatibilite.switchs, note = id => (O.poe.switchs.find(x => x.product === id) || {}).note || (S[id].option ? 'Budget de base ; davantage avec des modules d\'alimentation en plus.' : ''); O = Object.assign({}, O, { poe: Object.assign({}, O.poe, { switchs: Object.keys(S).map(id => ({ product: id, budget: S[id].budget, ports: S[id].poe, note: note(id) })) }) }); } catch (err) { fill(root, errorBox(err)); return; }
     const body = h('div', { class: 'pp-tool' });
     fill(root, 
-      header('', 'Vérifier une installation avant de la proposer', 'Calculs faits sur l\'appareil, avec des valeurs de référence modifiables (data/outils.json).'),
+      header('', names[tool]),
       tabs([['#/outils/poe', names.poe, 'poe'], ['#/outils/video', names.video, 'video'], ['#/outils/longueurs', names.longueurs, 'longueurs']], tool, 'Outils'),
       body);
     if (tool === 'poe') toolPoe(body, O.poe);
@@ -223,6 +223,7 @@
       const pct = budget ? Math.round(total / budget * 100) : 0;
       let v;
       if (!st.rows.length) v = verdict('info', 'Ajoutez les appareils alimentés par le switch.');
+      else if (st.rows.some(r => !r.qty)) v = verdict('info', 'Indiquez une quantité pour chaque appareil.');
       else if (total > budget || used > ports) v = verdict('bad', total > budget ? 'Budget dépassé : répartir sur deux switchs, ajouter une alimentation ou utiliser des injecteurs.' : 'Pas assez de ports PoE sur ce switch.');
       else if (total > safe) v = verdict('warn', 'Ça passe, mais sans la marge de ' + Math.round(cfg.marge * 100) + ' % conseillée.');
       else v = verdict('ok', 'Ça passe, avec de la marge.');
@@ -286,7 +287,7 @@
       const l = cfg.liaisons.find(x => x.id === st.l) || cfg.liaisons[0];
       const ok = st.m <= l.max;
       fill(out, 
-        ok ? verdict(st.m > l.max * 0.9 ? 'warn' : 'ok', (st.m > l.max * 0.9 ? 'Juste : ' : 'Ça passe : ') + fmtNum(st.m, 0) + ' m pour ' + fmtNum(l.max, 0) + ' m maximum.')
+        !(st.m > 0) ? verdict('info', 'Indiquez une distance en mètres.') : ok ? verdict(st.m > l.max * 0.9 ? 'warn' : 'ok', (st.m > l.max * 0.9 ? 'Juste : ' : 'Ça passe : ') + fmtNum(st.m, 0) + ' m pour ' + fmtNum(l.max, 0) + ' m maximum.')
           : verdict('bad', 'Trop long : ' + fmtNum(st.m, 0) + ' m pour ' + fmtNum(l.max, 0) + ' m maximum. ' + l.solution),
         h('p', { class: 'pp-note' }, 'Référence : ' + l.source),
         l.produits && l.produits.length ? h('p', { class: 'pp-note' }, 'Dans le catalogue : ', l.produits.map((id, i) => [i ? ', ' : '', productLink(id)])) : null);
@@ -315,7 +316,7 @@
     A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Outils', href: '#/outils' }, { label: 'Formation' }]);
     const trained = store.get(TRAINED_KEY, []);
     fill(root, 
-      header('', 'Tutoriels courts et ciblés', 'Une étape par écran, un quiz pour vérifier, et le suivi des techniciens formés.'),
+      header('', 'Formation', 'Une étape par écran, un quiz pour vérifier, et le suivi des techniciens formés.'),
       h('ol', { class: 'pp-grid' }, F.tutoriels.map((t, i) => h('li', null, h('a', { class: 'pp-card pp-card--link', href: '#/formation/' + t.id },
         h('span', { class: 'hcard__num' }, num2(i)),
         h('p', { class: 'pp-card__ctx' }, t.gamme + ' · ' + t.duree),
@@ -437,7 +438,7 @@
           h('button', { type: 'button', class: 'btn btn--small cmp-add', 'aria-label': 'Ajouter ' + A.productLabel(c.p) + ' à un projet', onclick: () => P.ajouterA(c.id) }, 'Ajouter à un projet'))))),
         many ? part('Ce qui change', 'cmp-change', rows.filter(r => r.diff)) : part('Caractéristiques', 'cmp-change', rows),
         many ? part('Identique', 'cmp-pareil', rows.filter(r => !r.diff)) : null,
-        part('Pour aller plus loin', 'cmp-plus', [row('Source', c => c.sources.join(' ; ') + (c.p.ref ? ' · réf. ' + c.p.ref : ''))].concat(cols.some(c => newsFor(c) !== '—') ? [row('Veille', newsFor)] : [])))) : h('p', { class: 'empty' }, 'Choisissez au moins un produit.'),
+        part('Pour aller plus loin', 'cmp-plus', [row('Source', c => c.sources.join(' ; ') + (c.p.ref ? ' · réf. ' + c.p.ref : ''))].concat(cols.some(c => newsFor(c) !== '—') ? [row('Veille', newsFor)] : [])))) : null,
       cols.length ? h('p', { class: 'pp-actions' }, h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => A.copyText(
         'Comparaison\n' + cols.map(c => '\n' + A.productLabel(c.p) + ' (' + c.p.type + ', ' + A.productSourceLabel(c.p) + ')\n' + c.facts.map(f => '- ' + f).join('\n')).join('\n'), 'Comparaison copiée') }, 'Copier la comparaison')) : null);
     focusTitle(root);

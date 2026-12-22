@@ -91,7 +91,7 @@
   };
 
   function create(opts = {}) {
-    const pages = [];
+    const pages = [], images = [];
     let ops = null, y = 0;
     const contentW = PAGE_W - 2 * MARGIN;
 
@@ -207,6 +207,10 @@
           textLine(b.title, +X(b.x + 10), +Y(b.y + 18), 12 * k, true, '#111111');
           textLine(b.sub, +X(b.x + 10), +Y(b.y + 34), 10.5 * k, false, '#555555');
         }
+        for (const e of m.textes || []) {   // nom d'un câble, sur fond blanc
+          ops.push(rgb('#ffffff') + ' rg ' + X(e.x) + ' ' + Y(e.y + e.h) + ' ' + (e.w * k).toFixed(2) + ' ' + (e.h * k).toFixed(2) + ' re f');
+          textLine(e.text, +X(e.x + 4), +Y(e.y + e.h * .72), 11 * k, false, '#333333');
+        }
         for (const l of m.legend) {
           ops.push(rgb(l.color) + ' RG 1.6 w ' + X(l.x) + ' ' + Y(l.y - 4) + ' m ' + X(l.x + 24) + ' ' + Y(l.y - 4) + ' l S');
           textLine(l.label, +X(l.x + 32), +Y(l.y), 11 * k, false, '#333333');
@@ -214,6 +218,13 @@
         if (m.note) textLine(m.note.text, +X(m.note.x), +Y(m.note.y), 10.5 * k, false, '#666666');
         y -= fh + 8;
         return doc;
+      },
+      /** Image JPEG { octets (chaîne binaire), w, h }, largeur en points. */
+      image(im, largeur = contentW) {
+        const w = Math.min(largeur, contentW), hh = w * im.h / im.w;
+        ensure(hh + 8); y -= hh + 4; images.push(im);
+        ops.push('q ' + w.toFixed(2) + ' 0 0 ' + hh.toFixed(2) + ' ' + MARGIN + ' ' + y.toFixed(2) + ' cm /Im' + images.length + ' Do Q');
+        y -= 6; return doc;
       },
       /** Nouvelle page. */
       page() { newPage(); return doc; },
@@ -231,12 +242,13 @@
         const catalog = add(null), pagesObj = add(null);
         const f1 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
         const f2 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+        const xo = images.map((im, i) => '/Im' + (i + 1) + ' ' + add('<< /Type /XObject /Subtype /Image /Width ' + im.w + ' /Height ' + im.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + im.octets.length + ' >>\nstream\n' + im.octets + '\nendstream') + ' 0 R').join(' ');
         const kids = [];
         for (const p of pages) {
           const stream = p.join('\n');
           const c = add('<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream');
           kids.push(add('<< /Type /Page /Parent ' + pagesObj + ' 0 R /MediaBox [0 0 ' + PAGE_W + ' ' + PAGE_H + '] ' +
-            '/Resources << /Font << /F1 ' + f1 + ' 0 R /F2 ' + f2 + ' 0 R >> >> /Contents ' + c + ' 0 R >>'));
+            '/Resources << /Font << /F1 ' + f1 + ' 0 R /F2 ' + f2 + ' 0 R >>' + (xo ? ' /XObject << ' + xo + ' >>' : '') + ' >> /Contents ' + c + ' 0 R >>'));
         }
         objs[catalog - 1] = '<< /Type /Catalog /Pages ' + pagesObj + ' 0 R >>';
         objs[pagesObj - 1] = '<< /Type /Pages /Kids [' + kids.map(k => k + ' 0 R').join(' ') + '] /Count ' + kids.length + ' >>';

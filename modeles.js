@@ -201,6 +201,24 @@
     new ResizeObserver(range).observe(cadre); compte();
     return cadre;
   }
+  /** La maquette en image JPEG, sur fond blanc : { octets, w, h }. */
+  async function image(m, longueur, largeur, roles, o) {
+    const cadre = plan(m, longueur, largeur, roles, o), boite = h('div', { class: 'mq-papier', 'aria-hidden': 'true' }, cadre); document.body.append(boite);
+    try {
+      await new Promise(r => setTimeout(r, 60));
+      const s = cadre.querySelector('svg'), vb = s.viewBox.baseVal, k = vb.width / cadre.clientWidth, copie = s.cloneNode(true), src = [...s.querySelectorAll('*')];
+      [...copie.querySelectorAll('*')].forEach((n, i) => { const c = getComputedStyle(src[i]); for (const x of ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'opacity', 'stop-color', 'stop-opacity', 'font-size', 'text-anchor', 'vector-effect']) { const v = c.getPropertyValue(x); if (v) n.style.setProperty(x, v); } if (n.tagName === 'text') n.style.setProperty('font-family', 'Helvetica, Arial, sans-serif'); });
+      for (const e of cadre.querySelectorAll('.mq-nom')) {
+        const t = new DOMMatrix(getComputedStyle(e).transform), x = vb.x + t.e * k, y = vb.y + t.f * k, w = e.offsetWidth * k, hh = e.offsetHeight * k;
+        copie.append(svg('rect', { x, y, width: w, height: hh, rx: 5, fill: '#fff', stroke: '#c3ced5' }), svg('text', { x: x + w / 2, y: y + hh * .7, 'text-anchor': 'middle', 'font-size': 13 * k, 'font-family': 'Helvetica, Arial, sans-serif', fill: '#111' }, e.textContent));
+      }
+      copie.setAttribute('xmlns', NS); copie.setAttribute('width', vb.width * 2); copie.setAttribute('height', vb.height * 2);
+      const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copie)); await im.decode();
+      const c = document.createElement('canvas'); c.width = Math.round(vb.width * 2); c.height = Math.round(vb.height * 2);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      return { octets: atob(c.toDataURL('image/jpeg', .9).split(',')[1]), w: c.width, h: c.height };
+    } finally { boite.remove(); }
+  }
   const rolesDuPlan = lignes => { const roles = {}; for (const l of lignes) for (const f of l.roles) roles[f] = { qte: (roles[f] && !l.place ? roles[f].qte : 0) + l.qte, place: l.place, id: l.id || (roles[f] || {}).id }; return roles; };
   let vue = 'micros';   // zone affichée, gardée d'une salle à l'autre
   /** Plan complet : choix de la zone, dessin, places couvertes, légende. lignes : matériel de la salle ; mic : positions choisies ; onMic(positions ou null). */
@@ -230,7 +248,7 @@ const conseil = !reste ? '' : b.vue === 'camera' ? 'Reculer la table ou ajouter 
   function reglage(id, label, { valeur, unite = '', pas = 1, borne, set }) {
     let v = valeur;
     const input = h('input', { class: 'mod-dim__n', type: 'number', inputmode: 'decimal', step: 'any', id, value: String(v), onchange: () => go(input.value) });
-    const go = x => { v = borne(x); input.value = String(v); set(v); }, nom = pas < 1 ? '50 cm' : String(pas);
+    const go = x => { if (String(x).trim() === '') { input.value = String(v); return; } v = borne(x); input.value = String(v); set(v); }, nom = pas < 1 ? '50 cm' : String(pas);
     return h('div', { class: 'mod-dim' }, h('label', { for: id }, label), h('div', { class: 'mod-dim__box' },
       h('button', { type: 'button', 'aria-label': label + ' : ' + nom + ' de moins', onclick: () => go(v - pas) }, '−'), input, unite ? h('span', { 'aria-hidden': 'true' }, unite) : null, h('button', { type: 'button', 'aria-label': label + ' : ' + nom + ' de plus', onclick: () => go(v + pas) }, '+')));
   }
@@ -294,5 +312,5 @@ const conseil = !reste ? '' : b.vue === 'camera' ? 'Reculer la table ou ajouter 
     root.querySelector('h1').focus({ preventScroll: true });
     await maj();
   }
-  window.DIAGSAV_MODELES = { render, cartes, load, plan, vignette, forme, schema, rolesDuPlan, reglage, borne, fmt };
+  window.DIAGSAV_MODELES = { render, cartes, load, plan, image, vignette, forme, schema, rolesDuPlan, reglage, borne, fmt };
 })();

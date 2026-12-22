@@ -34,7 +34,7 @@ ok('PoE dépassé', has(sw('100', 'PoE+'), /120 W de PoE pour un budget de 100/,
 ok('PoE sans marge', has(sw('130', 'PoE+'), /moins de 20 %/, 'alerte'));
 ok('PoE correct', !has(sw('240', 'PoE+'), /PoE/));
 ok('trop de ports', has(sw('999', 'Non', 'P1 à P9'), /9 ports utilisés pour 8/, 'erreur'));
-ok('exigence sans réponse', has({ besoins: [{ exigence: 'Voir la salle' }] }, /sans réponse/, 'erreur'));
+ok('exigence sans réponse', has({ besoins: [{ exigence: 'Voir la salle' }] }, /sans réponse/, 'alerte'));
 ok('exigence validée d\'un clic', !has({ besoins: [{ exigence: 'Voir la salle', etat: 'valide' }] }, /sans réponse/) && E.parseTable('besoins', 'Exigence\tSolution\tÉtat\nVoir\t—\tValidé').rows[0].etat === 'valide' && E.parseTable('besoins', 'Exigence\tSolution\nVoir\t—').rows[0].solution === '');
 ok('écarté encore présent', has({ materiel: mat, choix: [{ sujet: 'Processeur', retenu: 'Delta', ecarte: 'Gamma' }] }, /Gamma » est écarté.*matériel/, 'erreur'));
 ok('réserve en retard', has({ reserves: [{ texte: 'Débit', avec: 'Client', echeance: '2026-01-10' }] }, /en retard/, 'erreur'));
@@ -132,9 +132,15 @@ let threw = false; try { E.clean({ a: 1 }); } catch { threw = true; } ok('fichie
     a('ClickShare sur la visio', ['barco-clickshare-c-5-c-10-gen-2', 'yealink-mvc-s50', 'yealink-meetingdisplay'], 'C-5 / C-10 Gen 2 > Yealink MVC S50 : HDMI', 'MVC S50 > Yealink MeetingDisplay : HDMI');
     a('ClickShare sur l\'écran si la visio n\'a pas d\'entrée', ['barco-clickshare-c-5-c-10-gen-2', 'yealink-a40', 'yealink-meetingdisplay'], 'C-5 / C-10 Gen 2 > Yealink MeetingDisplay : HDMI', 'A40 > Yealink MeetingDisplay : HDMI');
     a('projecteur seul : ordinateur du présentateur', ['epson-eb-l890e'], 'Ordinateur du présentateur > Epson EB-L890E : HDMI');
-    a('micros sans fil sur l\'ampli-mélangeur', ['shure-slxd', 'cloud-serie-mpa'], 'SLXD > Cloud Série MPA : Audio (XLR)');
-    a('micros sans fil sur le processeur d\'abord', ['shure-slxd', 'cloud-serie-mpa', 'biamp-tesiraforte-x'], 'SLXD > Biamp TesiraFORTE X : XLR', 'TesiraFORTE X > Cloud Série MPA');
+    a('micros sans fil sur l\'ampli-mélangeur', ['shure-slxd', 'cloud-serie-mpa'], 'SLXD > Cloud Série MPA : Audio (XLR)', 'présentateur > Cloud Série MPA');
+    a('micros sans fil sur le processeur d\'abord', ['shure-slxd', 'cloud-serie-mpa', 'biamp-tesiraforte-x'], 'SLXD > Biamp TesiraFORTE X : XLR', 'TesiraFORTE X > Cloud Série MPA', 'présentateur > Biamp TesiraFORTE X');
     a('régie : caméra, ordinateur, projecteur', ['panasonic-aw-ue20', 'pixelhue-s16', 'barco-g62-w9'], 'AW-UE20 > PixelHue S16 : SDI', 'présentateur > PixelHue S16', 'S16 > Barco G62-W9');
+    a('barre USB : ordinateur du participant', ['neat-neat-bar-byod', 'yealink-meetingdisplay'], 'participant > Neat Neat Bar BYOD : USB', 'Bar BYOD > Yealink MeetingDisplay : HDMI');
+    a('ClickShare CX : image et USB', ['barco-clickshare-cx-50-gen-2', 'yealink-mvc-s50', 'yealink-meetingdisplay'], 'CX-50 Gen 2 > Yealink MVC S50 : HDMI', 'CX-50 Gen 2 > Yealink MVC S50 : USB', 'MVC S50 > Yealink MeetingDisplay');
+    a('captation : présentation et son enregistrés', ['arec-ls-410', 'epson-eb-l890e', 'biamp-tesiraforte-x'], 'présentateur > AREC LS-410 : HDMI', 'LS-410 > Epson EB-L890E : HDMI', 'TesiraFORTE X > AREC LS-410', 'présentateur > Biamp TesiraFORTE X');
+    { const p = mk([['yealink-ap08', 1], ['yealink-mvc-s80', 1], ['yealink-rch80', 1]]); p.liaisons.push({ de: nom('yealink-mvc-s80'), vers: 'Écran', cable: 'HDMI', portDe: '', portVers: '', note: '', origine: '' }); E.autoCable(p, r => { const i = info(r); return i && { ...i, reseau: /ap08|mvc/.test(i.id) ? '' : i.reseau }; }, PJ.raccordements);
+      ok('liaison ajoutée à la main : ports réseau et USB gardés', p.ports.length === 2 && p.liaisons.some(l => /AP08/.test(l.de) && l.cable === 'USB')); }
+    ok('port au-delà du switch, port illisible, trop peu de ports', (q => /n'existe pas/.test(E.portErreur(q, { port: 'P12', materiel: 'x' })) && /non reconnu/.test(E.portErreur(q, { port: 'abc', materiel: 'x' })) && !E.portErreur(q, { port: 'P1 à P4', materiel: 'x' }))(E.create({ nom: 'N', switchs: [{ nom: 'S', ports: '8' }] })) && has({ materiel: [{ nom: 'Micro A', qte: '3' }], switchs: [{ nom: 'S', ports: '8' }], ports: [{ port: 'P5 à P6', materiel: 'Micro A', poe: 'PoE' }] }, /3 appareils pour 2 ports/));
     ok('ordinateur du présentateur : pas une erreur', !E.check(mk([['epson-eb-l890e', 1]])).some(z => /présentateur/.test(z.texte || z.message || JSON.stringify(z)))); }
   const go = p => E.adapt(p, info, C, nom, marque, () => E.autoCable(p, info, PJ.raccordements));
   let p = mk([[S, 1], [M, 2], ['shure-a900-r-gm', 2], [X, 1]], 'reco'); p.materiel[1].qte = '11'; p.materiel[1].origine = ''; E.autoCable(p, info, PJ.raccordements);
