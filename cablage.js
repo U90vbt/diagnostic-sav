@@ -8,7 +8,7 @@
   /* Nature d'un câble, d'après son nom ; le premier qui correspond l'emporte. */
   const TYPES = [['image', 'Image', /hdmi|hdbaset|display ?port|\bdp\b|sdi|vga|dvi/], ['usb', 'USB', /usb/], ['reseau', 'Réseau', /rj45|cat ?\d|ethernet|reseau|lan|dante|avb|fibre|sfp|vch|codec|poe|mtouch|switch/], ['audio', 'Audio', /audio|xlr|jack|haut-parleur|enceinte|\bhp\b|ligne|speakon/], ['autre', 'Autre', /./]];
   const typeDe = t => (TYPES.find(x => x[2].test(norm(t))) || TYPES[4])[0];
-  const PAS = 28, LANE = 8;   // écart entre deux câbles sur un appareil, entre deux montées
+  const PAS = 32, LANE = 13;   // écart entre deux câbles sur un appareil, entre deux montées
 
   /** Nom court d'un câble, pour le schéma ; le nom complet reste au survol et dans le détail. */
   const court = t => t.replace(/ \((sans PoE|câble du kit|[^)]*salles)\)/, '').replace(/^Réseau (PoE)/, '$1').replace(/ direct$/, '').replace(/^Câble haut-parleur$/, 'Haut-parleur');
@@ -52,6 +52,12 @@
     return cols;
   }
 
+  /** Façade d'un switch : un carré par port, allumé s'il est pris, et la jauge du budget PoE. */
+  function facade(s) {
+    const n = Math.min(s.ports, 56);
+    return h('span', { class: 'cb-f', 'aria-hidden': 'true' }, h('span', { class: 'cb-f__p', style: '--n:' + Math.min(12, Math.max(4, Math.ceil(n / Math.max(1, Math.ceil(n / 12))))) }, Array.from({ length: n }, (_, i) => h('i', { class: i < s.used ? 'is-pris' : null }))),
+      s.budget && s.watts ? h('span', { class: 'cb-f__j' + (s.watts > s.budget ? ' is-trop' : '') }, h('i', { style: 'width:' + Math.min(100, Math.round(100 * s.watts / s.budget)) + '%' })) : null);
+  }
   /** o : { rangee, stats, tuile(noeud), detail(noeud), ouvrir(kind, row), fiche(noeud), seuls: [noms] } → élément, ou null s'il n'y a rien à relier. */
   function schema(p, o) {
     const { noeuds, liens } = graphe(p, o.rangee, o.stats);
@@ -67,20 +73,23 @@
     svg.setAttribute('aria-hidden', 'true');
     for (const n of dessines) {
       const c = o.capacite(n), txt = h('span', { class: 'cb-n__t' }, h('b', null, (n.r && n.r.qte > 1 && !n.sw ? n.r.qte + ' × ' : '') + n.nom), h('small', null, n.absent ? 'Il en faut un' : o.detail(n)));
-      n.el = h(n.r ? 'button' : 'div', { type: n.r ? 'button' : null, class: 'cb-n' + (n.sw ? ' cb-n--sw' : '') + (n.r && n.r.place ? ' is-place' : '') + (n.absent ? ' is-absent' : ''), onclick: n.r ? () => o.fiche(n) : null }, o.tuile(n), txt, c ? h('span', { class: 'cb-n__c' }, c) : null);
+      n.el = h(n.r ? 'button' : 'div', { type: n.r ? 'button' : null, class: 'cb-n' + (n.sw ? ' cb-n--sw' : '') + (n.r && n.r.place ? ' is-place' : '') + (n.absent ? ' is-absent' : ''), onclick: n.r ? () => o.fiche(n) : null }, o.tuile(n), txt, n.sw && !n.absent && n.sw.ports ? facade(n.sw) : null, c ? h('span', { class: 'cb-n__c' }, c) : null);
+      if (!n.sw) n.el.title = o.detail(n);
       toile.append(n.el);
     }
     for (const l of liens) {
-      l.path = document.createElementNS(NS, 'path'); l.path.setAttribute('class', 'cb-l cb-l--' + l.type); svg.append(l.path);
+      const p1 = cls => { const x = document.createElementNS(NS, 'path'); x.setAttribute('class', cls); svg.append(x); return x; };
+      l.gaine = p1('cb-g'); l.path = p1('cb-l cb-l--' + l.type); l.flux = p1('cb-i'); l.flux.setAttribute('pathLength', '100'); l.prises = [0, 1].map(() => { const r = document.createElementNS(NS, 'rect'); r.setAttribute('class', 'cb-p cb-l--' + l.type); r.setAttribute('width', 8); r.setAttribute('height', 10); r.setAttribute('rx', 2); svg.append(r); return r; });
+      l.trace = (d, a, b) => { for (const x of [l.gaine, l.path, l.flux]) x.setAttribute('d', d); [a, b].forEach(([x, y], i) => { l.prises[i].setAttribute('x', x); l.prises[i].setAttribute('y', y - 5); }); };
       l.el = h('button', { type: 'button', class: 'cb-e', title: l.long || l.texte, 'aria-label': 'Modifier : ' + l.a.nom + ' vers ' + l.b.nom + ', ' + (l.long || l.texte), onclick: () => o.ouvrir(l.kind, l.row) }, h('span', null, l.texte));
       toile.append(l.el);
-      const vif = on => { for (const x of [l.path, l.el, l.a.el, l.b.el]) x.classList.toggle('is-vif', on); };
+      const vif = on => { for (const x of [l.path, l.flux, l.el, l.a.el, l.b.el]) x.classList.toggle('is-vif', on); };
       for (const [e, v] of [['pointerenter', true], ['pointerleave', false], ['focus', true], ['blur', false]]) l.el.addEventListener(e, () => vif(v));
     }
     function place() {
-      const dispo = cadre.clientWidth - 4; if (dispo <= 0) return;
+      const dispo = cadre.clientWidth - 48; if (dispo <= 0) return;
       // couloirs : montées des câbles, puis place pour leurs noms
-      for (const B of blocs) B.couloir = B.cols.map((_, c) => { const l = B.liens.filter(x => Math.min(x.a.c, x.b.c) === c), entre = l.filter(x => x.a.c !== x.b.c), boucle = l.filter(x => x.a.c === x.b.c); return { entre, boucle, w: l.length ? 24 + l.length * LANE + Math.max(...l.map(x => x.el.firstChild.offsetWidth + 14)) : c === B.cols.length - 1 ? 0 : 24 }; });
+      for (const B of blocs) B.couloir = B.cols.map((_, c) => { const l = B.liens.filter(x => Math.min(x.a.c, x.b.c) === c), entre = l.filter(x => x.a.c !== x.b.c), boucle = l.filter(x => x.a.c === x.b.c); return { entre, boucle, w: l.length ? 34 + l.length * LANE + Math.max(...l.map(x => x.el.firstChild.offsetWidth + 16)) : c === B.cols.length - 1 ? 0 : 24 }; });
       const nw = Math.max(134, Math.min(230, ...blocs.map(B => Math.floor((dispo - B.couloir.reduce((s, x) => s + x.w, 0)) / B.cols.length))));
       toile.classList.toggle('is-serre', nw < 175);
       let large = 0, y0 = 0;
@@ -99,8 +108,8 @@
         n.G = n.liens.filter(l => autre(l).c < n.c); n.D = n.liens.filter(l => autre(l).c >= n.c);
         n.h = Math.max(n.el.offsetHeight, Math.max(n.G.length, n.D.length) * PAS + 10);
       }
-      const H = cols.map(l => l.reduce((s, n) => s + n.h + 16, -16)), haut = Math.max(...H);
-      cols.forEach((l, c) => { let y = dy + (haut - H[c]) / 2; for (const n of l) { n.y = y; y += n.h + 16; } });
+      const H = cols.map(l => l.reduce((s, n) => s + n.h + 22, -22)), haut = Math.max(...H);
+      cols.forEach((l, c) => { let y = dy + (haut - H[c]) / 2; for (const n of l) { n.y = y; y += n.h + 22; } });
       for (const n of tous) {
         n.el.style.height = n.h + 'px'; n.el.style.transform = `translate(${cols[n.c].x}px, ${n.y}px)`;
         for (const cote of ['G', 'D']) { const l = n[cote], y = z => { const q = z.a === n ? z.b : z.a; return q.y + q.h / 2; }; l.sort((a, b) => y(a) - y(b)); l.forEach((z, i) => { z[z.a === n ? 'ya' : 'yb'] = n.y + n.h / 2 + (i - (l.length - 1) / 2) * PAS; }); }
@@ -111,14 +120,14 @@
         // montées : celles qui descendent et celles qui montent se rangent sans se croiser
         const bas = entre.filter(l => bouts(l)[1] > bouts(l)[0]).sort((a, b) => bouts(b)[0] - bouts(a)[0]), up = entre.filter(l => bouts(l)[1] <= bouts(l)[0]).sort((a, b) => bouts(a)[0] - bouts(b)[0]), tri = bas.concat(up);
         tri.forEach((l, i) => {
-          const [y0, y1] = bouts(l), m = sw ? x1 - 14 - (tri.length - 1 - i) * LANE : x0 + 14 + (boucle.length + i) * LANE, r = Math.min(6, Math.abs(y1 - y0) / 2), s = Math.sign(y1 - y0);
-          l.path.setAttribute('d', r < 1 ? `M${x0} ${y0}H${x1}` : `M${x0} ${y0}H${m - r}Q${m} ${y0} ${m} ${y0 + s * r}V${y1 - s * r}Q${m} ${y1} ${m + r} ${y1}H${x1}`);
-          const w = l.el.offsetWidth; l.el.style.transform = `translate(${sw ? x0 + 6 : x1 - w - 6}px, ${(sw ? y0 : y1) - l.el.offsetHeight / 2}px)`;
+          const [y0, y1] = bouts(l), m = sw ? x1 - 22 - (tri.length - 1 - i) * LANE : x0 + 22 + (boucle.length + i) * LANE, r = Math.min(12, Math.abs(y1 - y0) / 2), s = Math.sign(y1 - y0);
+          l.trace(r < 1 ? `M${x0} ${y0}H${x1}` : `M${x0} ${y0}H${m - r}Q${m} ${y0} ${m} ${y0 + s * r}V${y1 - s * r}Q${m} ${y1} ${m + r} ${y1}H${x1}`, [x0, y0], [x1 - 8, y1]);
+          const w = l.el.offsetWidth; l.el.style.transform = `translate(${sw ? x0 + 12 : x1 - w - 12}px, ${(sw ? y0 : y1) - l.el.offsetHeight + 1}px)`;
         });
         const poses = tri.map(l => (sw ? bouts(l)[0] : bouts(l)[1])), ecart = l => Math.abs(l.ya - l.yb);
         boucle.sort((a, b) => ecart(a) - ecart(b)).forEach((l, i) => {
-          const m = x0 + 14 + i * LANE, [y0, y1] = [l.ya, l.yb].sort((a, b) => a - b);
-          l.path.setAttribute('d', `M${x0} ${y0}H${m - 6}Q${m} ${y0} ${m} ${y0 + 6}V${y1 - 6}Q${m} ${y1} ${m - 6} ${y1}H${x0}`);
+          const m = x0 + 20 + i * LANE, [y0, y1] = [l.ya, l.yb].sort((a, b) => a - b);
+          l.trace(`M${x0} ${y0}H${m - 6}Q${m} ${y0} ${m} ${y0 + 6}V${y1 - 6}Q${m} ${y1} ${m - 6} ${y1}H${x0}`, [x0, y0], [x0, y1]);
           // nom : sur la montée, à l'endroit le plus dégagé
           let best = (y0 + y1) / 2, loin = -1;
           for (let y = y0 + 12; y <= y1 - 12; y += 4) { const d = Math.min(40, ...poses.map(z => Math.abs(z - y))); if (d > loin || (d === loin && Math.abs(y - (y0 + y1) / 2) < Math.abs(best - (y0 + y1) / 2))) { loin = d; best = y; } }
@@ -133,7 +142,7 @@
     const cb = h('div', { class: 'cb' }, cadre,
       h('div', { class: 'cb-pied' }, h('ul', { class: 'cb-cle' }, vus.map(t => h('li', { class: 'cb-cle--' + t[0] }, t[1]))), h('span', { class: 'cb-aide' }, 'Cliquez sur un câble pour le modifier.'), aide),
       o.seuls.length ? h('p', { class: 'cb-seuls' }, h('b', null, 'Pas encore reliés : '), o.seuls.join(', ')) : null);
-    cb.place = place;
+    cb.place = place; cb.classList.add('is-neuf'); setTimeout(() => cb.classList.remove('is-neuf'), 2600);   // une impulsion à l'ouverture
     return cb;
   }
   /** Le même schéma pour le PDF (doc.figure) : boîtes, câbles et légende ; null s'il n'y a rien à relier. */
@@ -143,7 +152,7 @@
     try {
       el.place();
       const T = el.querySelector('.cb-toile'), R = T.getBoundingClientRect(), rel = n => { const b = n.getBoundingClientRect(); return { x: b.left - R.left, y: b.top - R.top, w: b.width, h: b.height }; };
-      const coul = { image: '#7a45b8', reseau: '#1c71a5', audio: '#18754a', usb: '#95600a', autre: '#5b6871' }, coupe = (t, w, s) => { let x = t; while (x.length > 3 && x.length * s * .55 > w) x = x.slice(0, -1); return x === t ? t : x.trim() + '…'; };
+      const coul = { image: '#33424c', reseau: '#1c71a5', audio: '#18754a', usb: '#95600a', autre: '#5b6871' }, coupe = (t, w, s) => { let x = t; while (x.length > 3 && x.length * s * .55 > w) x = x.slice(0, -1); return x === t ? t : x.trim() + '…'; };
       const nature = z => [...z.classList].find(k => /^cb-l--/.test(k)).slice(6);
       const paths = [...T.querySelectorAll('path.cb-l')].map(z => {
         const pts = []; let x = 0, y = 0;

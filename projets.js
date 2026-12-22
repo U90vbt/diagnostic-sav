@@ -952,7 +952,7 @@
   const modeleDe = (D, s) => { const t = D.modeles.filter(y => y.plan === 'table'), g = GENRES.find(y => y[0] === s.genre); return s.genre === 'reunion' || s.genre === 'u' ? t.find(y => y.places >= s.jauge) || t[t.length - 1] : D.modeles.find(y => y.id === g[2]) || t[2]; };
   const formeDe = (D, s) => { const m = modeleDe(D, s); return { plan: s.genre === 'u' ? 'u' : m.plan, places: s.jauge, reponses: m.reponses }; };
   /** Lignes du matériel, avec leurs fonctions, pour le plan. */
-  const lignesPlan = l => l.filter(r => r.nom.trim()).map(r => { const v = vue(r); return { qte: v.qte, id: v.id, roles: v.roles, place: v.existant }; });
+  const lignesPlan = (l, ctx) => l.filter(r => r.nom.trim()).map(r => { const v = vue(r); return { nom: r.nom, qte: v.qte, id: v.id, roles: v.roles, place: v.existant, ouvre: ctx && (() => sheet(ctx, r)) }; });
 
   /* ---------- page Besoin : des questions, pas de matériel ---------- */
   function salle(ctx) {
@@ -1031,7 +1031,7 @@
         const ligne = (t, v, vide) => [h('dt', null, t), h('dd', { class: vide ? 'is-vide' : null }, v)];
         const go = h('button', { type: 'button', class: 'btn btn--primary', disabled: !s.veut.length, onclick: () => proposer(go).catch(err => { console.error('[Assistant AV] proposition :', err); go.disabled = false; toast('La proposition n\'a pas pu être préparée'); }) }, choisi() ? 'Mettre à jour le matériel' : 'Proposer le matériel');
         fill(bref, h('h2', { class: 'mod-h' }, 'Le besoin en bref'),
-          autre ? null : M.plan(formeDe(D, s), s.longueur, s.largeur, M.rolesDuPlan(lignesPlan(p.materiel.filter(E.existant)))),
+          autre ? null : h('div', { class: 'mp-scene' }, M.plan(formeDe(D, s), s.longueur, s.largeur, M.rolesDuPlan(lignesPlan(p.materiel.filter(E.existant), ctx)))),
           h('dl', { class: 'pj-bref__l' },
             autre ? ligne('Salle', g) : ligne('Salle', g + ', ' + s.jauge + ' personnes'),
             autre ? null : ligne('Usages', s.veut.length ? usagesDe(s.genre).filter(u => s.veut.includes(u.id)).map(u => u.label.toLowerCase()).join(', ') : 'Cochez au moins un usage', !s.veut.length),
@@ -1056,7 +1056,7 @@
     (async () => {
       const M = await A.loadModeles(), D = await M.load(), s = pieceDe(p, D);
       if (s.genre === 'autre') { box.remove(); return; }
-      box.append(M.schema(D, formeDe(D, s), s.longueur, s.largeur, lignesPlan(p.materiel), { neuf: 'À installer', mic: s.mic, onMic: v => { s.mic = v; p.piece = pieceTexte(s, s.auto || !p.reco); ctx.changed(); } }));
+      box.append(M.schema(D, formeDe(D, s), s.longueur, s.largeur, lignesPlan(p.materiel, ctx), { neuf: 'À installer', mic: s.mic, onMic: v => { s.mic = v; p.piece = pieceTexte(s, s.auto || !p.reco); ctx.changed(); } }));
     })().catch(err => { console.error('[Assistant AV] plan :', err); box.remove(); });
     return box;
   }

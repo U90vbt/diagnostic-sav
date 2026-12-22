@@ -56,14 +56,8 @@
     }
     return best.l;
   }
-  /** Vignette : la salle vue de dessus, sans appareils. */
-  function vignette(m, longueur, largeur) {
-    const { L, W, cy, fond, places } = salle(m, longueur, largeur), tour = { n: 0, e: 90, s: 180, w: 270 };
-    return svg('svg', { class: 'mp mp--mini', viewBox: `-6 -6 ${L + 12} ${W + 12}`, fill: 'none', 'stroke-linejoin': 'round', 'aria-hidden': 'true' },
-      svg('rect', { class: 'mp-sol', x: 0, y: 0, width: L, height: W }), ...fond.map(([t, a]) => svg(t, a)),
-      ...places.map(p => svg('rect', { class: 'mp-assise', x: -p.t * .42, y: -p.t * .3, width: p.t * .84, height: p.t * .74, rx: p.t * .2, transform: `translate(${p.x} ${p.y}) rotate(${tour[p.a]})` })),
-      svg('rect', { class: 'mp-mur', x: 0, y: 0, width: L, height: W, rx: 3 }), svg('rect', { class: 'mp-ecran', x: 6, y: cy - W * .25, width: 16, height: W * .5, rx: 4 }));
-  }
+  /** Vignette : la même salle au trait, avec son écran et rien d'autre. */
+  const vignette = (m, longueur, largeur) => plan(m, longueur, largeur, { ecran: { qte: 1 } }, { mini: true });
   /* ---------- maquette : la salle en volume, à l'échelle ---------- */
   const COS = Math.cos(Math.PI / 6), HAUT = 2.5;   // hauteur des murs dessinés, en mètres
   /** roles : { fonction → { qte, place, id } }.
@@ -74,20 +68,36 @@
     const P = (x, y, z = 0) => [ox + (x - y) * COS * k, oy + ((x + y) / 2 - z) * k], pts = l => l.map(p => P(...p).map(v => v.toFixed(1)).join(',')).join(' ');
     const face = (cls, l) => svg('polygon', { class: cls, points: pts(l) });
     /** Boîte : dessus, face vers la gauche, face vers la droite. */
-    const boite = (cls, x, y, z, dx, dy, dz) => svg('g', { class: 'mq ' + cls },
+    const boite = (x, y, z, dx, dy, dz) => [
       face('mq-g', [[x, y + dy, z], [x + dx, y + dy, z], [x + dx, y + dy, z + dz], [x, y + dy, z + dz]]),
-      face('mq-d', [[x + dx, y, z], [x + dx, y + dy, z], [x + dx, y + dy, z + dz], [x + dx, y, z + dz]]),
-      face('mq-h', [[x, y, z + dz], [x + dx, y, z + dz], [x + dx, y + dy, z + dz], [x, y + dy, z + dz]]));
+      face('mq-g', [[x + dx, y, z], [x + dx, y + dy, z], [x + dx, y + dy, z + dz], [x + dx, y, z + dz]]),
+      face('mq-h', [[x, y, z + dz], [x + dx, y, z + dz], [x + dx, y + dy, z + dz], [x, y + dy, z + dz]])];
     const ligne = (cls, ...l) => svg('polyline', { class: cls, points: pts(l) });
     /** Groupe à plat (sol, plafond) : on y dessine en mètres. */
     const aplat = (z, attrs, ...kids) => svg('g', Object.assign({ transform: `matrix(${COS * k} ${k / 2} ${-COS * k} ${k / 2} ${ox} ${oy - z * k})` }, attrs), ...kids);
-    const de = r => r && r.place ? ' is-place' : '', etiquettes = [], dit = (texte, r, x, y, z, bas) => { const e = { texte, place: r && r.place, p: P(x, y, z), bas }; etiquettes.push(e); return e; };
+    const disque = (cls, x, y, z, r) => aplat(z, {}, svg('circle', { class: cls, cx: x, cy: y, r }));
+    /** Zone de clic invisible, assez grande pour un doigt. */
+    const prise = (x, y, z, r = 26) => { const [cx, cy] = P(x, y, z); return svg('circle', { class: 'mp-prise', cx, cy, r }); };
+    const bulle = h('span', { class: 'mq-bulle', 'aria-hidden': 'true', hidden: true });
+    /** Un appareil : son dessin, son nom au survol, sa fiche au clic. at : point où poser le nom. */
+    const nomme = (n, r, at) => {
+      const nom = r.nom || '';
+      const montre = () => { if (!nom) return; const [x, y] = at(); bulle.textContent = nom; bulle.hidden = false; const w = cadre.clientWidth, a = bulle.offsetWidth; bulle.style.left = Math.max(0, Math.min(w - a, (x + 12) / vw * w - a / 2)) + 'px'; bulle.style.top = (y + 8) / vh * 100 + '%'; }, cache = () => { bulle.hidden = true; };
+      n.addEventListener('pointerenter', montre); n.addEventListener('pointerleave', cache); n.addEventListener('focus', montre); n.addEventListener('blur', cache);
+      return n;
+    };
+    const app = (r, at, ...kids) => {
+      const clic = !o.mini && r.ouvre, n = svg('g', Object.assign({ class: 'mq-app' + (r.place ? ' is-place' : '') + (clic ? ' is-clic' : '') }, clic ? { tabindex: '0', role: 'button', 'aria-label': (r.nom || 'Appareil') + ', ouvrir la fiche' } : {}), ...kids);
+      if (o.mini) return n;
+      if (clic) { n.addEventListener('click', () => r.ouvre()); n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); r.ouvre(); } }); }
+      return nomme(n, r, () => P(...at));
+    };
     const g = [], haut = [];
 
-    // murs, sol, quadrillage au mètre
-    g.push(face('mq-mur mq-mur--g', [[0, 0, 0], [0, W, 0], [0, W, HAUT], [0, 0, HAUT]]), face('mq-mur mq-mur--d', [[0, 0, 0], [L, 0, 0], [L, 0, HAUT], [0, 0, HAUT]]), boite('mq-dalle', 0, 0, -.12, L, W, .12));
-    let d = ''; for (let x = 1; x < L; x++) d += `M${x} 0V${W}`; for (let y = 1; y < W; y++) d += `M0 ${y}H${L}`;
-    g.push(aplat(0, {}, svg('path', { class: 'mq-grille', d })));
+    // sol, quadrillage au mètre, arêtes des murs
+    g.push(face('mq-sol', [[0, 0, 0], [L, 0, 0], [L, W, 0], [0, W, 0]]));
+    if (!o.mini) { let d = ''; for (let x = 1; x < L; x++) d += `M${x} 0V${W}`; for (let y = 1; y < W; y++) d += `M0 ${y}H${L}`; g.push(aplat(0, {}, svg('path', { class: 'mq-grille', d }))); }
+    g.push(ligne('mq-arete', [0, W, 0], [0, W, HAUT], [0, 0, HAUT], [L, 0, HAUT], [L, 0, 0]), ligne('mq-arete', [0, 0, 0], [0, 0, HAUT]));
 
     // zones : champ de la caméra, ou portée des micros
     const zone = roles.micros && !conf ? C.micros[roles.micros.id] : null, barre = !roles.micros && !conf && roles.visio && (C.cameras[roles.visio.id] || {}).m;
@@ -115,34 +125,40 @@
     const image = roles.ecran || roles.projecteur, nEcr = roles.ecran ? Math.min(4, roles.ecran.qte) : 1, jeu = .12;
     let le = roles.ecran ? Math.min(1.9, (W * .86 - (nEcr - 1) * jeu) / nEcr) : Math.min(W * .6, 3.1), he = le * 9 / 16; const zb = Math.max(.75, 1.5 - he / 2), larg = nEcr * le + (nEcr - 1) * jeu;
     if (image) {
-      for (let i = 0; i < nEcr; i++) { const y = cy - larg / 2 + i * (le + jeu); g.push(face((roles.ecran ? 'mq-ecran' : 'mq-toile') + de(image), [[.04, y, zb], [.04, y + le, zb], [.04, y + le, zb + he], [.04, y, zb + he]])); if (roles.ecran) g.push(face('mq-reflet', [[.04, y + le * .55, zb + he], [.04, y + le, zb + he], [.04, y + le, zb + he * .35]])); }
-      dit(roles.ecran ? (nEcr > 1 ? nEcr + ' écrans' : 'Écran') : 'Image', image, 0, cy, zb + he);
+      g.push(app(image, [0, cy, zb + he], ...Array.from({ length: nEcr }, (_, i) => { const y = cy - larg / 2 + i * (le + jeu); return face('mq-ecran', [[.04, y, zb], [.04, y + le, zb], [.04, y + le, zb + he], [.04, y, zb + he]]); })));
     }
     const zv = image ? zb - .2 : 1.2;
-    if (roles.visio) { g.push(boite('mq-app' + de(roles.visio), 0, cy - .45, zv, .1, .9, .11), svg('circle', { class: 'mq-oeil', cx: P(.1, cy, zv + .055)[0], cy: P(.1, cy, zv + .055)[1], r: Math.max(1.6, .035 * k) })); dit('Visio', roles.visio, .1, cy, zv, true); }
-    if (roles.camera) { const n = Math.min(4, roles.camera.qte), y0 = cy - (roles.visio ? .75 : 0) - (n - 1) * .15; for (let i = 0; i < n; i++) g.push(boite('mq-app' + de(roles.camera), 0, y0 + i * .3 - .09, zv, .18, .18, .18)); dit(n > 1 ? n + ' caméras' : 'Caméra', roles.camera, .1, y0, roles.visio ? zv + .2 : zv, !roles.visio); }
+    if (roles.visio) g.push(app(roles.visio, [.1, cy, zv + .1], prise(.05, cy, zv, 20), ...boite(0, cy - .45, zv, .1, .9, .11)));
+    if (roles.camera) { const n = Math.min(4, roles.camera.qte), y0 = cy - (roles.visio ? .85 : 0) - (n - 1) * .15; g.push(app(roles.camera, [.1, y0, zv + .2], prise(.1, y0, zv + .1, 20), ...Array.from({ length: n }, (_, i) => boite(0, y0 + i * .3 - .09, zv, .18, .18, .18)).flat())); }
     if (roles.enceintes) {
       const n = roles.enceintes.qte, r = roles.enceintes;
-      if (n <= 2) { const e = Math.min(cy - .2, larg / 2 + .3); for (let i = 0; i < n; i++) g.push(boite('mq-app' + de(r), 0, cy + (i ? -e : e) - .11, 1.5, .18, .22, .42)); dit(n > 1 ? 'Enceintes' : 'Enceinte', r, .1, cy + e, 1.92); }
-      else { const l = Math.max(1, Math.round(Math.sqrt(n * W / L))), c = Math.ceil(n / l); let q = 0; for (let j = 0; j < l; j++) { const s = Math.min(c, n - q); for (let i = 0; i < s; i++, q++) haut.push(aplat(HAUT, { class: 'mq-hp' + de(r) }, svg('circle', { cx: L * (i + .5) / s, cy: W * (j + .5) / l, r: .13 }))); } dit(n + ' enceintes', r, L * (c - .5) / c, W * .5 / l, HAUT); }
+      if (n <= 2) { const e = Math.min(cy - .2, larg / 2 + .3), ys = Array.from({ length: n }, (_, i) => cy + (i ? -e : e)); g.push(app(r, [.1, ys[0], 1.95], ...ys.flatMap(y => [prise(.1, y, 1.7), ...boite(0, y - .11, 1.5, .18, .22, .42)]))); }
+      else {
+        const l = Math.max(1, Math.round(Math.sqrt(n * W / L))), c = Math.ceil(n / l), pt = []; for (let j = 0; j < l; j++) { const s = Math.min(c, n - j * c); for (let i = 0; i < s; i++) pt.push([L * (i + .5) / s, W * (j + .5) / l]); }
+        haut.push(app(r, [...pt[0], HAUT + .1], ...pt.flatMap(([x, y]) => [prise(x, y, HAUT, 20), disque('mq-h', x, y, HAUT, .18), disque('mq-coeur', x, y, HAUT, .06)])));
+      }
     }
-    const baie = roles.switch || roles.dsp || roles.ampli;
-    if (baie) { const seul = roles.switch && !roles.dsp && !roles.ampli, hb = seul ? .45 : .95, y = W - .62; g.push(boite('mq-baie' + de(baie), .06, y, 0, .5, .52, hb)); for (let z = .12; z < hb - .05; z += .16) g.push(ligne('mq-led' + de(baie), [.56, y + .1, z], [.56, y + .42, z])); dit(seul ? 'Switch' : 'Baie', baie, .56, y + .52, 0, true); }
-    if (roles.micros && conf) { const n = Math.min(4, roles.micros.qte), x = Math.min(1.3, L * .14); for (let i = 0; i < n; i++) { const y = W * .16 + i * .5, [px, py] = P(x, y, 1.45); g.push(ligne('mq-pied', [x, y, 0], [x, y, 1.4]), svg('circle', { class: 'mq-tete' + de(roles.micros), cx: px, cy: py, r: Math.max(3, .08 * k) })); } dit(n > 1 ? 'Micros sans fil' : 'Micro sans fil', roles.micros, x, W * .16, 1.55); }
+    // switch, traitement du son et ampli : empilés dans le coin, chacun cliquable
+    ['ampli', 'dsp', 'switch'].map(f => roles[f]).filter((r, i, l) => r && l.findIndex(x => x && x.id === r.id && x.nom === r.nom) === i).forEach((r, i) => { const z = .1 + i * .34, y = W - .85; g.push(app(r, [.35, y + .35, z + .24], ...boite(.08, y, z, .5, .7, .22))); });
+    if (roles.micros && conf) { const n = Math.min(4, roles.micros.qte), x = Math.min(1.3, L * .14), ys = Array.from({ length: n }, (_, i) => W * .16 + i * .5); g.push(app(roles.micros, [x, ys[0], 1.6], ...ys.flatMap(y => { const [cx, cy] = P(x, y, 1.45); return [prise(x, y, 1.3), ligne('mq-fil', [x, y, 0], [x, y, 1.38]), svg('circle', { class: 'mq-h', cx, cy, r: Math.max(4, .09 * k) })]; }))); }
 
     // mobilier, du fond vers l'avant
-    const sieges = [], table = (x, y, dx, dy) => { const n = svg('g', {}); for (const [a, b] of [[x + .12, y + dy - .1], [x + dx - .1, y + dy - .1], [x + dx - .1, y + .1]]) n.append(ligne('mq-pied', [a, b, 0], [a, b, .7])); n.append(boite('mq-table', x, y, .7, dx, dy, .05)); return n; };
+    const sieges = [];
+    const volume = forme => svg('g', { class: 'mq-table' }, aplat(.66, {}, forme()), aplat(.75, {}, forme()));
+    const table = (x, y, dx, dy) => volume(() => svg('rect', { x, y, width: dx, height: dy, rx: m.plan === 'table' ? Math.min(dx, dy) * .3 : .06 }));
+    /* Siège : une assise ronde et l'arc du dossier, tourné vers la table. */
     const chaise = (p, i) => {
-      const t = p.t * .86, x = p.x - t / 2, y = p.y - t / 2, e = Math.max(.05, t * .13), dos = p.a === 'n' ? [x, y, t, e] : p.a === 's' ? [x, y + t - e, t, e] : [x + t - e, y, e, t];
-      const D = boite('mq-dos', dos[0], dos[1], .46, dos[2], dos[3], .42), A = boite('mq-assise', x, y, .4, t, t, .07), n = svg('g', { class: 'mq-place' }, aplat(0, { class: 'mq-ombre' }, svg('circle', { cx: p.x, cy: p.y, r: t * .52 })), ligne('mq-pied', [p.x, p.y, 0], [p.x, p.y, .4]), ...(p.a === 'n' ? [D, A] : [A, D]));
+      const r = p.t * .4, sens = { n: -90, s: 90, e: 0 }[p.a] || 0, arc = z => Array.from({ length: 11 }, (_, q) => { const a = (sens - 85 + q * 17) * Math.PI / 180; return [p.x + r * Math.cos(a), p.y + r * Math.sin(a), z]; });
+      const assise = aplat(.44, { class: 'mq-assise' }, svg('circle', { cx: p.x, cy: p.y, r })), dossier = svg('g', { class: 'mq-dos' }, face('', [...arc(.46), ...arc(.72).reverse()]));
+      const n = svg('g', { class: 'mq-place' }, ...(o.mini ? [assise] : p.a === 'n' ? [dossier, assise] : [assise, dossier]));
       sieges[i] = n; return n;
     };
     const rang = lieux.map((p, i) => [p, i]), pose = f => rang.filter(([p]) => f(p)).sort(([a], [b]) => a.x + a.y - b.x - b.y).forEach(([p, i]) => g.push(chaise(p, i)));
     if (S.u) {
-      const [x0, x1, y0, y1, e] = S.u.map(v => v / S.k), z = .75, b = .7;
+      const [x0, x1, y0, y1, e] = S.u.map(v => v / S.k);
       pose(p => p.a === 'n');
-      for (const [x, y] of [[x0 + .1, y0 + e - .08], [x0 + .1, y1 - .08], [x1 - .1, y1 - .08], [x1 - .1, y0 + .1]]) g.push(ligne('mq-pied', [x, y, 0], [x, y, b]));
-      g.push(svg('g', { class: 'mq mq-table' }, face('mq-g', [[x0, y0 + e, b], [x1 - e, y0 + e, b], [x1 - e, y0 + e, z], [x0, y0 + e, z]]), face('mq-g', [[x0, y1, b], [x1, y1, b], [x1, y1, z], [x0, y1, z]]), face('mq-d', [[x1, y0, b], [x1, y1, b], [x1, y1, z], [x1, y0, z]]), face('mq-h', [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [x0, y1 - e, z], [x1 - e, y1 - e, z], [x1 - e, y0 + e, z], [x0, y0 + e, z]])));
+      const c = .22, U = () => svg('path', { d: `M${x0} ${y0}H${x1 - c}Q${x1} ${y0} ${x1} ${y0 + c}V${y1 - c}Q${x1} ${y1} ${x1 - c} ${y1}H${x0}V${y1 - e}H${x1 - e}V${y0 + e}H${x0}Z` });
+      g.push(volume(U));
       pose(p => p.a !== 'n');
     } else {
       const T = S.fond.map(([, a]) => [a.x, a.y, a.width, a.height].map(v => v / S.k));
@@ -151,16 +167,17 @@
     }
     if (roles.projecteur) {
       const x = Math.min(L * .55, 3.4), z = HAUT - .3, r = roles.projecteur, y = cy;
-      haut.push(face('mq-faisceau' + de(r), [[x, y, z + .1], [.04, y - le / 2, zb + he], [.04, y - le / 2, zb], [.04, y + le / 2, zb], [.04, y + le / 2, zb + he]]), ligne('mq-pied', [x + .2, y, z + .2], [x + .2, y, HAUT]), boite('mq-app' + de(r), x, y - .2, z, .4, .4, .16)); dit('Projecteur', r, x + .2, y, HAUT);
+      haut.push(face('mq-faisceau', [[x, y, z + .1], [.04, y - le / 2, zb + he], [.04, y - le / 2, zb], [.04, y + le / 2, zb], [.04, y + le / 2, zb + he]]), app(r, [x + .2, y, HAUT], prise(x + .2, y, z), ligne('mq-fil', [x + .2, y, z + .2], [x + .2, y, HAUT]), ...boite(x, y - .22, z, .44, .44, .16)));
     }
     // cotes, le long des deux bords avant
     const cote = (a, b, texte, rot) => { const [x, y] = P((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), s = Math.sign(rot); g.push(svg('text', { class: 'mq-cote', x: 0, y: 0, transform: `translate(${x - s * 13} ${y + 26}) rotate(${rot})` }, texte)); };
-    cote([0, W], [L, W], fmt(L) + ' m', 30); cote([L, 0], [L, W], fmt(W) + ' m', -30);
+    if (!o.mini) cote([0, W], [L, W], fmt(L) + ' m', 30); if (!o.mini) cote([L, 0], [L, W], fmt(W) + ' m', -30);
 
-    const vw = 620 + 24, vh = (HAUT + (L + W) / 2 + .12) * k + 18;
-    const s = svg('svg', { class: 'mp mq-vue', viewBox: `-12 -8 ${vw} ${vh}`, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', role: 'group', 'aria-label': `Maquette de la salle, ${fmt(L)} sur ${fmt(W)} mètres` },
-      svg('defs', {}, svg('clipPath', { id }, svg('rect', { x: 0, y: 0, width: L, height: W })), fondu, svg('linearGradient', { id: 'mq-lum', x1: 0, y1: 0, x2: 1, y2: 1 }, svg('stop', { offset: 0, class: 'mq-l0' }), svg('stop', { offset: 1, class: 'mq-l1' }))), ...g, ...haut);
-    const cadre = h('div', { class: 'mq-cadre', style: `--ratio:${(vw / vh).toFixed(4)}` }, s);
+    const vw = 620 + 24, vh = (HAUT + (L + W) / 2) * k + 22;
+    if (o.mini) return svg('svg', { class: 'mq-vue mq-mini', viewBox: `-12 -8 ${vw} ${vh}`, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, ...g);
+    const s = svg('svg', { class: 'mq-vue', viewBox: `-12 -8 ${vw} ${vh}`, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', role: 'group', 'aria-label': `Maquette de la salle, ${fmt(L)} sur ${fmt(W)} mètres` },
+      svg('defs', {}, svg('clipPath', { id }, svg('rect', { x: 0, y: 0, width: L, height: W })), fondu), ...g, ...haut);
+    const cadre = h('div', { class: 'mq-cadre', style: `--ratio:${(vw / vh).toFixed(4)}` }, s, bulle);
     const compte = () => {
       let bilan = null;
       if (dans) { const l = lieux.map(dans); sieges.forEach((n, i) => n.setAttribute('class', 'mq-place' + (l[i] ? '' : ' is-hors'))); bilan = { ok: l.filter(Boolean).length, total: l.length, vue: src ? 'camera' : 'micros', portee: src ? null : zone ? (zone.r ? zone.r + ' m autour de chaque micro' : zone.c + ' × ' + zone.c + ' m par micro') : barre + ' m depuis la barre' }; }
@@ -168,37 +185,28 @@
     };
     /* Micros déplaçables : à la souris, au doigt ou avec les flèches. */
     pos.forEach((p, i) => {
-      const n = svg('g', Object.assign({ class: 'mq-mic' + de(mics) + (o.onMic ? '' : ' is-fixe') }, o.onMic ? { tabindex: '0', role: 'button', 'aria-label': 'Micro ' + (i + 1) + ', à déplacer avec les flèches' } : {}));
-      const nomme = i < pos.length - 1 ? null : dit(i ? pos.length + ' micros' : 'Micro', mics, 0, 0, 0, i > 0);
+      const ouvre = mics.ouvre, n = svg('g', Object.assign({ class: 'mq-app mq-mic' + (mics.place ? ' is-place' : '') + (o.onMic ? '' : ' is-fixe') + (ouvre ? ' is-clic' : '') }, o.onMic || ouvre ? { tabindex: '0', role: 'button', 'aria-label': (mics.nom || 'Micro') + (pos.length > 1 ? ', ' + (i + 1) + ' sur ' + pos.length : '') + (ouvre ? ', ouvrir la fiche' : '') + (o.onMic ? ', ou déplacer avec les flèches' : '') } : {}));
+      nomme(n, mics, () => P(p[0] * L, p[1] * W, zMic + .1));
       const pose = () => {
-        const x = p[0] * L, y = p[1] * W, z = zones[i], [px, py] = P(x, y, zMic);
-        n.replaceChildren(...[surTable ? null : ligne('mq-fil', [x, y, 0], [x, y, zMic]), surTable ? null : aplat(0, {}, svg('circle', { class: 'mq-point', cx: x, cy: y, r: .09 })), surTable ? aplat(zMic, {}, svg('circle', { class: 'mq-disque', cx: x, cy: y, r: .11 })) : boite('mq-app' + de(mics), x - .3, y - .3, zMic, .6, .6, .05), svg('circle', { class: 'mp-prise', cx: px, cy: py, r: 26 })].filter(Boolean));
+        const x = p[0] * L, y = p[1] * W, z = zones[i];
+        n.replaceChildren(...(surTable ? [disque('mq-h', x, y, zMic, .12)] : [ligne('mq-fil', [x, y, 0], [x, y, zMic]), disque('mq-coeur', x, y, 0, .07), ...boite(x - .3, y - .3, zMic, .6, .6, .05)]), prise(x, y, zMic));
         if (z) for (const [a, v] of Object.entries(zone.r ? { cx: x, cy: y, r: zone.r } : { x: x - zone.c / 2, y: y - zone.c / 2, width: zone.c, height: zone.c })) z.setAttribute(a, v);
-        if (nomme) nomme.p = nomme.bas ? P(x + .3, y + .3, zMic) : P(x, y, zMic + .05);
       };
-      const va = (x, y) => { p[0] = Math.round(Math.min(.98, Math.max(.02, x)) * 1000) / 1000; p[1] = Math.round(Math.min(.97, Math.max(.03, y)) * 1000) / 1000; pose(); compte(); range(); };
+      const va = (x, y) => { p[0] = Math.round(Math.min(.98, Math.max(.02, x)) * 1000) / 1000; p[1] = Math.round(Math.min(.97, Math.max(.03, y)) * 1000) / 1000; pose(); compte(); bulle.hidden = true; };
       pose(); s.append(n);
+      let glisse = false;
+      if (ouvre) { n.addEventListener('click', () => { if (!glisse) ouvre(); }); n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvre(); } }); }
       if (!o.onMic) return;
       const sous = ev => { const q = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(s.getScreenCTM().inverse()), a = (q.x - ox) / (COS * k), b = 2 * ((q.y - oy) / k + zMic); return [(a + b) / 2 / L, (b - a) / 2 / W]; };
       n.addEventListener('pointerdown', e => {
-        e.preventDefault(); n.setPointerCapture(e.pointerId); n.focus({ preventScroll: true }); let bouge = false; const o0 = sous(e), dx = p[0] - o0[0], dy = p[1] - o0[1];
-        const suit = ev => { bouge = true; const q = sous(ev); va(q[0] + dx, q[1] + dy); };
-        const fin = () => { n.removeEventListener('pointermove', suit); if (bouge) o.onMic(pos); };
+        e.preventDefault(); n.setPointerCapture(e.pointerId); n.focus({ preventScroll: true }); glisse = false; const o0 = sous(e), dx = p[0] - o0[0], dy = p[1] - o0[1];
+        const suit = ev => { if (!glisse && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 5) return; glisse = true; bulle.hidden = true; const q = sous(ev); va(q[0] + dx, q[1] + dy); };
+        const fin = () => { n.removeEventListener('pointermove', suit); if (glisse) o.onMic(pos); };
         n.addEventListener('pointermove', suit); n.addEventListener('pointerup', fin, { once: true }); n.addEventListener('pointercancel', fin, { once: true });
       });
       n.addEventListener('keydown', e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return; e.preventDefault(); va(p[0] + d[0] * .25 / L, p[1] + d[1] * .25 / W); o.onMic(pos); });
     });
-    // étiquettes : du texte de la page, à taille constante, écartées si elles se touchent
-    for (const e of etiquettes) cadre.append(e.n = h('span', { class: 'mq-nom' + (e.place ? ' is-place' : ''), 'aria-hidden': 'true' }, e.texte));
-    function range() {
-      const w = cadre.clientWidth, z = w / vw, mis = []; if (!w) return;
-      for (const e of etiquettes) {
-        const a = e.n.offsetWidth, b = e.n.offsetHeight, x = Math.min(w - a, Math.max(0, (e.p[0] + 12) * z - a / 2)), y0 = (e.p[1] + 8) * z + (e.bas ? 8 : -b - 8); let y = y0;
-        for (let i = 1; i < 14 && mis.some(r => x < r[0] + r[2] + 3 && x + a + 3 > r[0] && y < r[1] + r[3] + 3 && y + b + 3 > r[1]); i++) y = y0 + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 9;
-        mis.push([x, y, a, b]); e.n.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
-      }
-    }
-    new ResizeObserver(range).observe(cadre); compte();
+    compte();
     return cadre;
   }
   /** La maquette en image JPEG, sur fond blanc : { octets, w, h }. */
@@ -206,12 +214,8 @@
     const cadre = plan(m, longueur, largeur, roles, o), boite = h('div', { class: 'mq-papier', 'aria-hidden': 'true' }, cadre); document.body.append(boite);
     try {
       await new Promise(r => setTimeout(r, 60));
-      const s = cadre.querySelector('svg'), vb = s.viewBox.baseVal, k = vb.width / cadre.clientWidth, copie = s.cloneNode(true), src = [...s.querySelectorAll('*')];
+      const s = cadre.querySelector('svg'), vb = s.viewBox.baseVal, copie = s.cloneNode(true), src = [...s.querySelectorAll('*')];
       [...copie.querySelectorAll('*')].forEach((n, i) => { const c = getComputedStyle(src[i]); for (const x of ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'opacity', 'stop-color', 'stop-opacity', 'font-size', 'text-anchor', 'vector-effect']) { const v = c.getPropertyValue(x); if (v) n.style.setProperty(x, v); } if (n.tagName === 'text') n.style.setProperty('font-family', 'Helvetica, Arial, sans-serif'); });
-      for (const e of cadre.querySelectorAll('.mq-nom')) {
-        const t = new DOMMatrix(getComputedStyle(e).transform), x = vb.x + t.e * k, y = vb.y + t.f * k, w = e.offsetWidth * k, hh = e.offsetHeight * k;
-        copie.append(svg('rect', { x, y, width: w, height: hh, rx: 5, fill: '#fff', stroke: '#c3ced5' }), svg('text', { x: x + w / 2, y: y + hh * .7, 'text-anchor': 'middle', 'font-size': 13 * k, 'font-family': 'Helvetica, Arial, sans-serif', fill: '#111' }, e.textContent));
-      }
       copie.setAttribute('xmlns', NS); copie.setAttribute('width', vb.width * 2); copie.setAttribute('height', vb.height * 2);
       const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copie)); await im.decode();
       const c = document.createElement('canvas'); c.width = Math.round(vb.width * 2); c.height = Math.round(vb.height * 2);
@@ -219,7 +223,7 @@
       return { octets: atob(c.toDataURL('image/jpeg', .9).split(',')[1]), w: c.width, h: c.height };
     } finally { boite.remove(); }
   }
-  const rolesDuPlan = lignes => { const roles = {}; for (const l of lignes) for (const f of l.roles) roles[f] = { qte: (roles[f] && !l.place ? roles[f].qte : 0) + l.qte, place: l.place, id: l.id || (roles[f] || {}).id }; return roles; };
+  const rolesDuPlan = lignes => { const roles = {}; for (const l of lignes) for (const f of l.roles) roles[f] = { qte: (roles[f] && !l.place ? roles[f].qte : 0) + l.qte, place: l.place, id: l.id || (roles[f] || {}).id, nom: l.nom, ouvre: l.ouvre }; return roles; };
   let vue = 'micros';   // zone affichée, gardée d'une salle à l'autre
   /** Plan complet : choix de la zone, dessin, places couvertes, légende. lignes : matériel de la salle ; mic : positions choisies ; onMic(positions ou null). */
   function schema(D, m, longueur, largeur, lignes, { mic = null, onMic, neuf = 'À installer' } = {}) {
@@ -238,8 +242,8 @@ const conseil = !reste ? '' : b.vue === 'camera' ? 'Reculer la table ou ajouter 
       const retour = h('button', { type: 'button', class: 'mp-retour', hidden: !(mic && roles.micros && mic.length === roles.micros.qte), onclick: () => { mic = null; onMic(null); dessine(); } }, 'Replacer automatiquement');
       box.replaceChildren(...[
         aCam && aMic ? h('div', { class: 'mp-vues', role: 'group', 'aria-label': 'Zone affichée' }, [['micros', 'Micros'], ['camera', 'Caméra']].map(([x, t]) => h('button', { type: 'button', 'aria-pressed': String(x === v), onclick: () => { vue = x; dessine(); box.querySelector('[aria-pressed="true"]').focus(); } }, t))) : null,
-        s, dit,
-        h('div', { class: 'mp-pied' }, h('p', { class: 'plan__key mod-key' }, lignes.some(l => l.place) ? h('span', { class: 'plan__old' }, 'Déjà en place') : null, h('span', { class: 'plan__new' }, neuf), h('span', { class: 'mp-carreau' }, '1 carreau = 1 m')), v === 'micros' && roles.micros && !conf && onMic ? [h('span', { class: 'mp-aide' }, 'Glissez un micro pour le déplacer.'), retour] : null)
+        h('div', { class: 'mp-scene' }, s), dit,
+        h('div', { class: 'mp-pied' }, h('p', { class: 'plan__key mod-key' }, lignes.some(l => l.place) ? h('span', { class: 'plan__old' }, 'Déjà en place') : null, h('span', { class: 'plan__new' }, neuf)), h('span', { class: 'mp-aide' }, 'Cliquez sur un appareil pour voir sa fiche' + (v === 'micros' && roles.micros && !conf && onMic ? ', glissez un micro pour le déplacer.' : '.')), v === 'micros' && roles.micros && !conf && onMic ? retour : null)
       ].filter(Boolean));
     };
     dessine(); return box;
@@ -283,7 +287,7 @@ const conseil = !reste ? '' : b.vue === 'camera' ? 'Reculer la table ou ajouter 
       const r = await A.proposer(Object.assign({ longueur: e.longueur, largeur: e.largeur, type_affichage: pouces > (m.ecran_max || D.ecran_max) ? 'projecteur' : 'ecran' }, m.reponses), couvre);
       const x = await P.modele(r.dossier, r.hash, m.titre, garde);
       if (n !== tour) return;   // une saisie plus récente est en cours
-      dessin.replaceChildren(schema(D, m, e.longueur, e.largeur, x.lignes, { mic: e.mic, onMic: p => { e.mic = p; } }));
+      dessin.replaceChildren(schema(D, m, e.longueur, e.largeur, x.lignes.map(l => Object.assign({}, l, l.id ? { ouvre: () => P.fiche(l.id) } : {})), { mic: e.mic, onMic: p => { e.mic = p; } }));
       const ligne = l => h('li', { class: 'mod-item' + (l.place ? ' is-place' : '') }, l.tile, h('div', { class: 'mod-item__t' }, h('span', { class: 'mod-item__r' }, l.titre),
         l.id ? h('button', { type: 'button', class: 'pj-card__open mod-item__n', onclick: () => P.fiche(l.id) }, (l.qte > 1 ? l.qte + ' × ' : '') + l.nom) : h('span', { class: 'mod-item__n' }, l.nom),
         l.pourquoi ? h('span', { class: 'mod-item__w' }, l.pourquoi) : null));
