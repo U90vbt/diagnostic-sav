@@ -235,6 +235,8 @@ const conseil = !reste ? '' : b.vue === 'camera' ? 'Reculer la table ou ajouter 
       h('button', { type: 'button', 'aria-label': label + ' : ' + nom + ' de moins', onclick: () => go(v - pas) }, '−'), input, unite ? h('span', { 'aria-hidden': 'true' }, unite) : null, h('button', { type: 'button', 'aria-label': label + ' : ' + nom + ' de plus', onclick: () => go(v + pas) }, '+')));
   }
 
+  /** Vignette d'une forme de salle : reunion, u, formation ou conference. */
+  const forme = async g => { const D = await load(), m = D.modeles.find(y => y.id === ({ formation: 'formation', conference: 'conference' }[g] || 'salle-moyenne')); return vignette({ plan: g === 'u' ? 'u' : m.plan, places: { reunion: 8, u: 11, formation: 18, conference: 32 }[g], reponses: m.reponses }, 6, 4.4); };
   const carte = m => h('li', null, h('a', { class: 'mod-card', href: adresse(m) }, h('span', { class: 'mod-card__plan' }, vignette(m, m.longueur, m.largeur)),
     h('h3', { class: 'mod-card__t' }, m.titre), h('p', { class: 'mod-card__n' }, m.personnes + ', ' + fmt(m.longueur) + '\u00a0×\u00a0' + fmt(m.largeur) + '\u00a0m'), h('p', { class: 'mod-card__d' }, m.texte)));
   /** Accueil : une ligne de plans, sans texte d'explication. */
@@ -292,5 +294,5 @@ const conseil = !reste ? '' : b.vue === 'camera' ? 'Reculer la table ou ajouter 
     root.querySelector('h1').focus({ preventScroll: true });
     await maj();
   }
-  window.DIAGSAV_MODELES = { render, cartes, load, plan, vignette, schema, rolesDuPlan, reglage, borne, fmt };
+  window.DIAGSAV_MODELES = { render, cartes, load, plan, vignette, forme, schema, rolesDuPlan, reglage, borne, fmt };
 })();

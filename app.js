@@ -600,7 +600,7 @@
 
   /** Pages secondaires (portfolio, outils, formation…) : pages.js, chargé à la demande. */
   const EXTRA_PAGES = ['projets', 'modeles', 'projet', 'visite', 'outils', 'formation', 'comparer', 'demos'];
-  const loadPages = () => loadScript('pages.js', 'DIAGSAV_PAGES'), loadModeles = () => loadScript('modeles.js', 'DIAGSAV_MODELES');
+  const loadPages = () => loadScript('pages.js', 'DIAGSAV_PAGES'), loadModeles = () => loadScript('modeles.js', 'DIAGSAV_MODELES'), loadCablage = () => loadScript('cablage.js', 'DIAGSAV_CABLAGE');
   /** Onglet Projets : moteur (contrôles) puis interface. */
   const loadProjets = () => loadScript('projets-engine.js', 'DIAGSAV_PROJETS_ENGINE').then(() => loadScript('fichiers.js', 'DIAGSAV_FICHIERS')).then(() => loadScript('projets.js', 'DIAGSAV_PROJETS'));
 
@@ -1801,6 +1801,7 @@
     const b = state.pBrowse || { group: '', brand: '' };
     const groupOf = (pr) => { const f = state.families.get(pr.family); return (f && f.group) || 'Autres'; };
     const all = state.pIndex.map(e => e.pr && { id: e.id, pr: e.pr, facts: e.facts }).filter(Boolean);
+    state.pOuvert = state.pOuvert || new Set();   // familles dépliées, gardées au retour d'une fiche
     const groups = [...new Set([...state.families.values()].map(f => f.group || 'Autres'))]
       .filter(g => all.some(x => groupOf(x.pr) === g));
     const inGroup = all.filter(x => !b.group || groupOf(x.pr) === b.group);
@@ -1837,10 +1838,14 @@
     const sections = fams.map(fid => {
       const f = state.families.get(fid);
       const items = byFam.get(fid).sort((x, y) => (x.pr.brand + x.pr.model).localeCompare(y.pr.brand + y.pr.model, 'fr'));
-      return h('section', { class: 'catalog__fam', 'aria-labelledby': 'cf-' + fid },
-        h('h2', { class: 'catalog__famtitle', id: 'cf-' + fid }, f ? f.label : fid, h('span', { class: 'catalog__n' }, String(items.length))),
-        h('ul', { class: 'catalog__list' }, items.map(row)));
+      const marques = [...new Set(items.map(x => x.pr.brand))], ul = h('ul', { class: 'catalog__list' }), remplir = () => { if (!ul.firstChild) ul.append(...items.map(row)); };
+      const ouvert = state.pOuvert.has(fid) || fams.length === 1 || list.length <= 12;
+      const d = h('details', { class: 'catalog__fam', open: ouvert, ontoggle: () => { if (d.open) { remplir(); state.pOuvert.add(fid); } else state.pOuvert.delete(fid); } },
+        h('summary', { class: 'catalog__famtitle' }, h('span', { class: 'catalog__famn' }, f ? f.label : fid), h('span', { class: 'catalog__marques' }, marques.slice(0, 4).join(', ') + (marques.length > 4 ? '…' : '')), h('span', { class: 'catalog__n' }, String(items.length))), ul);
+      if (ouvert) remplir();
+      return [groupOf(items[0].pr), d];
     });
+    const rayons = b.group ? sections.map(x => x[1]) : groups.map(g => { const l = sections.filter(x => x[0] === g).map(x => x[1]); return l.length ? h('section', { class: 'catalog__rayon' }, h('h2', { class: 'catalog__rayont' }, g), h('div', null, l)) : null; }).filter(Boolean);
 
     box.replaceChildren(
       h('div', { class: 'catalog' },
@@ -1851,7 +1856,7 @@
         h('p', { class: 'catalog__count', 'aria-live': 'polite' },
           list.length + ' produit' + (list.length > 1 ? 's' : '') + (b.group ? ' · ' + b.group : '') + (brand ? ' · ' + brand : '') +
           ' · ' + fams.length + ' famille' + (fams.length > 1 ? 's' : '')),
-        ...sections));
+        ...rayons));
     // le focus clavier reste sur le filtre utilisé
     if (state.pFocusKey) {
       const el = box.querySelector('[data-focus-key="' + state.pFocusKey + '"]');
@@ -2195,7 +2200,7 @@
     },
     startPreview, stopPreview, navigate,
     // pour pages.js
-    loadJson, loadCatalogue, renderCrumbs, sourceLabel, diagHash, associatedProducts, portsListe, loadProjets: () => loadProjets(), loadModeles: () => loadModeles(), proposer, diagonale, productLabel, productSourceLabel, copyText, downloadFile, loadScript,
+    loadJson, loadCatalogue, renderCrumbs, sourceLabel, diagHash, associatedProducts, portsListe, loadProjets: () => loadProjets(), loadModeles: () => loadModeles(), loadCablage: () => loadCablage(), proposer, diagonale, productLabel, productSourceLabel, copyText, downloadFile, loadScript,
     data: () => ({ products: state.products, families: state.families, symptoms: state.symptoms, nodes: state.nodes, productsBySymptom: state.productsBySymptom, categories: state.categories }),
     reducedMotion: () => !motionOk()
   };
@@ -2269,10 +2274,13 @@
       .map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
     return '#/recommander' + (qs ? '?' + qs : '');
   }
+  /** Question à deux choix cumulables (réponse « deux ») : les deux choix seuls, sinon null. */
+  const recoCumul = q => { const o = q.options || []; return o.length === 3 && o.some(x => x.id === 'deux') ? o.filter(x => x.id !== 'deux') : null; };
   /** Réponse lisible pour le récapitulatif et le devis. */
   function recoAnswerLabel(q, v) {
     if (q.type === 'nombre') return RE().fmtNum(v) + (q.unite ? ' ' + q.unite : '');
     if (q.type === 'liste') return String(v).split('-').map(x => Number(x) ? x : 'selon la salle').join(', ') + (q.unite && /[1-9]\d*$/.test(v) ? ' ' + q.unite : '');
+    if (recoCumul(q) && v === 'deux') return recoCumul(q).map((o, i) => i ? o.label.charAt(0).toLowerCase() + o.label.slice(1) : o.label).join(' et ');
     const o = (q.options || []).find(x => x.id === v);
     return o ? o.label : String(v);
   }
@@ -2483,7 +2491,9 @@
         h('span', { class: 'reco-recap__q' }, q.label || q.texte), h('span', { class: 'reco-recap__a' }, recoAnswerLabel(q, answers[q.id])))))) : null;
 
     let stage;
-    if (current) stage = recoQuestion(data, current, answers, visible, !!editing, lien ? projets.prevus(lien) : []);
+    const depart = current && current.id === 'type' && !state.preview && projets;
+    if (depart) stage = recoDepart(current, projets, lien, answers);
+    else if (current) stage = recoQuestion(data, current, answers, visible, !!editing, lien ? projets.prevus(lien) : []);
     else stage = await recoResult(data, answers, { outils, cat, connectique, niveaux, nivSel, projets, lien });
 
     box.replaceChildren(...[
@@ -2507,6 +2517,14 @@
     if (heading) heading.focus({ preventScroll: true });
   }
 
+  /** Départ : une seule salle se règle sur la page Besoin d'un projet ; le reste passe par les questions. */
+  function recoDepart(q, projets, lien, answers) {
+    const carte = (label, dessin, go) => h('li', null, h('button', { type: 'button', class: 'reco-forme', onclick: go }, h('i', { 'aria-hidden': 'true' }, dessin), h('span', null, label)));
+    const formes = projets.formes.map(([g, l]) => { const c = carte(l, null, () => projets.partir(g, lien)); loadModeles().then(async M => { c.querySelector('i').append(await M.forme(g)); }).catch(err => console.warn('[DIAG·SAV] modèles :', err)); return c; });
+    return h('section', { class: 'reco-depart' },
+      h('h2', { class: 'mod-h', tabindex: '-1', 'data-focus': true }, 'Une salle'), h('p', { class: 'pj-partie__aide' }, 'Vous réglez ses dimensions et ses usages, puis le matériel est proposé.'), h('ul', { class: 'reco-formes' }, formes),
+      h('h2', { class: 'mod-h' }, 'Autre installation'), h('ul', { class: 'reco-formes reco-formes--texte' }, q.options.filter(o => !['conf', 'reunion'].includes(o.id)).map(o => h('li', null, h('a', { class: 'btn', href: recoHash({ type: o.id }), 'aria-current': answers.type === o.id ? 'true' : null }, o.label)))));
+  }
   let recoPick = '';
   function recoQuestion(data, q, answers, visible, editing, place = []) {
     const others = Object.fromEntries(Object.entries(answers).filter(([k]) => k !== q.id));
@@ -2551,7 +2569,13 @@
     };
     const lireAvec = v => Object.fromEntries(avec.filter(x => x !== liste).map(x => { const el = groupes.querySelector('[name="avec-' + x.id + '"]' + (x.type === 'nombre' ? ':checked' : '')), t = ok(x, v) && el ? el.value : ''; return [x.id, t === '' ? undefined : x.type === 'nombre' ? Number(t) : t]; }));
     let body;
-    if (avec.length && q.type === 'choix') {
+    const cumul = recoCumul(q);
+    if (cumul) {
+      const pris = answers[q.id], err = h('p', { class: 'reco-num__err', role: 'alert' });
+      body = h('form', { class: 'reco-num', onsubmit: ev => { ev.preventDefault(); const l = [...body.querySelectorAll('input:checked')].map(x => x.value); if (!l.length) { err.textContent = 'Cochez au moins un choix.'; return; } go(l.length > 1 ? 'deux' : l[0]); } },
+        h('fieldset', { class: 'mod-deja pj-visio' }, h('legend', null, 'Un choix ou les deux'), cumul.map((o, i) => h('label', { class: 'mod-tick' }, h('input', { type: 'checkbox', name: 'reco-cumul', value: o.id, checked: pris ? pris === o.id || pris === 'deux' : !i }), h('span', null, o.label)))),
+        err, h('button', { type: 'submit', class: 'btn btn--primary' }, 'Valider →'));
+    } else if (avec.length && q.type === 'choix') {
       const opts = q.options.filter(o => RE().test(o.si, env)), sug = place.length || !RE().suggest ? null : RE().suggest(data, q, answers);
       const cur = answers[q.id] || opts[0].id;
       body = h('form', { class: 'reco-num', onsubmit: ev => { ev.preventDefault(); const c = body.querySelector('input[name="reco-choix"]:checked'), v = c ? c.value : opts[0].id; go(v, lire(v)); } },
@@ -2913,24 +2937,23 @@
       const sev = IMPACT_SEV[it.impact] || 'low';
       const imp = impacts[it.impact] || {};
       const prods = (it.products || []).map(pid => [pid, state.products.get(pid)]);
-      return h('li', null, h('article', { class: 'news' },
-        h('div', { class: 'news__meta' },
-          h('span', { class: 'news__cat' }, catLabel(it.category)),
-          h('time', { class: 'news__date', datetime: it.date }, fmtDate(it.date))),
-        h('h2', { class: 'news__title' }, it.title),
-        h('p', { class: 'news__impact' }, h('span', { class: 'badge badge--' + sev, title: imp.description || null }, 'Impact SAV · ' + (imp.label || it.impact))),
-        it.summary ? h('p', { class: 'news__summary' }, it.summary) : null,
-        it.action ? h('p', { class: 'news__action' }, h('strong', null, 'À faire : '), it.action) : null,
-        prods.length ? h('p', { class: 'news__products' }, 'Matériel : ', prods.map(([pid, pr], i) => [i ? ', ' : '',
-          pr ? h('a', { href: '#/produits/' + encodeURIComponent(pid) }, productLabel(pr)) : h('span', { class: 'is-bad' }, '⚠ ' + pid)])) : null,
-        it.source ? h('p', { class: 'news__source' }, 'Source : ',
-          it.source.url && /^https:\/\//.test(it.source.url)
-            ? h('a', { href: it.source.url, target: '_blank', rel: 'noopener noreferrer' }, it.source.name || it.source.url, h('span', { class: 'visually-hidden' }, ' (ouvre un nouvel onglet)'))
-            : it.source.name) : null));
+      return h('li', null, h('details', { class: 'news', open: shown.length === 1 },
+        h('summary', { class: 'news__tete' },
+          h('span', { class: 'news__titre' }, h('span', { class: 'news__title' }, it.title), it.action ? h('span', { class: 'news__faire' }, it.action) : null),
+          h('span', { class: 'news__cote' }, h('span', { class: 'badge badge--' + sev, title: imp.description || null }, 'Impact ' + String(imp.label || it.impact).toLowerCase()), h('span', { class: 'news__meta' }, catLabel(it.category) + ', ', h('time', { datetime: it.date }, fmtDate(it.date))))),
+        h('div', { class: 'news__corps' },
+          it.action ? h('p', { class: 'news__action' }, h('strong', null, 'À faire : '), it.action) : null,
+          it.summary ? h('p', { class: 'news__summary' }, it.summary) : null,
+          prods.length ? h('p', { class: 'news__products' }, 'Matériel : ', prods.map(([pid, pr], i) => [i ? ', ' : '',
+            pr ? h('a', { href: '#/produits/' + encodeURIComponent(pid) }, productLabel(pr)) : h('span', { class: 'is-bad' }, '⚠ ' + pid)])) : null,
+          it.source ? h('p', { class: 'news__source' }, 'Source : ',
+            it.source.url && /^https:\/\//.test(it.source.url)
+              ? h('a', { href: it.source.url, target: '_blank', rel: 'noopener noreferrer' }, it.source.name || it.source.url, h('span', { class: 'visually-hidden' }, ' (ouvre un nouvel onglet)'))
+              : it.source.name) : null)));
     };
 
     box.replaceChildren(...[
-      h('div', { class: 'phead' }, h('p', { class: 'eyebrow' }, 'Mise à jour ' + fmtDate((data.meta && data.meta.updated) || '')), h('h1', { class: 'phead__title' }, (data.meta && data.meta.title) || 'Veille')),
+      h('div', { class: 'phead' }, h('h1', { class: 'phead__title' }, (data.meta && data.meta.title) || 'Veille'), h('p', { class: 'news-maj' }, 'Mise à jour ' + fmtDate((data.meta && data.meta.updated) || ''))),
       state.newsIssues.length ? h('p', { class: 'reco-warn' }, '⚠ ' + state.newsIssues.length + ' anomalie(s) dans data/news.json (détail dans la console).') : null,
       filters,
       h('p', { class: 'visually-hidden', 'aria-live': 'polite' }, shown.length + ' actualité' + (shown.length > 1 ? 's' : '') + ' affichée' + (shown.length > 1 ? 's' : '')),
@@ -3312,7 +3335,7 @@
   window.DIAGSAV_STARTED = true;
 
   /* index.html et app.js doivent être de la même version. Sinon index.html reprend les bons fichiers (DIAGSAV_HEAL). */
-  const APP_VERSION = '1.43.0';
+  const APP_VERSION = '1.44.0';
   window.DIAGSAV_VERSION = APP_VERSION;
   { const v = document.getElementById('site-version'); if (v) v.textContent = 'Version ' + APP_VERSION; }
   const pageVersion = (document.querySelector('meta[name="diagsav-version"]') || {}).content;

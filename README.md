@@ -22,6 +22,7 @@ Site web statique qui remplace les procédures papier par un arbre de décision 
 ├── fichiers.js            Projets : pièces jointes (IndexedDB) et lecture des tableaux .xlsx et .csv
 ├── projets.js             Onglet Projets (chargé à la demande)
 ├── modeles.js             Installations classiques (chargé à la demande)
+├── cablage.js             Schéma de câblage d'un projet (chargé à la demande)
 ├── editor.js              Éditeur des procédures (chargé seulement à l'ouverture de l'onglet)
 ├── pdf.js                 Générateur PDF minimal (chargé seulement à l'export)
 ├── sw.js                  Service worker (mode hors ligne)
@@ -351,6 +352,7 @@ Onglet **Projets** (`#/projets`) : le cœur du site. Un projet se remplit en qua
 - **Contrôles liés à un produit** : `avec_produit` et `sauf_produit` limitent un contrôle `regle` à certains produits de la configuration.
 - **Teams Rooms** (`projets.json › compatibilite.teams_rooms`) : systèmes concernés, écrans et caméras au maximum, appareils qui font double emploi, avec leurs sources.
 - **Page Besoin d'un projet** : demande du client, forme et dimensions de la salle, usages, niveau attendu, exigences. Elle ne montre aucun matériel ; « Proposer le matériel » applique les règles et ouvre l'onglet Matériel, où le plan montre les appareils et les zones couvertes.
+- **Schéma de câblage** (`cablage.js`) : dessiné depuis `switchs`, `ports` et `liaisons`, sans donnée en plus. À gauche les appareils branchés au seul switch, puis le switch, puis la suite. La couleur d'un câble vient de son nom (`TYPES`). Les lignes à modifier sont dans « Détail des branchements ».
 - **Maquette de la salle** (`plan`, modeles.js) : vue en volume, à l'échelle, dessinée en SVG. `vignette` garde la vue de dessus pour les petites images de choix. Dans data/modeles.json, `couverture.table` liste les micros posés sur la table ; les autres sont au plafond.
 - **Proposition cohérente** (`corriger`, projets.js) : switch, processeur ou ampli trop justes sont remplacés avant l'affichage, sauf choix fait à la main ou marque demandée.
 - **Zones couvertes** (`modeles.json › couverture`) : rayon ou côté couvert par chaque micro, angle horizontal de chaque caméra, d'après les constructeurs. Un appareil absent est dessiné sans zone.
@@ -367,7 +369,9 @@ Onglet **Projets** (`#/projets`) : le cœur du site. Un projet se remplit en qua
 
 Depuis la version 1.26, ce parcours est une étape d'un projet : rubrique **Matériel › Trouver le matériel**. Le résultat est versé dans le projet (matériel, liaisons, points à vérifier, choix du niveau). Relancé, il remplace ses propres lignes, et garde celles saisies à la main ainsi que les prix. L'adresse porte le projet : `#/recommander?projet=<id>&type=…`. Sans projet, il en crée un. Chaque appareil se décoche avant l'ajout (bouton toujours visible en bas d'écran). Une ligne modifiée dans le projet n'est plus remplacée ensuite, et son câblage suit quand l'appareil change.
 
-Le parcours (`#/recommander`) pose des questions **chiffrées** (type d'événement, jauge, dimensions de la salle, nombre de micros HF, distance régie, réseau…) puis compose la configuration :
+Sans réponse, `#/recommander` propose d'abord la forme de la salle : une salle seule ouvre la page Besoin d'un projet, un stand ou plusieurs salles passent par les questions. Une question à trois choix dont `deux` s'affiche en deux cases à cocher.
+
+Le parcours pose des questions **chiffrées** (type d'événement, jauge, dimensions de la salle, nombre de micros HF, distance régie, réseau…) puis compose la configuration :
 
 1. **Dimensionnement calculé** : surface, hauteur et diagonale d'image, nombre d'enceintes, de micros de plafond, de distributeurs d'antennes. Chaque calcul affiche sa source ; les repères non issus d'une notice sont marqués **À valider**.
 2. **Composition par blocs** : micros, traitement, sonorisation, affichage, visio, captation, réseau… Dans chaque bloc, une règle (condition + niveaux) choisit les produits et leurs quantités (nombre ou formule).

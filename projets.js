@@ -263,7 +263,7 @@
           h('div', { class: 'pp-actions' },
             h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: () => { list.splice(i + 1, 0, Object.assign({}, r)); ctx.changed(); draw(i + 1); } }, 'Dupliquer'),
             h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: () => remove(r) }, 'Supprimer'))); };
-        const d = h('details', { class: 'pj-row', open: i === openIndex, ontoggle: e => { if (e.target === d && d.open) build(); } }, h('summary', null, h('span', { class: 'pj-row__main' }, title, sub), meta, h('span', { class: 'pj-row__edit' }, 'Modifier')), body);
+        const d = h('details', { class: 'pj-row', dataset: { ligne: key + ':' + i }, open: i === openIndex, ontoggle: e => { if (e.target === d && d.open) build(); } }, h('summary', null, h('span', { class: 'pj-row__main' }, title, sub), meta, h('span', { class: 'pj-row__edit' }, 'Modifier')), body);
         if (i === openIndex) build();
         return d;
       }) : h('p', { class: 'pp-note pj-empty' }, cfg.empty));
@@ -460,6 +460,12 @@
     return { projet, lignes, points: fit(projet).list.filter(x => ['erreur', 'alerte'].includes(x.niveau)).map(x => ({ message: x.texte })) };
   }
   function garderModele(p, s) { p.piece = pieceTexte(s, true); if (save(p)) { toast('Projet créé'); navigate(href(p, 'materiel')); } }
+  /** « Trouver le matériel » : la forme choisie ouvre la page Besoin, du projet en cours ou d'un nouveau. */
+  function partir(genre, lien) {
+    const p = lien || E.create({ nom: 'Nouvelle salle' });
+    p.piece = 'genre=' + genre;
+    if (save(p)) navigate(href(p, 'besoin'));
+  }
   const change = x => x.avant.nom !== x.nom ? x.avant.nom + ' remplacé par ' + (Number(x.qte) > 1 ? x.qte + ' × ' : '') + x.nom : x.nom + ' : quantité passée de ' + (x.avant.qte || 1) + ' à ' + x.qte;
   const fixLabel = f => f.type === 'remplacer' ? 'Remplacer par ' + (f.qte > 1 ? f.qte + ' × ' : '') + f.nom : f.type === 'ajouter' ? 'Ajouter ' + (f.qte > 1 ? f.qte + ' × ' : '') + f.nom : f.type === 'retirer' ? 'Retirer ' + f.nom : 'Passer à ' + f.qte;
   /** Encadré en haut du matériel : ce qui a été adapté, ce qui ne va plus. */
@@ -984,7 +990,7 @@
             autre ? null : ligne('Usages', s.veut.length ? usagesDe(s.genre).filter(u => s.veut.includes(u.id)).map(u => u.label.toLowerCase()).join(', ') : 'Cochez au moins un usage', !s.veut.length),
             la.length ? ligne('On garde', la.join(', ')) : null,
             ligne('Exigences', n ? plural(n, 'exigence', 'exigences') : 'Aucune pour l\'instant', !n)),
-          h('div', { class: 'mod-go' }, autre ? h('a', { class: 'btn btn--primary', href: recoLink(p) }, 'Répondre aux questions') : go, choisi() ? h('a', { class: 'btn', href: href(p, 'materiel') }, 'Voir le matériel') : null));
+          h('div', { class: 'mod-go' }, autre ? /[?&]type=(stand|salles)/.test(p.reco) ? h('a', { class: 'btn btn--primary', href: recoLink(p) }, 'Revoir les réponses') : [['stand', 'Stand d\'exposition'], ['salles', 'Plusieurs salles']].map(([t, l]) => h('a', { class: 'btn btn--primary', href: '#/recommander?projet=' + p.id + '&type=' + t }, l)) : go, choisi() ? h('a', { class: 'btn', href: href(p, 'materiel') }, 'Voir le matériel') : null));
       }
       mesures(); cases(); demandes();
       fill(reglages,
@@ -1059,21 +1065,46 @@
     cablage: ctx => {
       const tag = r => r.origine === 'auto' ? 'proposé' : '';
       const stats = h('div', { class: 'pj-stats', 'aria-live': 'polite' });
-      ctx.onChange = () => fill(stats, E.switchStats(ctx.p).filter(s => s.used).map(s => {
+      const compteurs = () => fill(stats, E.switchStats(ctx.p).filter(s => s.used).map(s => {
         const pct = s.budget ? Math.round(s.watts / s.budget * 100) : 0;
         return h('div', { class: 'pj-stat' }, h('p', null, s.nom + ' : ' + plural(s.used, 'port', 'ports') + (s.ports ? ' sur ' + s.ports : '') + ', ' + s.watts.toLocaleString('fr-FR') + ' W de PoE' + (s.budget ? ' sur ' + s.budget + ' W (' + pct + ' %)' : '')),
           s.budget ? h('div', { class: 'pp-meter', role: 'img', 'aria-label': pct + ' % du budget PoE' }, h('span', { class: 'pp-meter__bar' + (pct > 100 ? ' is-over' : pct > 80 ? ' is-warn' : ''), style: 'width:' + Math.min(100, pct) + '%' })) : null);
       }));
+      const dessin = h('div', { class: 'cb-boite' }), listes = h('details', { class: 'pfold cb-listes', open: !!ctx.listes, ontoggle: e => { if (e.target === listes) ctx.listes = listes.open; } });
+      /* Le schéma d'abord ; les lignes à modifier restent repliées tant qu'on n'en a pas besoin. */
+      const ouvrir = (kind, row) => {
+        listes.open = true;
+        const d = listes.querySelector('[data-ligne="' + kind + ':' + ctx.p[kind].indexOf(row) + '"]');
+        if (d) { d.open = true; requestAnimationFrame(() => { d.scrollIntoView({ block: 'center' }); const f = d.querySelector('input, select') || d.querySelector('summary'); f.focus({ preventScroll: true }); }); }
+      };
+      const dessiner = () => A.loadCablage().then(K => {
+        const p = ctx.p, trouve = nom => { const r = E.resolve(p, nom)[0]; return r ? { row: r, qte: (r.reperes || '').trim() ? 1 : E.qty(r), place: E.existant(r) } : null; };
+        const noms = [...p.ports.map(r => r.materiel), ...p.liaisons.flatMap(l => [l.de, l.vers]), ...p.switchs.map(x => x.nom)].filter(x => x.trim()), relies = new Set(noms.flatMap(n => E.resolve(p, n)));
+        const el = K.schema(p, {
+          rangee: trouve, stats: E.switchStats(p), ouvrir,
+          tuile: n => tile(n.r ? iconOf(n.r.row) : 'network'),
+          detail: n => n.r ? (find(n.r.row) || {}).sub || (fonctions.find(f => f.id === n.r.row.fonction) || {}).label || '' : 'Absent du matériel',
+          capacite: n => { if (!n.sw || n.absent || n.sw.used == null) return ''; const u = n.sw.used + n.liens.filter(l => l.kind === 'liaisons').length; return u + (n.sw.ports ? ' / ' + n.sw.ports : '') + ' ports' + (n.sw.budget && n.sw.watts ? ', ' + n.sw.watts.toLocaleString('fr-FR') + ' / ' + n.sw.budget + ' W' : ''); },
+          fiche: n => sheet(ctx, n.r.row),
+          seuls: p.materiel.filter(r => r.nom.trim() && r.cable !== 'non' && !relies.has(r)).map(r => r.nom)
+        });
+        fill(dessin, el);
+        listes.classList.toggle('is-seul', !el); if (!el) listes.open = true;
+      }).catch(err => { console.error('[Assistant AV] schéma de câblage :', err); listes.classList.add('is-seul'); listes.open = true; });
+      ctx.onChange = () => { compteurs(); dessiner(); };
       ctx.onChange();
-      return [
-        ctx.p.materiel.length ? null : h('p', { class: 'pj-hint' }, 'Ajoutez du matériel : le switch, les ports et les liaisons connues se rempliront ici. ', h('a', { href: href(ctx.p, 'materiel') }, 'Choisir du matériel')),
-        ctx.p.materiel.length && !ctx.p.switchs.length && ctx.p.ports.length ? needSwitch(ctx) : block('Switch', '', rows(ctx, 'switchs', { add: 'Ajouter un switch', onAdd: () => picker(ctx, { famille: 'switch-reseau' }), empty: 'Aucun switch dans le matériel.', title: r => r.nom, sub: tag, meta: r => [r.ports && r.ports + ' ports', r.budget && r.budget + ' W'].filter(Boolean).join(', '),
+      const manque = ctx.p.materiel.length && !ctx.p.switchs.length && ctx.p.ports.length;
+      const blocs = [
+        manque ? null : block('Switch', '', rows(ctx, 'switchs', { add: 'Ajouter un switch', onAdd: () => picker(ctx, { famille: 'switch-reseau' }), empty: 'Aucun switch dans le matériel.', title: r => r.nom, sub: tag, meta: r => [r.ports && r.ports + ' ports', r.budget && r.budget + ' W'].filter(Boolean).join(', '),
           fields: [{ key: 'nom', label: 'Nom', list: 'pj-names' }, { key: 'ports', label: 'Nombre de ports', num: true }, { key: 'budget', label: 'Budget PoE (W)', num: true }] }), stats),
         block('Ports', '', rows(ctx, 'ports', { add: 'Ajouter un port', empty: 'Aucun appareil à brancher au réseau.', title: r => r.materiel, sub: r => [r.sw, r.usage, r.lieu, tag(r)].filter(Boolean).join(' · '), meta: r => [r.port || 'Port à choisir', r.poe].filter(Boolean).join('\n'),
           fields: [{ key: 'materiel', label: 'Équipement', list: 'pj-names' }, { key: 'port', label: 'Port', help: 'Un port ou une série : P1 à P3.' }, { key: 'poe', label: 'PoE par port', list: 'pj-poe' }, { more: true, key: 'sw', label: 'Switch (si plusieurs)', list: 'pj-switchs' }, { more: true, key: 'usage', label: 'Usage' }, { more: true, key: 'lieu', label: 'Emplacement' }] })),
         block('Liaisons directes', '', rows(ctx, 'liaisons', { add: 'Ajouter une liaison', empty: 'Aucune liaison connue entre ces appareils.', title: r => r.de || r.vers ? (r.de || '?') + ' → ' + (r.vers || '?') : '', sub: r => [[r.portDe, r.portVers].filter(Boolean).join(' → '), tag(r)].filter(Boolean).join(' · '), meta: r => r.cable,
           fields: [{ key: 'de', label: 'De', list: 'pj-names' }, { key: 'vers', label: 'Vers', list: 'pj-names' }, { key: 'cable', label: 'Câble' }, { more: true, key: 'portDe', label: 'Port de départ' }, { more: true, key: 'portVers', label: 'Port d\'arrivée' }, { more: true, key: 'note', label: 'Remarque' }] })),
         ctx.p.ignore ? h('p', { class: 'pj-hint' }, 'Des propositions ont été supprimées. ', h('button', { type: 'button', class: 'footer__link', onclick: () => { ctx.p.ignore = ''; ctx.gear(); } }, 'Les proposer à nouveau')) : null];
+      fill(listes, h('summary', { class: 'pfold__head' }, h('span', { class: 'pfold__title' }, 'Détail des branchements')), h('div', { class: 'pfold__body' }, blocs));
+      return [ctx.p.materiel.length ? null : h('p', { class: 'pj-hint' }, 'Ajoutez du matériel : le switch, les ports et les liaisons connues se rempliront ici. ', h('a', { href: href(ctx.p, 'materiel') }, 'Choisir du matériel')),
+        manque ? needSwitch(ctx) : null, dessin, listes];
     },
 
     reserves: ctx => [
@@ -1239,5 +1270,5 @@ const type = { reunion: 'reunion', u: 'reunion', formation: 'reunion', conferenc
   const recent = async n => { await (ready = ready || loadBook()); return all().sort((a, b) => b.maj.localeCompare(a.maj)).slice(0, n).map(card); };
   const get = id => all().find(x => x.id === id) || null;
 
-  window.DIAGSAV_PROJETS = { render, recent, onglet, get, fromReco, fiche, simule, capacite, prevus, rolesDe, chercheur, ajouterA, nouveau, modele, garderModele, supprimerProjets, pret: () => (ready = ready || loadBook()) };
+  window.DIAGSAV_PROJETS = { render, recent, onglet, get, fromReco, fiche, simule, capacite, prevus, rolesDe, chercheur, ajouterA, nouveau, modele, garderModele, partir, formes: GENRES.filter(g => g[2]).map(g => [g[0], g[1]]), supprimerProjets, pret: () => (ready = ready || loadBook()) };
 })();

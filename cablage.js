@@ -1,0 +1,130 @@
+/* Assistant AV — schéma de câblage d'un projet : appareils, switch et liaisons.
+   Le schéma se lit de gauche à droite : appareils branchés au seul réseau, switch, puis ce qui en dépend, câble après câble.
+   Chargé à la demande par projets.js (onglet Câblage). */
+(() => {
+  'use strict';
+  const A = window.DIAGSAV, { h } = A, NS = 'http://www.w3.org/2000/svg';
+  const norm = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+  /* Nature d'un câble, d'après son nom ; le premier qui correspond l'emporte. */
+  const TYPES = [['image', 'Image', /hdmi|hdbaset|display ?port|\bdp\b|sdi|vga|dvi/], ['usb', 'USB', /usb/], ['reseau', 'Réseau', /rj45|cat ?\d|ethernet|reseau|lan|dante|avb|fibre|sfp|vch|codec|poe|mtouch|switch/], ['audio', 'Audio', /audio|xlr|jack|haut-parleur|enceinte|\bhp\b|ligne|speakon/], ['autre', 'Autre', /./]];
+  const typeDe = t => (TYPES.find(x => x[2].test(norm(t))) || TYPES[4])[0];
+  const PAS = 28, LANE = 9;   // écart entre deux câbles sur un appareil, entre deux montées
+
+  /** Nom court d'un câble, pour le schéma ; le nom complet reste au survol et dans le détail. */
+  const court = t => t.replace(/ \((sans PoE|câble du kit|[^)]*salles)\)/, '').replace(/^Réseau (PoE)/, '$1').replace(/ direct$/, '');
+  /** Appareils et liens. rangee(nom) : ligne du matériel ; stats : occupation de chaque switch. */
+  function graphe(p, rangee, stats) {
+    const N = new Map(), liens = [];
+    const noeud = (nom, plus) => { const k = norm(nom); if (!N.has(k)) N.set(k, { k, nom: String(nom).trim(), r: rangee(nom), liens: [] }); return Object.assign(N.get(k), plus); };
+    const relie = (a, b, x) => { if (a === b) return; const l = Object.assign({ a, b }, x); liens.push(l); a.liens.push(l); b.liens.push(l); };
+    p.switchs.forEach((s, i) => { if (s.nom.trim()) noeud(s.nom, { sw: stats[i] || {} }); });
+    const premier = p.switchs.find(s => s.nom.trim());
+    for (const r of p.ports) {
+      if (!r.materiel.trim() || /^(libre|reserve)/.test(norm(r.materiel))) continue;
+      const s = r.sw.trim() || premier ? noeud(r.sw.trim() || premier.nom) : noeud('Switch à choisir', { absent: true });
+      if (!s.sw) s.sw = {};
+      relie(s, noeud(r.materiel), { type: 'reseau', texte: [r.port, /^(non|)$/i.test(r.poe.trim()) ? '' : /poe/i.test(r.poe) ? r.poe : 'PoE'].filter(Boolean).join(' · ') || 'Réseau', kind: 'ports', row: r });
+    }
+    for (const l of p.liaisons) if (l.de.trim() && l.vers.trim()) relie(noeud(l.de), noeud(l.vers), { type: typeDe(l.cable), texte: court(l.cable.trim()) || 'Câble à préciser', long: l.cable.trim(), kind: 'liaisons', row: l });
+    return { noeuds: [...N.values()], liens };
+  }
+  /** Colonne de chaque appareil : distance au switch ; un appareil relié au seul switch passe à sa gauche. */
+  function colonnes(noeuds) {
+    const parcours = (dep, c0) => { const file = dep.slice(); dep.forEach(n => { n.c = c0; }); while (file.length) { const n = file.shift(); for (const l of n.liens) { const o = l.a === n ? l.b : l.a; if (o.c == null) { o.c = n.c + 1; file.push(o); } } } };
+    const sws = noeuds.filter(n => n.sw);
+    if (sws.length) parcours(sws, 1);
+    for (const n of noeuds.slice().sort((a, b) => b.liens.length - a.liens.length)) if (n.c == null) parcours([n], sws.length ? 2 : 1);
+    for (const n of noeuds) if (n.c === 2 && !n.sw && n.liens.every(l => (l.a === n ? l.b : l.a).sw)) n.c = 0;
+    // sans rien d'autre à droite du switch, la moitié des appareils y passe
+    const g = noeuds.filter(n => n.c === 0); if (g.length > 3 && !noeuds.some(n => n.c > 1)) g.slice(Math.ceil(g.length / 2)).forEach(n => { n.c = 2; });
+    const C = []; for (const n of noeuds) (C[n.c] = C[n.c] || []).push(n);
+    const cols = C.filter(Boolean); cols.forEach((l, i) => l.forEach(n => { n.c = i; }));
+    // ordre : chacun en face de ce à quoi il est relié
+    const rangs = () => cols.forEach(l => l.forEach((n, i) => { n.o = (i + .5) / l.length; })); rangs();
+    for (let t = 0; t < 6; t++) { for (const l of t % 2 ? cols.slice().reverse() : cols) { l.forEach(n => { const v = n.liens.map(x => x.a === n ? x.b : x.a).filter(o => o.c !== n.c); n.w = v.length ? v.reduce((s, o) => s + o.o, 0) / v.length : n.o; }); l.sort((a, b) => a.w - b.w); } rangs(); }
+    return cols;
+  }
+
+  /** o : { rangee, stats, tuile(noeud), detail(noeud), ouvrir(kind, row), fiche(noeud), seuls: [noms] } → élément, ou null s'il n'y a rien à relier. */
+  function schema(p, o) {
+    const { noeuds, liens } = graphe(p, o.rangee, o.stats);
+    if (!liens.length) return null;
+    /* Appareils sans aucun lien entre eux : dessinés en ensembles séparés, l'un sous l'autre. */
+    const vu = new Set(), blocs = [];
+    for (const n of noeuds.slice().sort((a, b) => !!b.sw - !!a.sw || b.liens.length - a.liens.length)) {
+      if (vu.has(n) || !n.liens.length) continue;
+      const l = [n]; vu.add(n); for (const x of l) for (const z of x.liens) for (const y of [z.a, z.b]) if (!vu.has(y)) { vu.add(y); l.push(y); }
+      blocs.push({ cols: colonnes(l), liens: liens.filter(z => l.includes(z.a)) });
+    }
+    const dessines = noeuds.filter(n => vu.has(n)), svg = document.createElementNS(NS, 'svg'), toile = h('div', { class: 'cb-toile' }, svg), cadre = h('div', { class: 'cb-cadre', tabindex: '0', role: 'group', 'aria-label': 'Schéma de câblage' }, toile);
+    svg.setAttribute('aria-hidden', 'true');
+    for (const n of dessines) {
+      const c = o.capacite(n), txt = h('span', { class: 'cb-n__t' }, h('b', null, (n.r && n.r.qte > 1 && !n.sw ? n.r.qte + ' × ' : '') + n.nom), h('small', null, n.absent ? 'Il en faut un' : o.detail(n)));
+      n.el = h(n.r ? 'button' : 'div', { type: n.r ? 'button' : null, class: 'cb-n' + (n.sw ? ' cb-n--sw' : '') + (n.r && n.r.place ? ' is-place' : '') + (n.absent ? ' is-absent' : ''), onclick: n.r ? () => o.fiche(n) : null }, o.tuile(n), txt, c ? h('span', { class: 'cb-n__c' }, c) : null);
+      toile.append(n.el);
+    }
+    for (const l of liens) {
+      l.path = document.createElementNS(NS, 'path'); l.path.setAttribute('class', 'cb-l cb-l--' + l.type); svg.append(l.path);
+      l.el = h('button', { type: 'button', class: 'cb-e', title: l.long || l.texte, 'aria-label': 'Modifier : ' + l.a.nom + ' vers ' + l.b.nom + ', ' + (l.long || l.texte), onclick: () => o.ouvrir(l.kind, l.row) }, h('span', null, l.texte));
+      toile.append(l.el);
+      const vif = on => { for (const x of [l.path, l.el, l.a.el, l.b.el]) x.classList.toggle('is-vif', on); };
+      for (const [e, v] of [['pointerenter', true], ['pointerleave', false], ['focus', true], ['blur', false]]) l.el.addEventListener(e, () => vif(v));
+    }
+    function place() {
+      const dispo = cadre.clientWidth - 4; if (dispo <= 0) return;
+      // couloirs : montées des câbles, puis place pour leurs noms
+      for (const B of blocs) B.couloir = B.cols.map((_, c) => { const l = B.liens.filter(x => Math.min(x.a.c, x.b.c) === c), entre = l.filter(x => x.a.c !== x.b.c), boucle = l.filter(x => x.a.c === x.b.c); return { entre, boucle, w: l.length ? 24 + l.length * LANE + Math.max(...l.map(x => x.el.firstChild.offsetWidth + 14)) : c === B.cols.length - 1 ? 0 : 24 }; });
+      const nw = Math.max(150, Math.min(230, ...blocs.map(B => Math.floor((dispo - B.couloir.reduce((s, x) => s + x.w, 0)) / B.cols.length))));
+      let large = 0, y0 = 0;
+      for (const B of blocs) { const [l, h] = bloc(B, nw, y0); large = Math.max(large, l); y0 += h + 36; }
+      const haut = y0 - 36, deborde = large > dispo + 1;
+      toile.style.width = large + 'px'; toile.style.height = haut + 'px'; svg.setAttribute('width', large); svg.setAttribute('height', haut);
+      cadre.classList.toggle('is-large', deborde); aide.hidden = !deborde;
+    }
+    /** Un ensemble d'appareils reliés, posé à la hauteur dy → [largeur, hauteur]. */
+    function bloc({ cols, couloir }, nw, dy) {
+      let x = 0; cols.forEach((l, c) => { l.x = x; x += nw + couloir[c].w; });
+      const tous = cols.flat();
+      for (const n of tous) {
+        n.el.style.width = nw + 'px'; n.el.style.height = '';
+        const autre = l => l.a === n ? l.b : l.a;
+        n.G = n.liens.filter(l => autre(l).c < n.c); n.D = n.liens.filter(l => autre(l).c >= n.c);
+        n.h = Math.max(n.el.offsetHeight, Math.max(n.G.length, n.D.length) * PAS + 10);
+      }
+      const H = cols.map(l => l.reduce((s, n) => s + n.h + 16, -16)), haut = Math.max(...H);
+      cols.forEach((l, c) => { let y = dy + (haut - H[c]) / 2; for (const n of l) { n.y = y; y += n.h + 16; } });
+      for (const n of tous) {
+        n.el.style.height = n.h + 'px'; n.el.style.transform = `translate(${cols[n.c].x}px, ${n.y}px)`;
+        for (const cote of ['G', 'D']) { const l = n[cote], y = z => { const q = z.a === n ? z.b : z.a; return q.y + q.h / 2; }; l.sort((a, b) => y(a) - y(b)); l.forEach((z, i) => { z[z.a === n ? 'ya' : 'yb'] = n.y + n.h / 2 + (i - (l.length - 1) / 2) * PAS; }); }
+      }
+      couloir.forEach(({ entre, boucle }, c) => {
+        const x0 = cols[c].x + nw, x1 = cols[c + 1] ? cols[c + 1].x : 0, sw = cols[c + 1] && cols[c + 1].some(n => n.sw) && !cols[c].some(n => n.sw);   // vers le switch : les noms restent près des appareils
+        const bouts = l => l.a.c === c ? [l.ya, l.yb] : [l.yb, l.ya];
+        // montées : celles qui descendent et celles qui montent se rangent sans se croiser
+        const bas = entre.filter(l => bouts(l)[1] > bouts(l)[0]).sort((a, b) => bouts(b)[0] - bouts(a)[0]), up = entre.filter(l => bouts(l)[1] <= bouts(l)[0]).sort((a, b) => bouts(a)[0] - bouts(b)[0]), tri = bas.concat(up);
+        tri.forEach((l, i) => {
+          const [y0, y1] = bouts(l), m = sw ? x1 - 14 - (tri.length - 1 - i) * LANE : x0 + 14 + (boucle.length + i) * LANE, r = Math.min(6, Math.abs(y1 - y0) / 2), s = Math.sign(y1 - y0);
+          l.path.setAttribute('d', r < 1 ? `M${x0} ${y0}H${x1}` : `M${x0} ${y0}H${m - r}Q${m} ${y0} ${m} ${y0 + s * r}V${y1 - s * r}Q${m} ${y1} ${m + r} ${y1}H${x1}`);
+          const w = l.el.offsetWidth; l.el.style.transform = `translate(${sw ? x0 + 6 : x1 - w - 6}px, ${(sw ? y0 : y1) - l.el.offsetHeight / 2}px)`;
+        });
+        const poses = tri.map(l => (sw ? bouts(l)[0] : bouts(l)[1])), ecart = l => Math.abs(l.ya - l.yb);
+        boucle.sort((a, b) => ecart(a) - ecart(b)).forEach((l, i) => {
+          const m = x0 + 14 + i * LANE, [y0, y1] = [l.ya, l.yb].sort((a, b) => a - b);
+          l.path.setAttribute('d', `M${x0} ${y0}H${m - 6}Q${m} ${y0} ${m} ${y0 + 6}V${y1 - 6}Q${m} ${y1} ${m - 6} ${y1}H${x0}`);
+          // nom : sur la montée, à l'endroit le plus dégagé
+          let best = (y0 + y1) / 2, loin = -1;
+          for (let y = y0 + 12; y <= y1 - 12; y += 4) { const d = Math.min(40, ...poses.map(z => Math.abs(z - y))); if (d > loin || (d === loin && Math.abs(y - (y0 + y1) / 2) < Math.abs(best - (y0 + y1) / 2))) { loin = d; best = y; } }
+          poses.push(best); l.el.style.transform = `translate(${m - 6}px, ${best - l.el.offsetHeight / 2}px)`;
+        });
+      });
+      return [x, haut];
+    }
+    const vus = TYPES.filter(t => liens.some(l => l.type === t[0])), aide = h('span', { class: 'cb-aide', hidden: true }, 'Faites défiler vers la droite pour voir la suite.');
+    new ResizeObserver(place).observe(cadre);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
+    return h('div', { class: 'cb' }, cadre,
+      h('div', { class: 'cb-pied' }, h('ul', { class: 'cb-cle' }, vus.map(t => h('li', { class: 'cb-cle--' + t[0] }, t[1]))), h('span', { class: 'cb-aide' }, 'Cliquez sur un câble pour le modifier.'), aide),
+      o.seuls.length ? h('p', { class: 'cb-seuls' }, h('b', null, 'Pas encore reliés : '), o.seuls.join(', ')) : null);
+  }
+  window.DIAGSAV_CABLAGE = { schema, typeDe };
+})();
