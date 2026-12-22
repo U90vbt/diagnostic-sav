@@ -33,6 +33,13 @@
     const parcours = (dep, c0) => { const file = dep.slice(); dep.forEach(n => { n.c = c0; }); while (file.length) { const n = file.shift(); for (const l of n.liens) { const o = l.a === n ? l.b : l.a; if (o.c == null) { o.c = n.c + 1; file.push(o); } } } };
     const sws = noeuds.filter(n => n.sw);
     if (sws.length) parcours(sws, 1);
+    else {   // sans switch : dans le sens du signal, si chaque câble avance d'une seule colonne
+      noeuds.forEach(n => { n.c = 0; });
+      const L = [...new Set(noeuds.flatMap(n => n.liens))];
+      for (let t = 0; t < noeuds.length; t++) for (const l of L) l.b.c = Math.max(l.b.c, l.a.c + 1);
+      for (const n of noeuds) if (!n.liens.some(l => l.b === n)) n.c = Math.min(...n.liens.map(l => l.b.c)) - 1;
+      if (L.some(l => l.b.c - l.a.c !== 1)) noeuds.forEach(n => { n.c = null; });
+    }
     for (const n of noeuds.slice().sort((a, b) => b.liens.length - a.liens.length)) if (n.c == null) parcours([n], sws.length ? 2 : 1);
     for (const n of noeuds) if (n.c === 2 && !n.sw && n.liens.every(l => (l.a === n ? l.b : l.a).sw)) n.c = 0;
     // sans rien d'autre à droite du switch, la moitié des appareils y passe

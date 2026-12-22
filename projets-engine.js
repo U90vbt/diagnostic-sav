@@ -85,6 +85,7 @@
   const toks = t => norm(t).split(' ').filter(x => x && !SMALL.has(x));
   const within = (a, b) => a.length > 0 && a.every(x => b.includes(x));
   const reperes = r => str(r.reperes).split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
+  const EXTERNE = /^(ordinateur|portable) d(u|'un) (presentateur|participant)$/;   // apporté par l'utilisateur : jamais dans la liste du matériel
   const FREE = /^(libres?|reserve|non cable|-|)$/;
 
   /** Lignes de matériel désignées par un nom de câblage. [] si aucune. */
@@ -244,7 +245,7 @@
     if (options.details && doubt.length) add('alerte', 'materiel', 'À confirmer : ' + some(doubt) + '.');
 
     // Câblage
-    const ends = [...p.ports.map(r => r.materiel), ...p.liaisons.flatMap(l => [l.de, l.vers])].filter(x => !FREE.test(norm(x)));
+    const ends = [...p.ports.map(r => r.materiel), ...p.liaisons.flatMap(l => [l.de, l.vers])].filter(x => !FREE.test(norm(x)) && !EXTERNE.test(norm(x)));
     const wired = new Set();
     for (const e of ends) {
       const hit = resolve(p, e);
@@ -371,7 +372,7 @@
   function autoCable(p, info, regles = []) {
     const no = ignored(p), same = (a, b) => norm(a) === norm(b);
     for (const k of ['switchs', 'ports', 'liaisons']) p[k] = p[k].filter(r => r.origine !== 'auto');
-    const rows = p.materiel.filter(r => norm(r.nom) && r.cable !== 'non').map(r => ({ r, i: info(r) || {}, noms: aliases(r) }));
+    const rows = p.materiel.filter(r => norm(r.nom) && r.cable !== 'non').map(r => ({ r, i: info(r) || {}, noms: aliases(r) })).filter(x => !x.i.sansCable);
     const isSw = x => !!x.i.sw;
     for (const x of rows.filter(isSw)) for (let n = 1; n <= Math.min(8, Math.max(1, qty(x.r))); n++) {
       const s = { nom: qty(x.r) > 1 ? x.r.nom + ' n°' + n : x.r.nom, ports: str(x.i.sw.ports), budget: str(x.i.sw.budget), origine: 'auto' };
@@ -383,14 +384,22 @@
     const linked = x => handmade.has(x.r) || p.liaisons.some(l => x.noms.some(n => same(n, l.de) || same(n, l.vers)));
     const direct = new Set();
     for (const g of regles) {
-      const pick = list => rows.filter(x => list.includes(x.i.famille) && (!g.marque || x.i.marque === g.marque));
-      if (g.sauf && pick(g.sauf).length) continue;
-      const A = pick(g.de), B = pick(g.vers).filter(x => !g.poe_out || x.i.poeOut);
+      const pick = (list, ids) => rows.filter(x => list.includes(x.i.famille) && (!g.marque || x.i.marque === g.marque) && (!ids || ids.includes(x.i.id)));
+      if ((g.sauf && pick(g.sauf).length) || (g.sauf_produits && rows.some(x => g.sauf_produits.includes(x.i.id)))) continue;
+      const B = pick(g.vers, g.produits_vers).filter(x => !g.poe_out || x.i.poeOut);
+      if (g.externe) {   // source apportée par l'utilisateur, si rien d'autre n'arrive déjà sur l'appareil
+        for (const b of B) {
+          const l = { de: g.externe, portDe: '', cable: g.cable, vers: b.r.nom, portVers: '', lot: '', note: g.note || '', origine: 'auto' };
+          if (!no.has(ignoreKey('liaisons', l)) && !p.liaisons.some(y => b.noms.some(n => same(n, y.vers)) && (same(y.de, g.externe) || g.sauf))) p.liaisons.push(l);
+        }
+        continue;
+      }
+      const A = pick(g.de, g.produits_de);
       if (!A.length || !B.length || (A.length > 1 && B.length > 1)) continue;     // plusieurs choix possibles : on ne devine pas
       for (const a of A) for (const b of B) {
         if (linked(a) && linked(b) && (handmade.has(a.r) || handmade.has(b.r) || p.liaisons.some(l => l.origine !== 'auto' && a.noms.concat(b.noms).some(n => same(n, l.de) || same(n, l.vers))))) continue;
         if (g.hors_reseau && a.i.reseau != null && b.i.reseau != null) continue;
-        const l = { de: a.r.nom, portDe: '', cable: g.cable, vers: b.r.nom, portVers: '', lot: '', note: '', origine: 'auto' };
+        const l = { de: a.r.nom, portDe: '', cable: g.cable, vers: b.r.nom, portVers: '', lot: '', note: g.note || '', origine: 'auto' };
         if (no.has(ignoreKey('liaisons', l)) || p.liaisons.some(y => (same(y.de, l.de) && same(y.vers, l.vers)) || (same(y.de, l.vers) && same(y.vers, l.de)))) continue;
         p.liaisons.push(l);
         if (g.poe_out) direct.add(a);
@@ -777,7 +786,7 @@
     }).filter(Boolean);
   }
 
-  const api = { options, reconnaitre, typeDemande, demande, reseauAudio, comparaison, existant, rolesOf, accessoire, explain, suggest, similar, sansRedite, filter, traitsOf, visible, rank, SCHEMA, ETAT, answered, stateOf, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, tailleDe, applyReco, autoCable, compat, verdict, applyFix, adapt, dismiss, rename, orphans, parseTable };
+  const api = { options, externe: x => EXTERNE.test(norm(x)), reconnaitre, typeDemande, demande, reseauAudio, comparaison, existant, rolesOf, accessoire, explain, suggest, similar, sansRedite, filter, traitsOf, visible, rank, SCHEMA, ETAT, answered, stateOf, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, tailleDe, applyReco, autoCable, compat, verdict, applyFix, adapt, dismiss, rename, orphans, parseTable };
   if (typeof window !== 'undefined') window.DIAGSAV_PROJETS_ENGINE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

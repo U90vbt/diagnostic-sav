@@ -327,7 +327,7 @@
   function tile(name) { const t = h('span', { class: 'pj-tile', 'aria-hidden': 'true' }); t.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (SVG[name] || SVG.box) + '</svg>'; return t; }
   const plain = t => A.normalize(t).replace(/[ .]/g, '');
   const bare = t => A.normalize(t).replace(/\b(de|du|des|la|le|les|a|en)\b/g, '').replace(/[ .]/g, '');   // « Micro de plafond » = « Micro plafond »
-  let book = null, facts = {}, net = { poe: new Map(), sw: new Map(), out: new Set() }, regCable = [], regFit = null, filtres = [], fonctions = [], criteres = [];
+  let book = null, facts = {}, net = { poe: new Map(), sw: new Map(), out: new Set() }, regCable = [], sansCable = [], regFit = null, filtres = [], fonctions = [], criteres = [];
   /** Catalogue prêt à chercher : [{ id, value, sub, mots, famille, groupe }] et accès par nom. */
   function catalogue() {
     if (book) return book;
@@ -349,7 +349,7 @@
     const get = async f => { try { return await A.loadJson('data/' + f + '.json'); } catch (err) { console.error('[Assistant AV]', err); return {}; } };
     try { await A.loadCatalogue(); } catch (err) { console.error('[Assistant AV]', err); }   // produits associés
     const [cat, con, out, pj] = await Promise.all(['catalogue', 'connectique', 'outils', 'projets'].map(get));
-    synonyms = cat.synonyms || {}; facts = cat.products || {}; regles = pj.incompatibilites || []; regCable = pj.raccordements || []; regFit = pj.compatibilite || null; filtres = pj.filtres || []; fonctions = pj.fonctions || []; criteres = pj.criteres || [];
+    synonyms = cat.synonyms || {}; facts = cat.products || {}; regles = pj.incompatibilites || []; regCable = pj.raccordements || []; sansCable = pj.sans_cable || []; regFit = pj.compatibilite || null; filtres = pj.filtres || []; fonctions = pj.fonctions || []; criteres = pj.criteres || [];
     conn = con;
     const POE = { poe: 'PoE', 'poe+': 'PoE+', 'poe++3': 'PoE++', 'poe++4': 'PoE++ type 4' };
     const poe = new Map(), sw = new Map(), outs = new Set(), R = pj.reseau || {};
@@ -374,7 +374,7 @@
   }
   function info(row) {
     const x = find(row);
-    return x ? { id: x.id, famille: x.famille, marque: x.p.brand, reseau: net.poe.has(x.id) ? net.poe.get(x.id) : null, sw: net.sw.get(x.id) || null, poeOut: net.out.has(x.id) } : null;
+    return x ? { id: x.id, famille: x.famille, marque: x.p.brand, reseau: net.poe.has(x.id) ? net.poe.get(x.id) : null, sw: net.sw.get(x.id) || null, poeOut: net.out.has(x.id), sansCable: sansCable.includes(x.id) } : null;
   }
 
   /* ---------- à quoi sert chaque appareil ---------- */
@@ -1082,11 +1082,11 @@
         const noms = [...p.ports.map(r => r.materiel), ...p.liaisons.flatMap(l => [l.de, l.vers]), ...p.switchs.map(x => x.nom)].filter(x => x.trim()), relies = new Set(noms.flatMap(n => E.resolve(p, n)));
         const el = K.schema(p, {
           rangee: trouve, stats: E.switchStats(p), ouvrir,
-          tuile: n => tile(n.r ? iconOf(n.r.row) : 'network'),
-          detail: n => n.r ? (find(n.r.row) || {}).sub || (fonctions.find(f => f.id === n.r.row.fonction) || {}).label || '' : 'Absent du matériel',
+          tuile: n => tile(n.r ? iconOf(n.r.row) : E.externe(n.nom) ? 'screen' : 'network'),
+          detail: n => n.r ? (find(n.r.row) || {}).sub || (fonctions.find(f => f.id === n.r.row.fonction) || {}).label || '' : E.externe(n.nom) ? 'Apporté par l\'utilisateur' : 'Absent du matériel',
           capacite: n => { if (!n.sw || n.absent || n.sw.used == null) return ''; const u = n.sw.used + n.liens.filter(l => l.kind === 'liaisons').length; return u + (n.sw.ports ? ' / ' + n.sw.ports : '') + ' ports' + (n.sw.budget && n.sw.watts ? ', ' + n.sw.watts.toLocaleString('fr-FR') + ' / ' + n.sw.budget + ' W' : ''); },
           fiche: n => sheet(ctx, n.r.row),
-          seuls: p.materiel.filter(r => r.nom.trim() && r.cable !== 'non' && !relies.has(r)).map(r => r.nom)
+          seuls: p.materiel.filter(r => r.nom.trim() && r.cable !== 'non' && !relies.has(r) && !(info(r) || {}).sansCable).map(r => r.nom)
         });
         fill(dessin, el);
         listes.classList.toggle('is-seul', !el); if (!el) listes.open = true;
@@ -1099,7 +1099,7 @@
           fields: [{ key: 'nom', label: 'Nom', list: 'pj-names' }, { key: 'ports', label: 'Nombre de ports', num: true }, { key: 'budget', label: 'Budget PoE (W)', num: true }] }), stats),
         block('Ports', '', rows(ctx, 'ports', { add: 'Ajouter un port', empty: 'Aucun appareil à brancher au réseau.', title: r => r.materiel, sub: r => [r.sw, r.usage, r.lieu, tag(r)].filter(Boolean).join(' · '), meta: r => [r.port || 'Port à choisir', r.poe].filter(Boolean).join('\n'),
           fields: [{ key: 'materiel', label: 'Équipement', list: 'pj-names' }, { key: 'port', label: 'Port', help: 'Un port ou une série : P1 à P3.' }, { key: 'poe', label: 'PoE par port', list: 'pj-poe' }, { more: true, key: 'sw', label: 'Switch (si plusieurs)', list: 'pj-switchs' }, { more: true, key: 'usage', label: 'Usage' }, { more: true, key: 'lieu', label: 'Emplacement' }] })),
-        block('Liaisons directes', '', rows(ctx, 'liaisons', { add: 'Ajouter une liaison', empty: 'Aucune liaison connue entre ces appareils.', title: r => r.de || r.vers ? (r.de || '?') + ' → ' + (r.vers || '?') : '', sub: r => [[r.portDe, r.portVers].filter(Boolean).join(' → '), tag(r)].filter(Boolean).join(' · '), meta: r => r.cable,
+        block('Liaisons directes', '', rows(ctx, 'liaisons', { add: 'Ajouter une liaison', empty: 'Aucune liaison connue entre ces appareils.', title: r => r.de || r.vers ? (r.de || '?') + ' → ' + (r.vers || '?') : '', sub: r => [[r.portDe, r.portVers].filter(Boolean).join(' → '), r.note, tag(r)].filter(Boolean).join(' · '), meta: r => r.cable,
           fields: [{ key: 'de', label: 'De', list: 'pj-names' }, { key: 'vers', label: 'Vers', list: 'pj-names' }, { key: 'cable', label: 'Câble' }, { more: true, key: 'portDe', label: 'Port de départ' }, { more: true, key: 'portVers', label: 'Port d\'arrivée' }, { more: true, key: 'note', label: 'Remarque' }] })),
         ctx.p.ignore ? h('p', { class: 'pj-hint' }, 'Des propositions ont été supprimées. ', h('button', { type: 'button', class: 'footer__link', onclick: () => { ctx.p.ignore = ''; ctx.gear(); } }, 'Les proposer à nouveau')) : null];
       fill(listes, h('summary', { class: 'pfold__head' }, h('span', { class: 'pfold__title' }, 'Détail des branchements')), h('div', { class: 'pfold__body' }, blocs));

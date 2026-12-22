@@ -128,6 +128,14 @@ let threw = false; try { E.clean({ a: 1 }); } catch { threw = true; } ok('fichie
   ok('Teams Rooms : pas deux systèmes', /double emploi.*remplacer Barco/.test(txt([[V, 1], ['barco-clickshare-hub-core', 1]], 'teams-doublon')) && !txt([['huddly-c1', 1], ['barco-clickshare-hub-core', 1]], 'teams-doublon'));
   { const n = (q, taille) => ({ bloc: 'Affichage', marque: 'Sharp/NEC', modele: 'Série ME2', qte: q, taille, repere: '' }), r = E.applyReco(E.create({ nom: 'N' }), { niveau: 'x', besoin: [], points: [], liaisons: [], nomenclature: [n(2, 75), n(1, 55)] }, '', '').projet.materiel;
     ok('tailles gardées dans le projet', r.length === 1 && r[0].qte === '3' && E.tailleDe(r[0]) === '2 × 75 et 1 × 55 pouces' && E.tailleDe({ qte: '4', taille: r[0].taille }) === '75 et 55 pouces', r); }
+  { const li = l => mk(l.map(id => [id, 1])).liaisons.map(z => z.de + ' > ' + z.vers + ' : ' + z.cable), a = (n, l, ...att) => ok('câblage : ' + n, att.every(z => li(l).some(y => y.includes(z))) && li(l).length === att.length);
+    a('ClickShare sur la visio', ['barco-clickshare-c-5-c-10-gen-2', 'yealink-mvc-s50', 'yealink-meetingdisplay'], 'C-5 / C-10 Gen 2 > Yealink MVC S50 : HDMI', 'MVC S50 > Yealink MeetingDisplay : HDMI');
+    a('ClickShare sur l\'écran si la visio n\'a pas d\'entrée', ['barco-clickshare-c-5-c-10-gen-2', 'yealink-a40', 'yealink-meetingdisplay'], 'C-5 / C-10 Gen 2 > Yealink MeetingDisplay : HDMI', 'A40 > Yealink MeetingDisplay : HDMI');
+    a('projecteur seul : ordinateur du présentateur', ['epson-eb-l890e'], 'Ordinateur du présentateur > Epson EB-L890E : HDMI');
+    a('micros sans fil sur l\'ampli-mélangeur', ['shure-slxd', 'cloud-serie-mpa'], 'SLXD > Cloud Série MPA : Audio (XLR)');
+    a('micros sans fil sur le processeur d\'abord', ['shure-slxd', 'cloud-serie-mpa', 'biamp-tesiraforte-x'], 'SLXD > Biamp TesiraFORTE X : XLR', 'TesiraFORTE X > Cloud Série MPA');
+    a('régie : caméra, ordinateur, projecteur', ['panasonic-aw-ue20', 'pixelhue-s16', 'barco-g62-w9'], 'AW-UE20 > PixelHue S16 : SDI', 'présentateur > PixelHue S16', 'S16 > Barco G62-W9');
+    ok('ordinateur du présentateur : pas une erreur', !E.check(mk([['epson-eb-l890e', 1]])).some(z => /présentateur/.test(z.texte || z.message || JSON.stringify(z)))); }
   const go = p => E.adapt(p, info, C, nom, marque, () => E.autoCable(p, info, PJ.raccordements));
   let p = mk([[S, 1], [M, 2], ['shure-a900-r-gm', 2], [X, 1]], 'reco'); p.materiel[1].qte = '11'; p.materiel[1].origine = ''; E.autoCable(p, info, PJ.raccordements);
   const d = go(p);

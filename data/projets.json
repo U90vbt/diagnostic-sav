@@ -163,6 +163,8 @@
     ],
     "produits": {
       "q-sys-nv-21-hu": "45 W",
+      "sonos-era-100-pro": "PoE+",
+      "arec-ls-410": "",
       "visionary-e5100-d5100": "PoE",
       "visionary-d5000": "PoE",
       "visionary-duet5": "",
@@ -193,101 +195,25 @@
       "q-sys-nc-20x60": "PoE"
     }
   },
+  "sans_cable": ["yealink-roomsensor"],
   "raccordements": [
-    {
-      "de": [
-        "micro-conference"
-      ],
-      "vers": [
-        "dsp"
-      ],
-      "marque": "Biamp",
-      "poe_out": true,
-      "cable": "Cat 6 (PoE du processeur)"
-    },
-    {
-      "de": [
-        "camera-usb"
-      ],
-      "vers": [
-        "visio"
-      ],
-      "cable": "USB"
-    },
-    {
-      "de": [
-        "dsp"
-      ],
-      "vers": [
-        "visio"
-      ],
-      "cable": "USB"
-    },
-    {
-      "de": [
-        "visio"
-      ],
-      "vers": [
-        "ecran",
-        "videoprojecteur",
-        "ecran-interactif",
-        "led-tout-en-un"
-      ],
-      "cable": "HDMI"
-    },
-    {
-      "de": [
-        "presentation-sans-fil",
-        "lecteur-media"
-      ],
-      "vers": [
-        "ecran",
-        "videoprojecteur",
-        "ecran-interactif",
-        "led-tout-en-un"
-      ],
-      "sauf": [
-        "visio"
-      ],
-      "cable": "HDMI"
-    },
-    {
-      "de": [
-        "micro-hf"
-      ],
-      "vers": [
-        "dsp"
-      ],
-      "cable": "XLR"
-    },
-    {
-      "de": [
-        "interface-audio-reseau"
-      ],
-      "vers": [
-        "ampli"
-      ],
-      "cable": "Audio ligne"
-    },
-    {
-      "de": [
-        "dsp"
-      ],
-      "vers": [
-        "ampli"
-      ],
-      "hors_reseau": true,
-      "cable": "Audio ligne"
-    },
-    {
-      "de": [
-        "ampli"
-      ],
-      "vers": [
-        "enceinte"
-      ],
-      "cable": "Câble haut-parleur"
-    }
+    {"de": ["micro-conference"], "vers": ["dsp"], "marque": "Biamp", "poe_out": true, "cable": "Cat 6 (PoE du processeur)"},
+    {"de": ["camera-usb"], "vers": ["visio"], "cable": "USB"},
+    {"de": ["dsp"], "vers": ["visio"], "cable": "USB"},
+    {"de": ["visio"], "vers": ["ecran", "videoprojecteur", "ecran-interactif", "led-tout-en-un"], "cable": "HDMI"},
+    {"de": ["presentation-sans-fil"], "produits_de": ["barco-clickshare-c-5-c-10-gen-2", "barco-clickshare-cx-20-cx-30-gen-2", "barco-clickshare-cx-50-gen-2", "biamp-max-connect"], "vers": ["visio"], "produits_vers": ["neat-neat-bar-2", "neat-neat-bar-pro", "neat-neat-board-pro", "yealink-mvc-s40", "yealink-mvc-s50", "yealink-mvc-s80", "yealink-mvc-s90", "yealink-meetingboard-pro-65", "yealink-meetingboard-pro-86", "yealink-meetingboard-c-65-75", "yealink-mcore-4"], "cable": "HDMI", "note": "Sur l'entrée HDMI du système de visio", "source": "https://www.barco.com/en/support/knowledge-base/clickshare-base-wireless-presentation-using-c-cx-devices-and-logitech-collabos-bars-in-appliance-only-mode"},
+    {"de": ["presentation-sans-fil"], "produits_de": ["barco-clickshare-c-5-c-10-gen-2", "barco-clickshare-cx-20-cx-30-gen-2", "barco-clickshare-cx-50-gen-2", "biamp-max-connect"], "vers": ["ecran", "videoprojecteur", "ecran-interactif", "led-tout-en-un"], "sauf_produits": ["neat-neat-bar-2", "neat-neat-bar-pro", "neat-neat-board-pro", "yealink-mvc-s40", "yealink-mvc-s50", "yealink-mvc-s80", "yealink-mvc-s90", "yealink-meetingboard-pro-65", "yealink-meetingboard-pro-86", "yealink-meetingboard-c-65-75", "yealink-mcore-4"], "cable": "HDMI", "note": "Sur une entrée HDMI libre de l'écran"},
+    {"de": ["presentation-sans-fil"], "produits_de": ["yealink-mshare-e2"], "vers": ["visio"], "cable": "USB"},
+    {"de": ["lecteur-media"], "vers": ["ecran", "videoprojecteur", "ecran-interactif", "led-tout-en-un"], "sauf": ["visio"], "cable": "HDMI"},
+    {"de": ["camera-ptz"], "produits_de": ["panasonic-aw-ue20", "panasonic-aw-ue50", "aver-tr615"], "vers": ["regie-captation"], "produits_vers": ["pixelhue-s16"], "cable": "SDI", "source": "https://www.logando.de/wp-content/uploads/2026/01/S16-4K-Live-Production-Switcher-Specifications-V1.1.0.pdf"},
+    {"de": ["regie-captation"], "produits_de": ["pixelhue-s16"], "vers": ["ecran", "videoprojecteur", "ecran-interactif", "led-tout-en-un"], "cable": "HDMI", "source": "https://www.logando.de/wp-content/uploads/2026/01/S16-4K-Live-Production-Switcher-Specifications-V1.1.0.pdf"},
+    {"externe": "Ordinateur du présentateur", "vers": ["regie-captation"], "produits_vers": ["pixelhue-s16"], "cable": "HDMI"},
+    {"externe": "Ordinateur du présentateur", "vers": ["ecran", "videoprojecteur", "ecran-interactif", "led-tout-en-un"], "sauf": ["visio", "presentation-sans-fil", "lecteur-media", "commutateur-video", "processeur-mur", "av-ip"], "sauf_produits": ["pixelhue-s16"], "cable": "HDMI", "note": "Prolongateur à prévoir si l'écran est loin"},
+    {"de": ["micro-hf"], "vers": ["dsp"], "cable": "XLR"},
+    {"de": ["micro-hf"], "vers": ["ampli"], "produits_vers": ["cloud-serie-mpa", "dynacord-u120-1m"], "sauf": ["dsp"], "cable": "Audio (XLR)", "note": "Sur une entrée micro de l'ampli-mélangeur", "source": "https://cloud.co.uk/uploads/2022/01/MPA Series_Datasheet_v3_EN.pdf"},
+    {"de": ["interface-audio-reseau"], "vers": ["ampli"], "cable": "Audio ligne"},
+    {"de": ["dsp"], "vers": ["ampli"], "hors_reseau": true, "cable": "Audio ligne"},
+    {"de": ["ampli"], "vers": ["enceinte"], "cable": "Câble haut-parleur"}
   ],
   "compatibilite": {
     "note": "Capacités relevées dans les fiches du catalogue (decisions.json, catalogue.json). switchs : ports RJ45, ports PoE, watts par port, budget. option : budget dépendant d'un module d'alimentation, jamais proposé d'office.",
