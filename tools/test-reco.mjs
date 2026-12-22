@@ -62,5 +62,17 @@ for (const [t, p] of [[55, 'philips-serie-4050q'], [86, 'philips-serie-4050q'], 
 eq('caméras', items(reu('table', 'libre', { camera: 'ptz', nb_cameras: 3 }), 'essentiel').filter(x => /ptz/.test(x[0])), [['aver-ptz211', 3]]);
 eq('caméra du système', items(reu('table', 'libre', { camera: 'systeme', nb_cameras: 3 }), 'essentiel').filter(x => /ptz|lindy|iq/.test(x[0])), []);
 eq('captation : nombre par défaut ou choisi', [undefined, 4].map(nb_cameras => items(conf('table', { captation: 'oui', ...(nb_cameras ? { nb_cameras } : {}) }), 'confort').find(x => /ue50/.test(x[0]))[1]), [2, 4]);
+const ecrans = (l, o = {}) => reu('table', 'libre', { type_affichage: 'ecran', nb_ecrans: 3, tailles_ecrans: l, ...o }), vus = (rep, n) => avec(rep, n).modules.filter(m => /^(affichage|ecrans)$/.test(m.id)).flatMap(m => m.items).map(x => [x.product, x.qty, x.taille]);
+eq('une taille par écran', vus(ecrans('75-55-75'), 'confort'), [['sharp-serie-me2', 2, 75], ['sharp-serie-me2', 1, 55]]);
+eq('98 pouces à part', vus(ecrans('98-55-55'), 'essentiel'), [['iiyama-le9864uhs-b1ag', 1, 98], ['philips-serie-4050q', 2, 55]]);
+eq('un écran selon la salle', vus(ecrans('75-75-0'), 'confort').map(x => x[1]), [2, 1]);
+eq('un seul bloc, clés distinctes', (m => [m.length, new Set(m[0].items.map(x => x.key)).size])(avec(ecrans('75-55-75'), 'confort').modules.filter(m => m.id === 'affichage')), [1, 2]);
+eq('plus d\'écrans que de tailles : complété', vus(ecrans('75-55', { nb_ecrans: 4 }), 'confort').reduce((t, x) => t + x[1], 0), 4);
+eq('liste illisible ignorée', ['75-x', '75-999', '75'].map(t => 'tailles_ecrans' in E.cleanAnswers(data, ecrans(t))), [false, false, false]);
+eq('conférence, projecteur et écrans : un seul projecteur', (l => [l.filter(x => /epson|barco-g/.test(x[0])).length, l.filter(x => /philips|sharp/.test(x[0])).length])(items(conf('table', { type_affichage: 'deux', nb_ecrans: 2, tailles_ecrans: '55-75' }), 'confort')), [1, 2]);
+eq('le plus petit écran est contrôlé', avec(ecrans('86-43-86', { longueur: 5 }), 'confort').alerts.some(x => /Écran de 43 pouces/.test(x.message)), true);
+for (const o of [{}, { marque_visio: 'yealink' }, { ecosysteme: 'yealink' }]) eq('plus de 16 personnes : pas de MVC S50 ' + JSON.stringify(o), ['essentiel', 'confort', 'premium'].map(n => refs(reu('plafond', o.ecosysteme || 'libre', { jauge: 40, ...o }), n).includes('yealink-mvc-s50')), [false, false, false]);
+eq('12 personnes : MVC S50', refs(reu('plafond', 'libre', { jauge: 12 })).includes('yealink-mvc-s50'), true);
+eq('un seul système Teams Rooms', ['libre', 'neat', 'aver', 'biamp', 'huddly'].map(m => ['confort', 'premium'].some(n => (l => l.some(x => /-mvc-/.test(x)) && l.includes('barco-clickshare-hub-core'))(refs(reu('table', m, { jauge: 12 }), n)))), [false, false, false, false, false]);
 console.log(ok + '/' + (ok + ko) + ' tests réussis');
 process.exit(ko ? 1 : 0);

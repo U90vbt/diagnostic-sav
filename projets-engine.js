@@ -12,7 +12,7 @@
   const SCHEMA = {
     besoins:   ['exigence', 'solution', 'etat', 'lien'],   // lien : repris par le matériel que cette exigence demande
     choix:     ['sujet', 'retenu', 'ecarte', 'pourquoi', 'date', 'origine'],
-    materiel:  ['lot', 'nom', 'reperes', 'qte', 'prix', 'fourni', 'cable', 'etat', 'remarque', 'fonction', 'lien', 'origine'],
+    materiel:  ['lot', 'nom', 'reperes', 'qte', 'prix', 'fourni', 'cable', 'etat', 'remarque', 'fonction', 'lien', 'origine', 'taille'],   // taille : « 2 × 75, 1 × 55 » (pouces)
     switchs:   ['nom', 'ports', 'budget', 'origine'],
     ports:     ['sw', 'port', 'materiel', 'poe', 'usage', 'lieu', 'origine'],
     liaisons:  ['de', 'portDe', 'cable', 'vers', 'portVers', 'lot', 'note', 'origine'],
@@ -340,10 +340,10 @@
       const nom = [n.marque, n.modele].filter(Boolean).join(' '), k = norm(nom), q = num(n.qte) || 1, rep = n.repere && norm(n.repere) !== k ? n.repere : '';
       if (has.has(k)) { if (!kept.includes(nom)) kept.push(nom); continue; }
       const twin = added.find(r => norm(r.nom) === k);
-      if (twin) { twin.qte = String(qty(twin) + q); if (rep && !reperes(twin).includes(rep)) twin.reperes = [...reperes(twin), rep].join(', '); continue; }
+      if (twin) { twin.qte = String(qty(twin) + q); if (n.taille) twin.taille = [twin.taille, q + ' × ' + n.taille].filter(Boolean).join(', '); if (rep && !reperes(twin).includes(rep)) twin.reperes = [...reperes(twin), rep].join(', '); continue; }
       const prev = old.find(r => norm(r.nom) === k);
-      added.push(prev ? Object.assign({}, prev, { qte: String(q), reperes: rep })
-        : { lot: n.bloc.replace(/ · salle \d+$/i, ''), nom, reperes: rep, qte: String(q), etat: n.statut ? 'confirmer' : '', cable: n.type === 'Hors catalogue' || d.nomenclature.some(x => x.inclus === 'Inclus dans ' + nom) ? 'non' : '', remarque: [n.pourquoi, n.inclus, n.source].filter(Boolean).join(' · '), origine: 'reco' });
+      added.push(prev ? Object.assign({}, prev, { qte: String(q), reperes: rep, taille: n.taille ? q + ' × ' + n.taille : '' })
+        : { lot: n.bloc.replace(/ · salle \d+$/i, ''), nom, reperes: rep, qte: String(q), etat: n.statut ? 'confirmer' : '', cable: n.type === 'Hors catalogue' || d.nomenclature.some(x => x.inclus === 'Inclus dans ' + nom) ? 'non' : '', remarque: [n.pourquoi, n.inclus, n.source].filter(Boolean).join(' · '), origine: 'reco', taille: n.taille ? q + ' × ' + n.taille : '' });
     }
     const choix = { sujet: 'Base matérielle proposée', retenu: 'Niveau ' + d.niveau, pourquoi: d.besoin.map(([q, a]) => q + ' ' + a).join(' ; '), date, origine: 'reco' };
     const points = d.points.filter(x => x[0] === 'Bloquant' || x[0] === 'À vérifier').map(x => ({ texte: x[1], avec: 'Interne' })).filter(x => !p.reserves.some(r => norm(r.texte) === norm(x.texte)));
@@ -356,6 +356,13 @@
   /* ---------------- Câblage préparé d'après le matériel ---------------- */
   const ignoreKey = (kind, r) => kind + '|' + (kind === 'liaisons' ? norm(r.de) + '|' + norm(r.vers) : norm(kind === 'ports' ? r.materiel : r.nom));
   const ignored = p => new Set(p.ignore.split('\n').filter(Boolean));
+  /** « 2 × 75 et 1 × 55 pouces » ; sans le détail si la quantité a été changée depuis. */
+  function tailleDe(r) {
+    const l = [...String(r.taille || '').matchAll(/(\d+) × (\d+)/g)].map(m => [Number(m[1]), m[2]]);
+    if (!l.length) return '';
+    const juste = l.length > 1 && l.reduce((t, x) => t + x[0], 0) === qty(r);
+    return l.map(x => (juste ? x[0] + ' × ' : '') + x[1]).join(' et ') + ' pouces';
+  }
   /** Une proposition supprimée ne revient pas. */
   function dismiss(p, kind, r) { p.ignore = [...ignored(p).add(ignoreKey(kind, r))].join('\n'); }
   /** Recalcule les lignes proposées (origine « auto ») ; celles saisies, modifiées ou issues d'une recommandation restent.
@@ -517,6 +524,19 @@
     else if (nHp && amp.length && amp.every(x => C.amplis[x.i.id]) && nHp > amp.reduce((t, x) => t + C.amplis[x.i.id] * x.q, 0)) {
       const n = Math.ceil(nHp / C.amplis[big]);
       add('alerte', 'amplis', nHp + ' enceintes pour ' + names(amp) + ' : compter un ampli pour ' + C.amplis[big] + ' enceintes (repère du site, à vérifier selon la puissance).', amp.length > 1 ? null : amp[0].i.id === big ? { type: 'quantite', row: amp[0].r, qte: n, auto: true } : swapTo(amp[0], big, true, n));
+    }
+
+    // Teams Rooms : nombre d'écrans et de caméras admis par Microsoft
+    const T = C.teams_rooms, mtr = T ? of(T.systemes) : [];
+    if (mtr.length) {
+      const fam = l => rows.filter(x => l.includes(x.i.famille)), vus = sum(fam(['ecran', 'ecran-interactif', 'led-tout-en-un', 'videoprojecteur'])), max = T.ecrans * sum(mtr);
+      const partage = fam(['commutateur-video', 'av-ip']).length || rows.some(x => !x.i.id && /distribut|splitter|matrice/.test(norm(x.r.nom + ' ' + x.r.remarque)));
+      if (vus > max && !partage) add('erreur', 'teams-ecrans', names(mtr) + ' : Teams Rooms affiche sur ' + max + ' écrans au maximum, il y en a ' + vus + '. Les autres peuvent seulement recopier une image, avec un distributeur HDMI à ajouter. Source : ' + T.source_ecrans + '.');
+      const hub = of(T.doublons)[0];
+      if (hub) add('erreur', 'teams-doublon', hub.r.nom + ' est déjà un système Teams Rooms complet : il fait double emploi avec ' + names(mtr) + '. Source : ' + T.source_doublons + '.', swapTo(hub, T.partage));
+      const cam = fam(['camera-usb', 'camera-ptz']).filter(x => !T.cameras_du_systeme.includes(x.i.id)), nCam = sum(cam);
+      if (nCam > T.cameras * sum(mtr)) add('erreur', 'teams-cameras', nCam + ' caméras : Teams Rooms en accepte ' + T.cameras + ' au maximum. Source : ' + T.source_cameras + '.');
+      else if (nCam) add('alerte', 'teams-cameras', names(cam) + ' avec ' + names(mtr) + ' : chaque caméra se branche en USB sur le mini-PC. Teams ne montre pas en même temps une caméra à cadrage intelligent multi-flux et d\'autres caméras : prévoir de choisir l\'image sur la console. Source : ' + T.source_cameras + '.');
     }
 
     for (const a of C.accessoires) {
@@ -749,7 +769,7 @@
     }).filter(Boolean);
   }
 
-  const api = { options, reconnaitre, typeDemande, demande, reseauAudio, comparaison, existant, rolesOf, accessoire, explain, suggest, similar, sansRedite, filter, traitsOf, visible, rank, SCHEMA, ETAT, answered, stateOf, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, applyReco, autoCable, compat, verdict, applyFix, adapt, dismiss, rename, orphans, parseTable };
+  const api = { options, reconnaitre, typeDemande, demande, reseauAudio, comparaison, existant, rolesOf, accessoire, explain, suggest, similar, sansRedite, filter, traitsOf, visible, rank, SCHEMA, ETAT, answered, stateOf, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, tailleDe, applyReco, autoCable, compat, verdict, applyFix, adapt, dismiss, rename, orphans, parseTable };
   if (typeof window !== 'undefined') window.DIAGSAV_PROJETS_ENGINE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

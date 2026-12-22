@@ -339,7 +339,7 @@
   const find = row => catalogue().by.get(plain(row.nom));
   const groupOf = row => { const x = find(row); return x ? x.groupe : 'Autres'; };
   const iconOf = row => { const x = find(row); return x ? FAMILY_ICON[x.famille] : 'box'; };
-  const describe = row => { const x = find(row); return x ? x.sub : row.remarque; };
+  const describe = row => { const x = find(row); return [E.tailleDe(row), x ? x.sub : row.remarque].filter(Boolean).join(' · '); };
   /** Données du catalogue, du réseau et des raccordements (une seule fois). */
   let conn = {};
   /** Ports de l'appareil ; pour un switch, sa capacité est déjà donnée. */
@@ -881,7 +881,7 @@
     const add = h('button', { type: 'button', class: 'btn btn--small', onclick: () => picker(ctx, { existant: true }) }, list.length ? 'Ajouter' : 'Indiquer le matériel en place');
     const item = row => {
       const x = find(row), id = 'pj-f-' + ctx.p.materiel.indexOf(row);
-      return h('li', { class: 'pj-item' }, h('button', { type: 'button', class: 'pj-item__open', onclick: () => sheet(ctx, row) }, tile(iconOf(row)), h('span', { class: 'pj-item__main' }, h('span', { class: 'pj-item__name' }, row.nom), x ? h('span', { class: 'pj-item__type' }, capacite(x.id) || x.sub) : null)),
+      return h('li', { class: 'pj-item' }, h('button', { type: 'button', class: 'pj-item__open', onclick: () => sheet(ctx, row) }, tile(iconOf(row)), h('span', { class: 'pj-item__main' }, h('span', { class: 'pj-item__name' }, row.nom), x ? h('span', { class: 'pj-item__type' }, capacite(x.id) || describe(row)) : null)),
         x ? null : h('select', { id, class: 'pj-pill', 'aria-label': 'Fonction de ' + row.nom, onchange: e => { row.fonction = e.target.value; ctx.gear(); } }, h('option', { value: '' }, 'À quoi il sert ?'), fonctions.map(f => h('option', { value: f.id, selected: f.id === row.fonction ? true : null }, f.label))),
         stepper(row, () => ctx.gear(), () => drop(ctx, row)), h('button', { type: 'button', class: 'pj-close pj-ask__del pj-item__del', title: 'Retirer', 'aria-label': 'Retirer ' + row.nom, onclick: () => drop(ctx, row) }, '✕'));
     };

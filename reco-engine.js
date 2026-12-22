@@ -216,6 +216,9 @@
       if (q.type === 'nombre') {
         const n = Number(String(v).replace(',', '.'));
         if (isFinite(n)) out[q.id] = n;
+      } else if (q.type === 'liste') {   // une valeur par appareil : « 75-75-0 », 0 = sans préférence
+        const l = String(v).split('-').map(Number);
+        if (/^\d+(-\d+)+$/.test(String(v)) && l.length <= 20 && l.every(n => !n || (n >= q.min && n <= q.max))) out[q.id] = l.join('-');
       } else if ((q.options || []).some(o => o.id === v)) out[q.id] = v;
     }
     return out;
@@ -245,6 +248,9 @@
     const params = data.parametres || {};
     const values = Object.assign({}, answers);
     const env = { values, params, niveau };
+    // une taille par écran : le nombre d'écrans fait foi ; les contrôles portent sur le plus petit
+    const tailles = values.tailles_ecrans && values.nb_ecrans > 1 ? Array.from({ length: values.nb_ecrans }, (_, i) => Number(String(values.tailles_ecrans).split('-')[i]) || 0) : [];
+    if (tailles.length) { values.taille_ecran = Math.min(...tailles.filter(Boolean)); if (!isFinite(values.taille_ecran)) delete values.taille_ecran; }
     const n = roomsCount(data, env);
     const maitre = Math.min(Math.max(1, Math.round(values.salle_maitre || 1)), Math.max(1, n));
     const rooms = Array.from({ length: n }, (_, i) => i + 1);
@@ -270,7 +276,7 @@
     }
     const modules = [];
     const alerts = [];
-    const runModule = (m, e, k) => {
+    const runModule = (m, e, k, t) => {
       const matched = (m.regles || []).filter(r => test(r.si, e) && (!r.niveaux || !r.niveaux.length || r.niveaux.includes(niveau)));
       const used = m.mode === 'toutes' ? matched : matched.slice(0, 1);
       const items = [];
@@ -280,7 +286,7 @@
           const q = value(it.qte == null ? 1 : it.qte, e);
           const qty = q === undefined ? it.sinon || 1 : Math.max(0, Math.round(q));
           if (!qty) return;
-          const key = m.id + (k ? '@' + k : '') + ':' + (m.regles || []).indexOf(r) + ':' + i;
+          const key = m.id + (k ? '@' + k : '') + (t === undefined ? '' : '#' + t) + ':' + (m.regles || []).indexOf(r) + ':' + i;
           let base = it.produit || null, auto = null;
           // marque imposée : remplacement automatique dans la même famille (blocs « filtre_marque »)
           if (base && brand && m.filtre_marque && !it.hors_marque && ctx.products && ctx.products.get) {
@@ -296,7 +302,7 @@
           // marque demandée pour ce type de produit : elle passe avant la marque générale
           const pr = base && ctx.products && ctx.products.get && ctx.products.get(base), want = pr && types.find(x => x.familles.includes(pr.family));
           if (want) {
-            const eq = want.equivalents.find(x => x.de.includes(base) && want.marque in x.vers && test(x.si, e)), taille = values.taille_ecran || values.diagonale_pouces || 0;
+            const eq = want.equivalents.find(x => x.de.includes(base) && want.marque in x.vers && test(x.si, e)), taille = e.values.taille_ecran || values.diagonale_pouces || 0;
             if (pr.brand === want.marque) vus.add(want.question);
             else if (eq && !(want.max && taille > want.max[want.marque])) { vus.add(want.question); if (!eq.vers[want.marque]) return; auto = auto || base; base = eq.vers[want.marque]; }
           }
@@ -304,16 +310,23 @@
           // remplacement par un modèle à la couverture différente : quantité recalculée (meta.quantites)
           const law = (swapped || base) !== it.produit && ((data.meta || {}).quantites || {})[swapped || base], again = law ? value(law, e) : undefined;
           const mine = ctx.quantites && ctx.quantites[niveau + '|' + key];   // quantité réglée à la main
-          items.push({ key, product: swapped || base, original: base, auto, qty: mine || (again === undefined ? qty : again), why: fill(it.pourquoi, e),
+          items.push({ key, product: swapped || base, original: base, auto, qty: mine || (again === undefined ? qty : again), why: fill(it.pourquoi, e), taille: (m.par_taille && test(m.par_taille, e) && e.values.taille_ecran) || null,
             libelle: it.libelle ? fill(it.libelle, e) : null, repere: subRoom(it.repere, k, maitre) || null, zone: subRoom(it.zone, k, maitre) || null,
             role: it.role || null, salle: k || null, inclus: it.inclus || null, source: it.source || null, status: it.status || null });
         });
         if (r.note) notes.push(fill(r.note, e));
       });
-      if (items.length || notes.length) modules.push({ id: m.id + (k ? '@' + k : ''), titre: k ? m.titre + ' · salle ' + k : m.titre, salle: k || null, items, notes });
+      const meme = t !== undefined && modules.find(x => x.id === m.id);   // même bloc, autre taille d'écran
+      if (meme) { meme.items.push(...items); meme.notes.push(...notes.filter(x => !meme.notes.includes(x))); }
+      else if (items.length || notes.length) modules.push({ id: m.id + (k ? '@' + k : ''), titre: k ? m.titre + ' · salle ' + k : m.titre, salle: k || null, items, notes });
     };
     for (const m of data.modules || []) {
       if (m.par_salle) for (const k of rooms) runModule(m, { values, params, niveau, salle: k }, k);
+      else if (tailles.length && m.par_taille && test(m.par_taille, env)) for (const t of new Set(tailles)) {
+        const v = Object.assign({}, values, { taille_ecran: t, nb_ecrans: tailles.filter(x => x === t).length });
+        if (!t) delete v.taille_ecran;
+        runModule(m, { values: v, params, niveau }, null, t);
+      }
       else runModule(m, env, null);
     }
     if (ctx.products && ctx.products.get) for (const t of types) if (answers[t.question] && !vus.has(t.question)) alerts.push({ niveau: 'alerte', message: t.label + ' : pas de modèle ' + t.marque + ' adapté à cette configuration. Le choix conseillé est gardé.' });
@@ -431,6 +444,8 @@
     const products = ctx.products || new Map();
     const label = pid => { const p = products.get && products.get(pid); return p ? (p.brand + ' ' + p.model) : pid; };
     if (c.type === 'regle') {
+      const a = l => all.some(it => l.includes(it.product));   // règle propre à certains produits, ou sans objet avec eux
+      if ((c.avec_produit && !a(c.avec_produit)) || (c.sauf_produit && a(c.sauf_produit))) return out;
       if (test(c.si, env)) out.push({ niveau: c.niveau || 'alerte', message: fill(c.message, env), source: c.source });
       return out;
     }
@@ -604,7 +619,8 @@
         if (q.min != null && q.max != null && Number(q.min) > Number(q.max)) w.push(where + ' : minimum supérieur au maximum.');
         checkExpr(q.propose, where + ' (valeur proposée)', known);
         if (q.ou && !questions(data).some(x => x.id === q.ou)) w.push(where + ' : question « ' + q.ou + ' » inconnue (ou).');
-      } else w.push(where + ' : type « ' + q.type + ' » inconnu (choix ou nombre).');
+      } else if (q.type === 'liste') { if (!qIds.has(q.pour)) w.push(where + ' : question « ' + q.pour + ' » inconnue (pour).'); }
+      else w.push(where + ' : type « ' + q.type + ' » inconnu (choix, nombre ou liste).');
       checkExpr(q.si, where + ' (condition d\'affichage)', known);
       qIds.add(q.id); known.add(q.id);
       if (q.par_salle) for (let k = 1; k <= roomsMax(data); k++) { known.add(q.id + '_' + k); qIds.add(q.id + '_' + k); }
@@ -638,6 +654,7 @@
       else if (mIds.has(m.id)) w.push(where + ' : identifiant « ' + m.id + ' » en double.');
       mIds.add(m.id);
       if (!m.titre) w.push(where + ' : titre manquant.');
+      checkExpr(m.par_taille, where + ' (par_taille)', known);
       (m.regles || []).forEach((r, j) => {
         const rw = where + ', règle ' + (j + 1);
         checkExpr(r.si, rw + ' (condition)', known);
@@ -660,7 +677,7 @@
     });
     (data.controles || []).forEach((c, i) => {
       const where = 'Contrôle ' + (i + 1) + ' (' + (c.type || '?') + ')';
-      if (c.type === 'regle') { checkExpr(c.si, where, known); if (!c.message) w.push(where + ' : message manquant.'); }
+      if (c.type === 'regle') { checkExpr(c.si, where, known); if (!c.message) w.push(where + ' : message manquant.'); [...(c.avec_produit || []), ...(c.sauf_produit || [])].forEach(id => { if (!hasProduct(id)) w.push(where + ' : produit inconnu du catalogue (« ' + id + ' »).'); }); }
       else if (c.type === 'reseau' || c.type === 'longueur') { if (!qIds.has(c.question)) w.push(where + ' : question « ' + c.question + ' » inconnue.'); }
       else if (c.type === 'unicite') { if (!c.role) w.push(where + ' : rôle manquant.'); if (!c.message) w.push(where + ' : message manquant.'); checkExpr(c.si, where, known); }
       else if (c.type !== 'poe' && c.type !== 'ports') w.push(where + ' : type inconnu (poe, ports, unicite, reseau, longueur, regle).');

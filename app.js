@@ -2262,8 +2262,9 @@
     return out;
   }
   let recoProjet = '';   // projet auquel la recommandation est destinée (paramètre « projet » de l'adresse)
+  let recoModele = null;   // installation classique d'où l'on vient (« Régler en détail ») : { id, deja }
   function recoHash(answers, extra = {}) {
-    const all = Object.assign(recoProjet ? { projet: recoProjet } : {}, answers, extra);
+    const all = Object.assign(recoProjet ? { projet: recoProjet } : {}, recoModele ? { modele: recoModele.id, deja: recoModele.deja } : {}, answers, extra);
     const qs = Object.entries(all).filter(([, v]) => v !== undefined && v !== null && v !== '')
       .map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
     return '#/recommander' + (qs ? '?' + qs : '');
@@ -2271,6 +2272,7 @@
   /** Réponse lisible pour le récapitulatif et le devis. */
   function recoAnswerLabel(q, v) {
     if (q.type === 'nombre') return RE().fmtNum(v) + (q.unite ? ' ' + q.unite : '');
+    if (q.type === 'liste') return String(v).split('-').map(x => Number(x) ? x : 'selon la salle').join(', ') + (q.unite && /[1-9]\d*$/.test(v) ? ' ' + q.unite : '');
     const o = (q.options || []).find(x => x.id === v);
     return o ? o.label : String(v);
   }
@@ -2445,6 +2447,9 @@
     try { projets = await loadProjets(); } catch (err) { console.error('[DIAG·SAV] projets :', err); }
     const lien = projets && params.projet ? projets.get(params.projet) : null;
     recoProjet = lien ? lien.id : '';
+    let salle = null;
+    if (params.modele && !lien) try { salle = (await loadJson('data/modeles.json')).modeles.find(m => m.id === params.modele) || null; } catch (err) { console.warn('[DIAG·SAV] modeles.json indisponible', err); }
+    recoModele = salle ? { id: salle.id, deja: params.deja || '' } : null;
     // réponses : seulement celles des questions visibles, dans l'ordre
     const raw = E.cleanAnswers(data, params);
     const answers = {};
@@ -2465,9 +2470,11 @@
     const canonical = recoHash(answers, asked ? { q: asked.id } : (current ? {} : { n: params.n && nivSel === params.n ? nivSel : undefined }));
     if (location.hash !== canonical) history.replaceState(null, '', canonical);
 
-    renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Projets', href: '#/projets' }, ...(lien ? [{ label: lien.nom, href: '#/projets/' + lien.id + '/materiel' }] : []), { label: 'Trouver le matériel', href: recoHash({}) },
+    renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Projets', href: '#/projets' }, ...(lien ? [{ label: lien.nom, href: '#/projets/' + lien.id + '/materiel' }] : []), { label: 'Trouver le matériel', href: recoHash({}, { modele: '', deja: '' }) },
       ...(current ? [{ label: current.label || 'Question' }] : [{ label: 'Configuration' }])]);
 
+    // retour à la salle, avec ses dimensions actuelles
+    const retour = cls => h('a', { class: cls, href: '#/modeles/' + salle.id + '?' + ['longueur', 'largeur'].filter(k => k in answers).map(k => k + '=' + answers[k]).concat(recoModele.deja ? 'deja=' + recoModele.deja : []).join('&') }, '← Revenir à « ' + salle.titre + ' »');
     // une question complétée par une autre (« avec ») se retire en même temps qu'elle
     const recule = a => { const l = Object.entries(a), last = l.pop(), chef = (data.questions || []).find(q => (q.avec || []).includes(last[0]) && q.id in a); return Object.fromEntries(l.filter(([k]) => !chef || (k !== chef.id && !chef.avec.includes(k)))); };
     const recap = answered.length ? h('ol', { class: 'reco-recap' }, answered.map(q => h('li', null,
@@ -2479,16 +2486,16 @@
     else stage = await recoResult(data, answers, { outils, cat, connectique, niveaux, nivSel, projets, lien });
 
     box.replaceChildren(...[
-      lien ? h('a', { class: 'btn reco-back', href: '#/projets/' + lien.id + '/materiel' }, '← Revenir au projet') : null,
+      lien ? h('a', { class: 'btn reco-back', href: '#/projets/' + lien.id + '/materiel' }, '← Revenir au projet') : salle ? retour('btn reco-back') : null,
       h('div', { class: 'phead' },
         h('h1', { class: 'phead__title' }, 'Trouver le matériel')),
       state.recoIssues.length ? h('p', { class: 'reco-warn' }, '⚠ ' + state.recoIssues.length + ' anomalie(s) dans data/reco.json (détail dans la console).') : null,
       h('div', { class: current ? 'reco' : 'reco reco--result' },
         h('div', { class: 'reco__main' }, stage,
           h('div', { class: 'diag__controls' },
-            answered.length && !editing ? h('a', { class: 'btn btn--ghost', href: recoHash(recule(answers)) }, '← Étape précédente') : null,
+            salle && !current ? retour('btn btn--ghost') : answered.length && !editing ? h('a', { class: 'btn btn--ghost', href: recoHash(recule(answers)) }, '← Étape précédente') : null,
             editing ? h('a', { class: 'btn btn--ghost', href: recoHash(answers) }, '← Annuler la modification') : null,
-            answered.length ? h('a', { class: 'btn btn--ghost', href: recoHash({}) }, '↺ Recommencer') : null)),
+            answered.length ? h('a', { class: 'btn btn--ghost', href: recoHash({}, { modele: '', deja: '' }) }, '↺ Recommencer') : null)),
         recap ? h('aside', { class: 'reco__aside' }, h('h2', { class: 'reco-aside__title' }, 'Vos réponses'), recap) : null)
     ].filter(Boolean));
     // après un changement de niveau, le choix garde la position et le clavier
@@ -2509,13 +2516,39 @@
     /* Précisions facultatives de la même étape : pastilles pour un nombre, listes pour les marques. */
     const choixDe = (x, vide, l) => h('fieldset', { class: 'reco-avec', dataset: { q: x.id } }, h('legend', null, x.texte),
       (vide ? [['', vide], ...l] : l).map(([v, label]) => h('label', null, h('input', { type: 'radio', name: 'avec-' + x.id, value: v, checked: v === String(answers[x.id] == null ? (vide ? '' : l[0][0]) : answers[x.id]) }), h('span', null, label))));
-    const nombres = avec.filter(x => x.type === 'nombre'), marques = avec.filter(x => x.type === 'choix');
+    const nombres = avec.filter(x => x.type === 'nombre'), liste = avec.find(x => x.type === 'liste'), marques = avec.filter(x => x.type === 'choix');
     const groupes = avec.length ? h('div', { class: 'reco-plus' },
-      nombres.map(x => choixDe(x, x.id === 'taille_ecran' ? 'Selon la salle' : q.id === 'camera' ? '' : 'Selon le niveau', [...new Set([...x.choix, answers[x.id]])].filter(Boolean).sort((a, b) => a - b).map(v => [String(v), RE().fmtNum(v) + (x.unite ? ' ' + x.unite : '')]))),
+      nombres.map(x => choixDe(x, x.id === 'taille_ecran' ? 'Selon la salle' : q.id === 'camera' ? '' : 'Selon le niveau', [...new Set([...x.choix, answers[x.id]])].filter(Boolean).sort((a, b) => a - b).map(v => [String(v), RE().fmtNum(v) + (x.unite ? ' ' + x.unite : '')]).concat(liste && liste.pour === x.id ? [['liste', 'Une taille par écran']] : []))),
+      liste ? h('div', { class: 'reco-liste', dataset: { q: liste.id }, role: 'group', 'aria-label': liste.texte }) : null,
       marques.length ? h('fieldset', { class: 'reco-marques' }, h('legend', null, 'Une marque par type de produit'), marques.map(x => h('label', { dataset: { q: x.id } }, h('span', null, x.label),
         h('select', { name: 'avec-' + x.id }, h('option', { value: '' }, 'Sans préférence'), x.options.map(o => h('option', { value: o.id, selected: answers[x.id] === o.id }, o.label)))))) : null) : null;
-    const montrer = v => avec.forEach(x => { groupes.querySelector('[data-q="' + x.id + '"]').hidden = !ok(x, v); });
-    const lire = v => Object.fromEntries(avec.map(x => { const el = groupes.querySelector('[name="avec-' + x.id + '"]' + (x.type === 'nombre' ? ':checked' : '')), t = ok(x, v) && el ? el.value : ''; return [x.id, t === '' ? undefined : x.type === 'nombre' ? Number(t) : t]; }));
+    /* Une taille par écran : une liste déroulante par appareil, selon le nombre saisi. */
+    const lignes = liste ? String(answers[liste.id] || '').split('-') : [];
+    const etaler = v => {
+      const box = groupes.querySelector('.reco-liste'), radio = groupes.querySelector('input[value="liste"]'), base = avec.find(x => x.id === liste.pour), n = ok(liste, v) ? Math.min(20, Math.floor(v)) : 0;
+      if (radio.checked && !n) groupes.querySelector('[name="' + radio.name + '"][value=""]').checked = true;
+      radio.parentElement.hidden = !n; box.hidden = !radio.checked;
+      if (box.children.length !== n) box.replaceChildren(...Array.from({ length: n }, (_, i) => h('label', null, h('span', null, 'Écran ' + (i + 1)),
+        h('select', { onchange: ev => { lignes[i] = ev.target.value; } }, h('option', { value: '0' }, 'Selon la salle'), [...new Set([...base.choix, Number(lignes[i]) || 0])].filter(Boolean).sort((a, b) => a - b).map(t => h('option', { value: String(t), selected: Number(lignes[i]) === t ? true : null }, t + ' ' + base.unite))))));
+    };
+    if (liste) {
+      if (answers[liste.id]) groupes.querySelector('input[value="liste"]').checked = true;
+      groupes.addEventListener('change', ev => {
+        if (ev.target.type !== 'radio') return;
+        // on part de la taille commune déjà choisie, puis on change écran par écran
+        if (ev.target.value === 'liste') { const box = groupes.querySelector('.reco-liste'); box.replaceChildren(); etaler(Number(body.querySelector('#reco-num').value)); }
+        else { lignes.length = 0; for (let i = 0; i < 20; i++) lignes.push(ev.target.value || '0'); groupes.querySelector('.reco-liste').hidden = true; }
+      });
+    }
+    const montrer = v => { avec.forEach(x => { if (x !== liste) groupes.querySelector('[data-q="' + x.id + '"]').hidden = !ok(x, v); }); if (liste) etaler(v); };
+    const lire = v => {
+      const r = lireAvec(v);
+      if (!liste) return r;
+      const l = groupes.querySelector('input[value="liste"]').checked && ok(liste, v) ? [...groupes.querySelectorAll('.reco-liste select')].map(x => x.value) : [];
+      const meme = l.length && l.every(x => x === l[0]);   // toutes pareilles : une seule réponse suffit
+      return Object.assign(r, { [liste.pour]: l.length ? (meme && Number(l[0])) || undefined : r[liste.pour], [liste.id]: l.length && !meme ? l.join('-') : undefined });
+    };
+    const lireAvec = v => Object.fromEntries(avec.filter(x => x !== liste).map(x => { const el = groupes.querySelector('[name="avec-' + x.id + '"]' + (x.type === 'nombre' ? ':checked' : '')), t = ok(x, v) && el ? el.value : ''; return [x.id, t === '' ? undefined : x.type === 'nombre' ? Number(t) : t]; }));
     let body;
     if (avec.length && q.type === 'choix') {
       const opts = q.options.filter(o => RE().test(o.si, env)), sug = place.length || !RE().suggest ? null : RE().suggest(data, q, answers);
@@ -2529,7 +2562,7 @@
     } else if (q.type === 'nombre') {
       const val = q.id in answers ? answers[q.id] : RE().proposal(data, q, answers);
       const input = h('input', { class: 'reco-num__input', type: 'number', inputmode: 'decimal', id: 'reco-num', step: 'any',
-        min: q.min != null ? String(q.min) : null, max: q.max != null ? String(q.max) : null, value: String(val), required: true });
+        min: q.min != null ? String(q.min) : null, max: q.max != null ? String(q.max) : null, value: String(val), required: true, oninput: () => { if (liste && Number(input.value) >= 1) montrer(Number(input.value)); } });
       const err = h('p', { class: 'reco-num__err', role: 'alert' });
       if (avec.length) montrer(Number(val) || 1);
       body = h('form', { class: 'reco-num', novalidate: true, onsubmit: ev => {
@@ -2662,7 +2695,7 @@
         [['Même type', alts.filter(a => a[2])], ['Même famille', alts.filter(a => !a[2])]].filter(g => g[1].length).map(([lbl, list]) =>
           h('optgroup', { label: lbl }, list.map(([id, p]) => h('option', { value: id, selected: id === it.product ? true : null }, productLabel(p) + (projets && projets.capacite(id, true) ? ' (' + projets.capacite(id, true) + ')' : ''))))))) : null;
       const cap = projets && projets.capacite(it.product), left = cap && simu && !recoOff(it.skip, it) ? simu.reste(it.product) : '';
-      return line('', [it.deja || '', it.product !== it.original ? 'Remplace ' + first : '', it.couvert && recoOff(it.skip, it) ? '' : cap, left].filter(Boolean).flatMap((t, i) => i ? [h('br'), t] : [t]), tool);
+      return line('', [it.taille ? it.taille + ' pouces' : '', it.deja || '', it.product !== it.original ? 'Remplace ' + first : '', it.couvert && recoOff(it.skip, it) ? '' : cap, left].filter(Boolean).flatMap((t, i) => i ? [h('br'), t] : [t]), tool);
     };
 
     const alertList = list => h('ul', { class: 'reco-alerts' }, list.map(a => {
@@ -2748,7 +2781,7 @@
     for (const it of items) it.couvert = roles(it).some(x => couvre.includes(x));
     // le switch proposé ne sert qu'aux micros et à leur processeur
     if (!items.some(it => !it.couvert && roles(it).some(x => x === 'micros' || x === 'dsp'))) for (const it of items) if (roles(it).includes('switch')) it.couvert = true;
-    recoProjet = '';
+    recoProjet = ''; recoModele = null;
     return { dossier: recoDossier(data, a, { n, r, tout: true }), hash: recoHash(a, { n: n.id }) };
   }
   /** Diagonale nécessaire pour ces dimensions, en pouces. */
@@ -2769,7 +2802,7 @@
       const incl = it.inclus && state.products.get(it.inclus);
       nomenclature.push({ repere: recoItemName(it), bloc: m.titre, qte: it.inclus ? 0 : it.qty, marque: pr ? pr.brand : '', modele: pr ? pr.model : (it.libelle || ''), ref: pr && pr.ref ? pr.ref : '',
         type: pr ? pr.type : (it.inclus ? '' : 'Hors catalogue'), source: pr ? productSourceLabel(pr) : (it.source || ''),
-        statut: (pr && pr.status === 'draft') || it.status === 'draft' ? 'À valider' : '', inclus: it.inclus ? 'Inclus dans ' + (incl ? productLabel(incl) : it.inclus) : '', pourquoi: it.why || '' });
+        statut: (pr && pr.status === 'draft') || it.status === 'draft' ? 'À valider' : '', inclus: it.inclus ? 'Inclus dans ' + (incl ? productLabel(incl) : it.inclus) : '', pourquoi: it.why || '', taille: it.taille || '' });
       }
     const fixed = (r.zones || []).filter(z => !z.salle).map(z => z.id);
     const baie = r.modules.flatMap(m => m.items).filter(it => fixed.includes(it.zone)).map(it => [recoItemName(it), it.qty, it.inclus ? 'inclus' : '']);
@@ -3264,7 +3297,7 @@
   window.DIAGSAV_STARTED = true;
 
   /* index.html et app.js doivent être de la même version. Sinon index.html reprend les bons fichiers (DIAGSAV_HEAL). */
-  const APP_VERSION = '1.40.0';
+  const APP_VERSION = '1.41.0';
   window.DIAGSAV_VERSION = APP_VERSION;
   { const v = document.getElementById('site-version'); if (v) v.textContent = 'Version ' + APP_VERSION; }
   const pageVersion = (document.querySelector('meta[name="diagsav-version"]') || {}).content;

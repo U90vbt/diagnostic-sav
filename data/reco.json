@@ -148,7 +148,8 @@
       "defaut": 1,
       "si": "type dans [\"conf\", \"reunion\"] et type_affichage dans [\"ecran\", \"deux\"]",
       "avec": [
-        "taille_ecran"
+        "taille_ecran",
+        "tailles_ecrans"
       ]
     },
     {
@@ -169,6 +170,18 @@
         98
       ],
       "si": "type dans [\"conf\", \"reunion\"] et nb_ecrans >= 1 et type_affichage dans [\"ecran\", \"deux\"]",
+      "optionnelle": true
+    },
+    {
+      "id": "tailles_ecrans",
+      "label": "Taille de chaque écran",
+      "type": "liste",
+      "pour": "taille_ecran",
+      "texte": "Quelle taille pour chaque écran ?",
+      "unite": "pouces",
+      "min": 32,
+      "max": 98,
+      "si": "type dans [\"conf\", \"reunion\"] et nb_ecrans >= 2 et type_affichage dans [\"ecran\", \"deux\"]",
       "optionnelle": true
     },
     {
@@ -1707,7 +1720,8 @@
           ],
           "note": "Diagonale d'au moins {diagonale_pouces} pouces."
         }
-      ]
+      ],
+      "par_taille": "type == \"reunion\" et type_affichage == \"ecran\""
     },
     {
       "id": "ecrans",
@@ -1786,7 +1800,8 @@
             }
           ]
         }
-      ]
+      ],
+      "par_taille": "nb_ecrans >= 1"
     },
     {
       "id": "visio",
@@ -1828,6 +1843,19 @@
               "produit": "yealink-mvc-s40",
               "qte": 1,
               "pourquoi": "Teams Rooms sur Windows, petites et moyennes salles."
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et ecosysteme == \"yealink\" et jauge > 16",
+          "niveaux": [
+            "essentiel"
+          ],
+          "items": [
+            {
+              "produit": "yealink-mvc-s80",
+              "qte": 1,
+              "pourquoi": "Système Teams Rooms pour grandes salles, caméra zoom 20x."
             }
           ]
         },
@@ -2029,6 +2057,25 @@
                 "Huddly": "huddly-c1",
                 "Biamp": "biamp-parle-vbc-2500a",
                 "AVer": "aver-vb370a"
+              }
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et visio dans [\"salle\", \"deux\"] et jauge > 16",
+          "niveaux": [
+            "essentiel",
+            "confort"
+          ],
+          "items": [
+            {
+              "produit": "yealink-mvc-s80",
+              "qte": 1,
+              "pourquoi": "Système Teams Rooms pour grandes salles, caméra zoom 20x.",
+              "equivalents": {
+                "Neat": "neat-neat-bar-pro",
+                "Huddly": "huddly-c1-crew",
+                "Biamp": "biamp-parle-vbc-2800"
               }
             }
           ]
@@ -2570,7 +2617,7 @@
           ]
         },
         {
-          "si": "type == \"reunion\" et visio == \"salle\" et non (ecosysteme == \"yealink\")",
+          "si": "type == \"reunion\" et visio == \"salle\" et non (ecosysteme == \"yealink\") et (ecosysteme dans [\"huddly\", \"biamp\"] ou marque_visio dans [\"huddly\", \"biamp\"])",
           "niveaux": [
             "confort",
             "premium"
@@ -2580,6 +2627,20 @@
               "produit": "barco-clickshare-hub-core",
               "qte": 1,
               "pourquoi": "Partage sans fil dans l'écosystème de salle."
+            }
+          ]
+        },
+        {
+          "si": "type == \"reunion\" et visio == \"salle\" et non (ecosysteme == \"yealink\")",
+          "niveaux": [
+            "confort",
+            "premium"
+          ],
+          "items": [
+            {
+              "produit": "barco-clickshare-c-5-c-10-gen-2",
+              "qte": 1,
+              "pourquoi": "Partage sans fil, branché sur l'entrée HDMI du système de salle."
             }
           ]
         }
@@ -3320,8 +3381,8 @@
       "type": "regle",
       "si": "type == \"reunion\" et visio == \"deux\" et non (ecosysteme == \"yealink\") et non (ecosysteme == \"libre\" et niveau == \"premium\")",
       "niveau": "alerte",
-      "message": "Système de salle et portable : la caméra et les micros passent en USB par le ClickShare CX-50 Gen 2 (firmware 2.16 minimum, fonction « Flexible Meeting Rooms »). Vérifier que le système de salle choisi est dans la liste des périphériques validés par Barco.",
-      "source": "Barco, article 8863"
+      "message": "Système de salle et portable : la caméra et les micros passent en USB par le ClickShare CX-50 Gen 2 (firmware 2.16 minimum, fonction « Flexible Meeting Rooms »). Barco indique avoir testé des mini-PC HP, Lenovo et Intel NUC : faire confirmer les autres, Yealink compris.",
+      "source": "Barco, articles 8863 et 9944"
     },
     {
       "type": "regle",
@@ -3385,7 +3446,11 @@
       "si": "nb_mxa901 >= 1 ou nb_mxa920 >= 1",
       "niveau": "info",
       "message": "Nombre de micros valable pour un plafond de 2,4 à 3,7 m environ. Plus haut, vérifier la couverture dans Shure Designer.",
-      "source": "Shure, « Voice Lift Technology » (hauteur de pose courante : 8 à 12 pieds)"
+      "source": "Shure, « Voice Lift Technology » (hauteur de pose courante : 8 à 12 pieds)",
+      "avec_produit": [
+        "shure-mxa901",
+        "shure-mxa920"
+      ]
     },
     {
       "type": "regle",
@@ -3464,25 +3529,59 @@
       "type": "regle",
       "si": "type == \"reunion\" et type_affichage == \"ecran\" et nb_ecrans >= 2",
       "niveau": "alerte",
-      "message": "{nb_ecrans} écrans : vérifier que le système de visio a autant de sorties vidéo, sinon prévoir un distributeur HDMI."
+      "message": "{nb_ecrans} écrans : vérifier que le système de visio a autant de sorties vidéo, sinon prévoir un distributeur HDMI.",
+      "sauf_produit": [
+        "yealink-mvc-s40",
+        "yealink-mvc-s50",
+        "yealink-mvc-s80",
+        "yealink-mvc-s90",
+        "yealink-mvc-s98",
+        "yealink-mcore-4"
+      ]
     },
     {
       "type": "regle",
       "si": "type == \"reunion\" et camera dans [\"fixe\", \"ptz\", \"suivi\"]",
       "niveau": "alerte",
-      "message": "Caméra en plus du système de visio : vérifier qu'il accepte une caméra USB externe."
+      "message": "Caméra en plus du système de visio : vérifier qu'il accepte une caméra USB externe.",
+      "sauf_produit": [
+        "yealink-mvc-s40",
+        "yealink-mvc-s50",
+        "yealink-mvc-s80",
+        "yealink-mvc-s90",
+        "yealink-mvc-s98",
+        "yealink-mcore-4"
+      ]
     },
     {
       "type": "regle",
       "si": "type == \"reunion\" et camera dans [\"fixe\", \"ptz\", \"suivi\"] et nb_cameras >= 2",
       "niveau": "alerte",
-      "message": "{nb_cameras} caméras : prévoir une entrée USB par caméra, ou une matrice pour choisir l'image."
+      "message": "{nb_cameras} caméras : prévoir une entrée USB par caméra, ou une matrice pour choisir l'image.",
+      "sauf_produit": [
+        "yealink-mvc-s40",
+        "yealink-mvc-s50",
+        "yealink-mvc-s80",
+        "yealink-mvc-s90",
+        "yealink-mvc-s98",
+        "yealink-mcore-4"
+      ]
     },
     {
       "type": "regle",
       "si": "type dans [\"conf\", \"reunion\"] et type_affichage == \"deux\"",
       "niveau": "info",
       "message": "Vidéoprojecteur et écrans ensemble : prévoir de quoi envoyer la même image partout (matrice ou distributeur HDMI)."
+    },
+    {
+      "type": "regle",
+      "si": "jauge > 16",
+      "avec_produit": [
+        "yealink-mvc-s50"
+      ],
+      "niveau": "alerte",
+      "message": "MVC S50 pour {jauge} personnes : Yealink l'annonce pour 16 participants environ. Prendre un système pour grande salle (MVC S80 ou S90).",
+      "source": "Yealink, page « What is MVC S50 »"
     }
   ],
   "zones": [
@@ -4003,6 +4102,24 @@
             "Biamp": "biamp-parle-vbc-2500a",
             "AVer": "aver-vb370a",
             "Huddly": "huddly-c1"
+          }
+        },
+        {
+          "si": "jauge > 16",
+          "de": [
+            "yealink-mvc-s50",
+            "yealink-mvc-s80",
+            "yealink-mvc-s90",
+            "vaddio-venture-videobar",
+            "biamp-parle-vbc-2800",
+            "huddly-c1-crew",
+            "neat-neat-bar-pro"
+          ],
+          "vers": {
+            "Yealink": "yealink-mvc-s80",
+            "Neat": "neat-neat-bar-pro",
+            "Biamp": "biamp-parle-vbc-2800",
+            "Huddly": "huddly-c1-crew"
           }
         },
         {

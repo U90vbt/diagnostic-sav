@@ -120,6 +120,12 @@ let threw = false; try { E.clean({ a: 1 }); } catch { threw = true; } ok('fichie
   ok('enceintes sans ampli', /3 enceintes passives.*sans amplificateur.*ajouter Powersoft Mezzo/.test(txt([['biamp-desono-ex', 3]], 'amplis')));
   ok('trop d\'enceintes', /remplacer Powersoft Unica 2/.test(txt([['biamp-desono-ex', 12], ['powersoft-mezzo', 1]], 'amplis')));
   ok('Q-SYS sans Core', /processeur Q-SYS Core/.test(txt([['q-sys-spa-qf-60x4', 1]])));
+  const V = 'yealink-mvc-s50', EC = 'sharp-serie-me2';
+  ok('Teams Rooms : 2 écrans', /2 écrans au maximum, il y en a 3/.test(txt([[V, 1], [EC, 3]], 'teams-ecrans')) && !txt([[V, 1], [EC, 2]], 'teams-ecrans') && !txt([[V, 1], [EC, 3], ['lindy-38434', 1]], 'teams-ecrans') && !txt([[EC, 3]], 'teams-ecrans'));
+  ok('Teams Rooms : caméras', /console/.test(txt([[V, 1], ['vaddio-intellishot-m', 2]], 'teams-cameras')) && /4 au maximum/.test(txt([[V, 1], ['vaddio-intellishot-m', 5]], 'teams-cameras')) && !txt([[V, 1], ['yealink-uvc86', 1]], 'teams-cameras'));
+  ok('Teams Rooms : pas deux systèmes', /double emploi.*remplacer Barco/.test(txt([[V, 1], ['barco-clickshare-hub-core', 1]], 'teams-doublon')) && !txt([['huddly-c1', 1], ['barco-clickshare-hub-core', 1]], 'teams-doublon'));
+  { const n = (q, taille) => ({ bloc: 'Affichage', marque: 'Sharp/NEC', modele: 'Série ME2', qte: q, taille, repere: '' }), r = E.applyReco(E.create({ nom: 'N' }), { niveau: 'x', besoin: [], points: [], liaisons: [], nomenclature: [n(2, 75), n(1, 55)] }, '', '').projet.materiel;
+    ok('tailles gardées dans le projet', r.length === 1 && r[0].qte === '3' && E.tailleDe(r[0]) === '2 × 75 et 1 × 55 pouces' && E.tailleDe({ qte: '4', taille: r[0].taille }) === '75 et 55 pouces', r); }
   const go = p => E.adapt(p, info, C, nom, marque, () => E.autoCable(p, info, PJ.raccordements));
   let p = mk([[S, 1], [M, 2], ['shure-a900-r-gm', 2], [X, 1]], 'reco'); p.materiel[1].qte = '11'; p.materiel[1].origine = ''; E.autoCable(p, info, PJ.raccordements);
   const d = go(p);

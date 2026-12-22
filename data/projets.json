@@ -554,6 +554,13 @@
         ]
       }
     ],
+    "teams_rooms": {
+      "systemes": ["yealink-mvc-s40", "yealink-mvc-s50", "yealink-mvc-s80", "yealink-mvc-s90", "yealink-mvc-s98", "yealink-mcore-4"],
+      "ecrans": 2, "cameras": 4, "cameras_du_systeme": ["yealink-uvc86", "yealink-smartvision-40", "yealink-smartvision-80"],
+      "doublons": ["barco-clickshare-hub-core", "barco-clickshare-hub-pro"], "partage": "barco-clickshare-c-5-c-10-gen-2", "source_doublons": "Barco, page ClickShare Hub",
+      "source_ecrans": "Microsoft, « Plan Microsoft Teams Rooms »", "url_ecrans": "https://learn.microsoft.com/microsoftteams/rooms/requirements",
+      "source_cameras": "Microsoft, « Multiple camera view »", "url_cameras": "https://learn.microsoft.com/microsoftteams/rooms/multicamera-view"
+    },
     "exige": [
       {
         "si": [
