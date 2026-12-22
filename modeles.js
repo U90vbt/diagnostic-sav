@@ -302,7 +302,7 @@ const conseil = !reste ? '' : b.vue === 'camera' ? 'Reculer la table ou ajouter 
         ancien.length ? [h('h2', { class: 'mod-h' }, 'Vous gardez'), h('ul', { class: 'mod-items' }, ancien.map(ligne))] : null,
         notes.length ? [h('h2', { class: 'mod-h' }, 'À vérifier'), h('ul', { class: 'mod-verif' }, [...new Set(notes)].map(t => h('li', null, t)))] : null,
         proche[0] !== m && ecart - proche[1] > .25 ? h('p', { class: 'mod-note' }, 'Pour cette taille, le modèle ', h('a', { href: adresse(proche[0], Object.assign({}, e, { deja: e.deja.filter(y => proche[0].presents.includes(y)) })) }, proche[0].titre), ' convient mieux.') : null,
-        h('div', { class: 'mod-go' }, h('button', { type: 'button', class: 'btn btn--primary', onclick: () => P.garderModele(x.projet, { genre: { formation: 'formation', conference: 'conference' }[m.id] || 'reunion', jauge: m.places, longueur: e.longueur, largeur: e.largeur, mic: e.mic }) }, 'Créer ce projet'), h('a', { class: 'btn', href: r.hash + '&modele=' + m.id + (e.deja.length ? '&deja=' + e.deja.join(',') : '') }, 'Régler en détail'))
+        h('div', { class: 'mod-go' }, h('button', { type: 'button', class: 'btn btn--primary', onclick: () => P.garderModele(x.projet, { genre: { formation: 'formation', conference: 'conference' }[m.id] || 'reunion', jauge: m.places, longueur: e.longueur, largeur: e.largeur, mic: e.mic, points: garde.filter(g => g.id !== 'image' && (!g.si_ajout || g.si_ajout.some(f => neufs.includes(f)))).map(g => g.verifier.replace('{pouces}', fmt(pouces))) }) }, 'Créer ce projet'), h('a', { class: 'btn', href: r.hash + '&modele=' + m.id + (e.deja.length ? '&deja=' + e.deja.join(',') : '') }, 'Régler en détail'))
       ].flat().filter(Boolean));
     }
     root.replaceChildren(

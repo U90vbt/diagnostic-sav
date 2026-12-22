@@ -19,7 +19,7 @@
     reserves:  ['texte', 'avec', 'echeance', 'etat'],
     risques:   ['risque', 'proba', 'impact', 'prevention', 'planb']
   };
-  const FIELDS = ['nom', 'client', 'echeance', 'brief', 'fonctionnement', 'prixMode', 'totalAnnonce', 'reco', 'ignore', 'salle', 'explique', 'piece', 'points'];   // piece : type, personnes et dimensions de la salle
+  const FIELDS = ['nom', 'client', 'echeance', 'brief', 'fonctionnement', 'prixMode', 'totalAnnonce', 'reco', 'ignore', 'salle', 'explique', 'piece', 'points', 'accepte', 'demande'];   // piece : type, personnes et dimensions de la salle ; accepte : alertes gardées en connaissance de cause ; demande : pièce telle qu'à la dernière proposition
   //   // salle : « existante » ou vide ; explique : dernière explication proposée
   const str = v => v == null ? '' : typeof v === 'object' ? '' : String(v);
 
@@ -402,7 +402,7 @@
   function autoCable(p, info, regles = []) {
     const no = ignored(p), same = (a, b) => norm(a) === norm(b);
     for (const k of ['switchs', 'ports', 'liaisons']) p[k] = p[k].filter(r => r.origine !== 'auto');
-    const rows = p.materiel.filter(r => norm(r.nom) && r.cable !== 'non').map(r => ({ r, i: info(r) || {}, noms: aliases(r) })).filter(x => !x.i.sansCable);
+    const rows = p.materiel.filter(r => norm(r.nom) && r.cable !== 'non').map(r => ({ r, i: Object.assign(existant(r) && r.fonction === 'switch' ? { sw: { ports: '', budget: '' } } : {}, info(r)), noms: aliases(r) })).filter(x => !x.i.sansCable);
     const isSw = x => !!x.i.sw;
     for (const x of rows.filter(isSw)) for (let n = 1; n <= Math.min(8, Math.max(1, qty(x.r))); n++) {
       const s = { nom: qty(x.r) > 1 ? x.r.nom + ' n°' + n : x.r.nom, ports: str(x.i.sw.ports), budget: str(x.i.sw.budget), origine: 'auto' };
@@ -514,7 +514,7 @@
       if (d.n === 1 && !d.poe && !sw.length) add('info', 'switch', 'Un seul appareil au réseau, sans PoE : une prise réseau murale suffit.');
       else if (d.n && !sw.length) {
         const id = pick(rows.some(x => x.i.marque === 'Yealink') ? 'Yealink' : 'Netgear');   // marques de switch du catalogue
-        add('alerte', 'switch', 'Aucun switch dans le projet : il en faut un de ' + many(d.n, 'port', 'ports') + ' au moins' + (d.w ? ', avec ' + W(d.w) + ' de PoE' : '') + '.', id && { type: 'ajouter', nom: nom(id), qte: 1 });
+        if (!p.materiel.some(r => existant(r) && r.fonction === 'switch')) add('alerte', 'switch', 'Aucun switch dans le projet : il en faut un de ' + many(d.n, 'port', 'ports') + ' au moins' + (d.w ? ', avec ' + W(d.w) + ' de PoE' : '') + '.', id && { type: 'ajouter', nom: nom(id), qte: 1 });
       } else if (d.n) {
         const cap = k => sw.reduce((t, x) => t + C.switchs[x.i.id][k] * x.q, 0), top = Math.max(...sw.map(x => C.switchs[x.i.id].w)), why = [];
         if (d.n > cap('rj45')) why.push(d.n + ' appareils à brancher pour ' + cap('rj45') + ' ports');
@@ -535,8 +535,8 @@
           const sans = x => { const l = sw.map(y => [C.switchs[y.i.id], y.q - (y === x ? 1 : 0)]).filter(y => y[1] > 0), t = k => l.reduce((n, y) => n + y[0][k] * y[1], 0); return l.length && t('rj45') >= d.n && t('poe') >= d.poe && t('budget') * 0.8 >= d.w && Math.max(...l.map(y => y[0].w)) >= Math.min(d.max, 90); };
           const trop = sw.filter(x => libre(x) && sans(x)).sort((a, b) => C.switchs[b.i.id].poe * 1e4 + C.switchs[b.i.id].budget - C.switchs[a.i.id].poe * 1e4 - C.switchs[a.i.id].budget)[0];
           if (trop) {
-            const reste = names(sw.filter(x => x !== trop || x.q > 1));
-            add('alerte', 'switch-trop', 'Un switch de trop : ' + reste + ' suffit pour ' + many(d.n, 'port utilisé', 'ports utilisés') + (d.w ? ' et ' + W(d.w) + ' de PoE' : '') + '. ' + trop.r.nom + ' ne sert que si vous voulez un réseau séparé.', trop.q > 1 ? { type: 'quantite', row: trop.r, qte: trop.q - 1 } : { type: 'retirer', row: trop.r, nom: trop.r.nom });
+            const autre = sw.length === 2 && sw.find(x => x !== trop && libre(x) && sans(x)), reste = names(sw.filter(x => x !== trop || x.q > 1));
+            add('alerte', 'switch-trop', 'Un switch de trop : ' + reste + ' suffit pour ' + many(d.n, 'port utilisé', 'ports utilisés') + (d.w ? ' et ' + W(d.w) + ' de PoE' : '') + '. ' + trop.r.nom + ' ne sert que si vous voulez un réseau séparé.', trop.q > 1 ? { type: 'quantite', row: trop.r, qte: trop.q - 1 } : { type: 'retirer', row: trop.r, nom: trop.r.nom, sinon: autre ? { row: autre.r, nom: autre.r.nom } : null });
           }
         }
       }

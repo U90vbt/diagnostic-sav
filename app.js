@@ -2481,7 +2481,7 @@
     let salle = null;
     if (params.modele && !lien) try { salle = (await loadJson('data/modeles.json')).modeles.find(m => m.id === params.modele) || null; } catch (err) { console.warn('[DIAG·SAV] modeles.json indisponible', err); }
     recoSans = lien && /^[a-z]+(\.[a-z]+)*$/.test(params.sans || '') ? params.sans : '';
-    recoModele = salle ? { id: salle.id, deja: params.deja || '' } : null;
+    recoModele = salle ? { id: salle.id, deja: params.deja || '', nom: salle.titre, garde: ((await loadJson('data/modeles.json')).presents || []).filter(x => salle.presents.includes(x.id) && (params.deja || '').split(',').includes(x.id)) } : null;
     // réponses : seulement celles des questions visibles, dans l'ordre
     const raw = E.cleanAnswers(data, params);
     const answers = {};
@@ -2663,7 +2663,7 @@
     const ctx = { products: state.products, catalogue: cat, outils, connectique, swaps: recoSwaps, quantites };
     const configs = niveaux.map(n => ({ n, r: E.compute(data, answers, n.id, ctx) }));
     /* Salle déjà équipée : ce qui est en place est déduit, ou décoche l'équivalent proposé. court : fonctions en place qui ne suffisent pas. */
-    const place = projets && lien ? projets.prevus(lien) : [];
+    const place = !projets ? [] : lien ? projets.prevus(lien) : recoModele ? projets.enPlaceModele(recoModele.garde) : [];
     const hors = recoSans && projets ? recoSans.split('.') : [];
     const deduire = ({ n, r }, court = new Set()) => {
       for (const m of r.modules) for (const it of m.items) {
@@ -2717,7 +2717,7 @@
     /* Choix des appareils à garder : case par ligne, décompte et ajout au projet */
     const kept = ({ n, r }) => r.modules.reduce((t, m) => t + m.items.filter(it => !it.inclus && !recoOff(recoSkipKey(answers, n, m, it), it)).length, 0);
     const addButton = cfg => {
-      const b = h('button', { type: 'button', class: 'btn btn--primary', onclick: () => projets.fromReco(recoDossier(data, answers, cfg), recoHash(answers, { n: cfg.n.id }), lien) });
+      const b = h('button', { type: 'button', class: 'btn btn--primary', onclick: () => projets.fromReco(recoDossier(data, answers, cfg), recoHash(answers, { n: cfg.n.id }), lien, '', recoModele) });
       const upd = () => { const c = kept(cfg); b.textContent = (lien ? 'Ajouter au projet' : 'Créer un projet') + ' (' + c + ')'; b.disabled = !projets || !c; };
       upd();
       return b;
@@ -3358,7 +3358,7 @@
   window.DIAGSAV_STARTED = true;
 
   /* index.html et app.js doivent être de la même version. Sinon index.html reprend les bons fichiers (DIAGSAV_HEAL). */
-  const APP_VERSION = '1.45.0';
+  const APP_VERSION = '1.46.0';
   window.DIAGSAV_VERSION = APP_VERSION;
   { const v = document.getElementById('site-version'); if (v) v.textContent = 'Version ' + APP_VERSION; }
   const pageVersion = (document.querySelector('meta[name="diagsav-version"]') || {}).content;

@@ -65,15 +65,15 @@
     /* Appareils sans aucun lien entre eux : dessinés en ensembles séparés, l'un sous l'autre. */
     const vu = new Set(), blocs = [];
     for (const n of noeuds.slice().sort((a, b) => !!b.sw - !!a.sw || b.liens.length - a.liens.length)) {
-      if (vu.has(n) || !n.liens.length) continue;
+      if (vu.has(n) || (!n.liens.length && !n.sw)) continue;
       const l = [n]; vu.add(n); for (const x of l) for (const z of x.liens) for (const y of [z.a, z.b]) if (!vu.has(y)) { vu.add(y); l.push(y); }
       blocs.push({ cols: colonnes(l), liens: liens.filter(z => l.includes(z.a)) });
     }
     const dessines = noeuds.filter(n => vu.has(n)), svg = document.createElementNS(NS, 'svg'), toile = h('div', { class: 'cb-toile' }, svg), cadre = h('div', { class: 'cb-cadre', tabindex: '0', role: 'group', 'aria-label': 'Schéma de câblage' }, toile);
     svg.setAttribute('aria-hidden', 'true');
     for (const n of dessines) {
-      const c = o.capacite(n), txt = h('span', { class: 'cb-n__t' }, h('b', null, (n.r && n.r.qte > 1 && !n.sw ? n.r.qte + ' × ' : '') + n.nom), h('small', null, n.absent ? 'Il en faut un' : o.detail(n)));
-      n.el = h(n.r ? 'button' : 'div', { type: n.r ? 'button' : null, class: 'cb-n' + (n.sw ? ' cb-n--sw' : '') + (n.r && n.r.place ? ' is-place' : '') + (n.absent ? ' is-absent' : ''), onclick: n.r ? () => o.fiche(n) : null }, o.tuile(n), txt, n.sw && !n.absent && n.sw.ports ? facade(n.sw) : null, c ? h('span', { class: 'cb-n__c' }, c) : null);
+      const c = o.capacite(n), txt = h('span', { class: 'cb-n__t' }, h('b', null, (n.r && n.r.qte > 1 && !n.sw ? n.r.qte + ' × ' : '') + n.nom), h('small', null, n.absent ? 'Il en faut un' : !n.liens.length ? 'Non relié' : o.detail(n)));
+      n.el = h(n.r ? 'button' : 'div', { type: n.r ? 'button' : null, class: 'cb-n' + (n.sw ? ' cb-n--sw' : '') + (n.r && n.r.place ? ' is-place' : '') + (n.absent || !n.liens.length ? ' is-absent' : ''), onclick: n.r ? () => o.fiche(n) : null }, o.tuile(n), txt, n.sw && !n.absent && n.sw.ports ? facade(n.sw) : null, c ? h('span', { class: 'cb-n__c' }, c) : null);
       if (!n.sw) n.el.title = o.detail(n);
       toile.append(n.el);
     }
