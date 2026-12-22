@@ -889,7 +889,7 @@
     const x = params(p.piece), r = params(p.reco.split('?')[1] || ''), m2 = Number(r.superficie_salle);
     const s = x.genre ? x : r.type ? { genre: { conf: 'conference', reunion: 'reunion' }[r.type] || 'autre', jauge: r.jauge, longueur: r.longueur || (m2 ? Math.sqrt(m2 * 1.5) : ''), largeur: r.largeur || (m2 ? Math.sqrt(m2 / 1.5) : '') } : { genre: 'reunion' };
     const g = GENRES.find(y => y[0] === s.genre) || GENRES[0], m = D.modeles.find(y => y.id === (g[2] || 'salle-moyenne')), dix = v => Math.round(v * 10) / 10;
-    return { genre: g[0], jauge: Math.round(Number(s.jauge)) || m.places, longueur: dix(Number(s.longueur)) || m.longueur, largeur: dix(Number(s.largeur)) || m.largeur, auto: s.auto === '1', veut: s.veut != null ? s.veut.split('.').filter(y => USAGES.some(u => u.id === y)) : usagesDefaut(g[0]), visio: VISIOS.some(y => y[0] === s.visio) ? s.visio : (r.visio || m.reponses.visio || 'salle'), gamme: [s.n, r.n].find(y => GAMMES.some(z => z[0] === y)) || 'essentiel', mic: /^[\d.]+_[\d.]+(-[\d.]+_[\d.]+)*$/.test(s.mic || '') ? s.mic.split('-').map(y => y.split('_').map(Number)) : null };
+    return { genre: g[0], jauge: Math.round(Number(s.jauge)) || m.places, longueur: dix(Number(s.longueur)) || m.longueur, largeur: dix(Number(s.largeur)) || m.largeur, auto: s.auto === '1', veut: s.veut != null ? s.veut.split('.').filter(y => USAGES.some(u => u.id === y)) : usagesDefaut(g[0]), visio: ['salle', 'byod', 'deux'].includes(s.visio) ? s.visio : (r.visio || m.reponses.visio || 'salle'), gamme: [s.n, r.n].find(y => GAMMES.some(z => z[0] === y)) || 'essentiel', mic: /^[\d.]+_[\d.]+(-[\d.]+_[\d.]+)*$/.test(s.mic || '') ? s.mic.split('-').map(y => y.split('_').map(Number)) : null };
   }
   const pieceTexte = (s, auto) => ['genre=' + s.genre, 'jauge=' + s.jauge, 'longueur=' + s.longueur, 'largeur=' + s.largeur].concat(s.veut ? ['veut=' + s.veut.join('.'), 'visio=' + s.visio, 'n=' + s.gamme] : [], auto ? 'auto=1' : [], s.mic ? 'mic=' + s.mic.map(x => x.join('_')).join('-') : []).join('&');
   /** Ce que la salle doit permettre : fonctions concernées, et formes de salle où la question se pose. */
@@ -903,7 +903,7 @@
   ];
   const usagesDe = g => USAGES.filter(u => u.sauf !== g && (!u.seul || u.seul === g)), usagesDefaut = g => g === 'conference' ? ['image', 'micros', 'son'] : ['image', 'visio', 'micros'];
   const GAMMES = [['essentiel', 'Essentiel', 'L\'indispensable'], ['confort', 'Confort', 'Plus de qualité et de marge'], ['premium', 'Premium', 'Haut de gamme, évolutif']];
-  const VISIOS = [['salle', 'Un système dans la salle'], ['byod', 'Le portable d\'un participant'], ['deux', 'Les deux']];
+  const VISIOS = [['salle', 'Un système dans la salle'], ['byod', 'Le portable d\'un participant']];  // les deux cochés = 'deux'
   /** Modèle de salle qui correspond au besoin (data/modeles.json). */
   const modeleDe = (D, s) => { const t = D.modeles.filter(y => y.plan === 'table'), g = GENRES.find(y => y[0] === s.genre); return s.genre === 'reunion' || s.genre === 'u' ? t.find(y => y.places >= s.jauge) || t[t.length - 1] : D.modeles.find(y => y.id === g[2]) || t[2]; };
   const formeDe = (D, s) => { const m = modeleDe(D, s); return { plan: s.genre === 'u' ? 'u' : m.plan, places: s.jauge, reponses: m.reponses }; };
@@ -932,7 +932,11 @@
         h('fieldset', { class: 'pj-usages' }, h('legend', { class: 'mod-h' }, 'Ce que la salle doit permettre'), usagesDe(s.genre).map(u => h('label', null,
           h('input', { type: 'checkbox', name: 'pj-usage', value: u.id, checked: s.veut.includes(u.id), onchange: ev => { s.veut = usagesDe(s.genre).map(y => y.id).filter(y => y === u.id ? ev.target.checked : s.veut.includes(y)); if (u.id === 'visio') demandes(); regle(); if (u.id === 'visio') usages.querySelector('[value="visio"]').focus(); } }),
           h('span', null, h('b', null, u.label), h('small', null, u.aide))))),
-        s.veut.includes('visio') ? h('fieldset', { class: 'reco-avec pj-visio' }, h('legend', null, 'La réunion est lancée par'), VISIOS.map(([v, l]) => h('label', null, h('input', { type: 'radio', name: 'pj-visio', value: v, checked: v === s.visio, onchange: () => { s.visio = v; regle(); } }), h('span', null, l)))) : null,
+        s.veut.includes('visio') ? h('fieldset', { class: 'mod-deja pj-visio' }, h('legend', null, 'La réunion est lancée par (un choix ou les deux)'), VISIOS.map(([v, l]) => h('label', { class: 'mod-tick' }, h('input', { type: 'checkbox', name: 'pj-visio', value: v, checked: s.visio === v || s.visio === 'deux', onchange: ev => {
+          const l = [...ev.target.closest('fieldset').querySelectorAll('input:checked')].map(y => y.value);
+          if (!l.length) { ev.target.checked = true; toast('Gardez au moins un choix'); return; }
+          s.visio = l.length > 1 ? 'deux' : l[0]; regle();
+        } }), h('span', null, l)))) : null,
         h('fieldset', { class: 'reco-choix pj-gamme' }, h('legend', { class: 'mod-h' }, 'Niveau attendu'), GAMMES.map(([v, l, t]) => h('label', null, h('input', { type: 'radio', name: 'pj-gamme', value: v, checked: v === s.gamme, onchange: () => { s.gamme = v; regle(); } }), h('span', null, h('b', null, l), h('small', null, t)))))]);
       /* Matériel en place : une case par fonction ; la référence exacte se choisit dans le catalogue. */
       const enPlace = f => p.materiel.filter(r => E.existant(r) && vue(r).roles.includes(f));
@@ -985,7 +989,7 @@
       mesures(); cases(); demandes();
       fill(reglages,
         h('fieldset', { class: 'pj-genres' }, h('legend', { class: 'mod-h' }, 'La salle'), GENRES.map(([v, l, b]) => h('label', null, h('input', { type: 'radio', name: 'pj-genre', value: v, checked: v === s.genre, onchange: () => genre(v) }),
-          h('span', null, h('i', { 'aria-hidden': 'true' }, b ? M.plan({ plan: v === 'u' ? 'u' : base(v).plan, places: { reunion: 8, u: 11, formation: 18, conference: 32 }[v], reponses: base(v).reponses }, 6, 4.4, {}, true) : '…'), l)))),
+          h('span', null, h('i', { 'aria-hidden': 'true' }, b ? M.vignette({ plan: v === 'u' ? 'u' : base(v).plan, places: { reunion: 8, u: 11, formation: 18, conference: 32 }[v], reponses: base(v).reponses }, 6, 4.4) : '…'), l)))),
         dims, deja, usages);
       ctx.onChange = () => { if (signe() !== vu) { cases(); resume(); } };   // une exigence a changé
       resume();
