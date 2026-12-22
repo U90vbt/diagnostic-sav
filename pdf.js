@@ -145,7 +145,7 @@
         const size = o.size || 13;
         ensure(size * 1.6 + 24 + (o.keep || 0));
         y -= o.before != null ? o.before : 14;
-        doc.text(str, { size, bold: true, color: o.color || '#111111' });
+        doc.text(str, { size, bold: true, color: o.color || (doc.bleu ? '#1d5f8c' : '#111111') });
         y -= 4;
         return doc;
       },
@@ -159,6 +159,8 @@
         y -= 6;
         return doc;
       },
+      /** Filet bleu en tête de document. */
+      marque() { ensure(20); ops.push(rgb('#2f7fb5') + ' rg ' + MARGIN + ' ' + (y - 4).toFixed(2) + ' 46 4 re f'); y -= 16; doc.bleu = true; return doc; },
       rule(color = '#cccccc') {
         ensure(10);
         y -= 6;
@@ -176,7 +178,7 @@
           const lines = cols.map((c, i) => wrap(c.label, size, true, ws[i] - 2 * pad));
           const hh = Math.max(...lines.map(l => l.length)) * lh + 2 * pad;
           ensure(hh + lh * 2);
-          ops.push(rgb('#e9edf2') + ' rg ' + MARGIN + ' ' + (y - hh).toFixed(2) + ' ' + contentW.toFixed(2) + ' ' + hh.toFixed(2) + ' re f');
+          ops.push(rgb(doc.bleu ? '#e6f0f7' : '#e9edf2') + ' rg ' + MARGIN + ' ' + (y - hh).toFixed(2) + ' ' + contentW.toFixed(2) + ' ' + hh.toFixed(2) + ' re f');
           lines.forEach((ls, i) => ls.forEach((l, j) => textLine(l, xs[i] + pad, y - pad - (j + 1) * lh + size * 0.3, size, true, '#222222')));
           y -= hh;
         };

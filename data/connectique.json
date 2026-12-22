@@ -1429,6 +1429,19 @@
       "url": "https://support.biamp.com/Devio/Hardware-Software/Devio_SCX",
       "verifie": "2026-12-17"
     },
+    "shure-mxa902-aniusb": {
+      "ports": [
+        {
+          "type": "rj45",
+          "nombre": 1
+        }
+      ],
+      "poe": "poe+",
+      "poe_w": 24,
+      "source": "shure-web",
+      "url": "https://pubs.shure.com/view/guide/MXA902/en-US.pdf",
+      "verifie": "2026-12-22"
+    },
     "shure-mxa901": {
       "ports": [
         {

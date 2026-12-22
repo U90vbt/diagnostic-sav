@@ -62,6 +62,11 @@
     return h('span', { class: 'cb-f', 'aria-hidden': 'true' }, h('span', { class: 'cb-f__p', style: '--n:' + Math.min(12, Math.max(4, Math.ceil(n / Math.max(1, Math.ceil(n / 12))))) }, Array.from({ length: n }, (_, i) => h('i', { class: i < s.used ? 'is-pris' : null }))),
       s.budget && s.watts ? h('span', { class: 'cb-f__j' + (s.watts > s.budget ? ' is-trop' : '') }, h('i', { style: 'width:' + Math.min(100, Math.round(100 * s.watts / s.budget)) + '%' })) : null);
   }
+  /** Téléphone : les mêmes câbles, l'un sous l'autre, en entier. */
+  function parcours(liens, o) {
+    const bout = n => h(n.r ? 'button' : 'span', { type: n.r ? 'button' : null, class: 'cb-v__n', onclick: n.r ? () => o.fiche(n) : null }, o.tuile(n), h('span', null, (n.r && n.r.qte > 1 && !n.sw ? n.r.qte + ' × ' : '') + n.nom));
+    return h('ul', { class: 'cb-v' }, liens.slice().sort((a, b) => a.type.localeCompare(b.type)).map(l => h('li', { class: 'cb-v__l cb-l--' + l.type }, bout(l.a), h('button', { type: 'button', class: 'cb-v__c', 'aria-label': 'Modifier : ' + (l.long || l.texte), onclick: () => o.ouvrir(l.kind, l.row) }, l.long || l.texte), bout(l.b))));
+  }
   /** o : { rangee, stats, tuile(noeud), detail(noeud), ouvrir(kind, row), fiche(noeud), seuls: [noms] } → élément, ou null s'il n'y a rien à relier. */
   function schema(p, o) {
     const { noeuds, liens } = graphe(p, o.rangee, o.stats, o.mural);
@@ -146,8 +151,8 @@
     const vus = TYPES.filter(t => liens.some(l => l.type === t[0])), aide = h('span', { class: 'cb-aide', hidden: true }, 'Faites défiler vers la droite pour voir la suite.');
     new ResizeObserver(place).observe(cadre);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
-    const cb = h('div', { class: 'cb' }, cadre,
-      h('div', { class: 'cb-pied' }, h('ul', { class: 'cb-cle' }, vus.map(t => h('li', { class: 'cb-cle--' + t[0] }, t[1]))), h('span', { class: 'cb-aide' }, 'Cliquez sur un câble pour le modifier.'), aide),
+    const cb = h('div', { class: 'cb' }, parcours(liens, o), cadre,
+      h('div', { class: 'cb-pied' }, h('ul', { class: 'cb-cle' }, vus.map(t => h('li', { class: 'cb-cle--' + t[0] }, t[1]))), h('span', { class: 'cb-aide' }, matchMedia('(pointer: coarse)').matches ? 'Touchez un câble pour le modifier.' : 'Cliquez sur un câble pour le modifier.'), aide),
       o.seuls.length ? h('p', { class: 'cb-seuls' }, h('b', null, 'Pas encore reliés : '), o.seuls.join(', ')) : null);
     cb.place = place; cb.classList.add('is-neuf'); setTimeout(() => cb.classList.remove('is-neuf'), 2600);   // une impulsion à l'ouverture
     return cb;

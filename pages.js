@@ -228,12 +228,13 @@
       else if (total > safe) v = verdict('warn', 'Ça passe, mais sans la marge de ' + Math.round(cfg.marge * 100) + ' % conseillée.');
       else v = verdict('ok', 'Ça passe, avec de la marge.');
       fill(out, 
+        v,
+        h('div', { class: 'pp-ports', 'aria-hidden': 'true' }, Array.from({ length: Math.min(60, Math.max(ports, used)) }, (_, i) => h('i', { class: i >= ports ? 'is-trop' : i < used ? 'is-pris' : null }))),
         h('div', { class: 'pp-meter', role: 'img', 'aria-label': pct + ' % du budget PoE' },
           h('span', { class: 'pp-meter__bar' + (pct > 100 ? ' is-over' : pct > (1 - cfg.marge) * 100 ? ' is-warn' : ''), style: 'width:' + Math.min(100, pct) + '%' })),
         h('dl', { class: 'pp-kv' },
           h('dt', null, 'Puissance réservée'), h('dd', null, fmtNum(total) + ' W sur ' + fmtNum(budget, 0) + ' W (' + pct + ' %)'),
           h('dt', null, 'Ports utilisés'), h('dd', null, used + ' sur ' + ports)),
-        v,
         sw && sw.note ? h('p', { class: 'pp-note' }, sw.note) : null,
         st.rows.length ? h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: () => A.copyText(
           'Budget PoE — ' + (sw ? A.productLabel(A.data().products.get(sw.product)) : 'switch ' + budget + ' W') + '\n' +
@@ -264,12 +265,12 @@
       const gbps = r.w * r.h * fps * e.bpp / 1e9;
       fill(out, 
         h('p', { class: 'pp-big' }, fmtNum(gbps, 2) + ' Gbit/s', h('span', null, ' non compressé')),
-        h('ul', { class: 'pp-links' }, cfg.liens.map(l => {
-          const fits = gbps <= l.gbps * 0.9;
-          return h('li', null, h('strong', null, l.label), ' : ',
-            fits ? h('span', { class: 'pp-ok' }, 'passe sans compression')
-              : h('span', { class: 'pp-warn' }, 'compression ' + fmtNum(Math.ceil(gbps / (l.gbps * 0.9) * 10) / 10, 1) + ':1 minimum (codec léger type JPEG XS, ou H.264/H.265)'));
+        h('ul', { class: 'pp-debits' }, cfg.liens.map(l => {
+          const part = gbps / (l.gbps * .9), taux = fmtNum(Math.ceil(part * 10) / 10, 1);
+          return h('li', null, h('strong', null, l.label), part <= 1 ? h('span', { class: 'pp-ok' }, 'passe tel quel') : h('span', { class: 'pp-warn' }, 'à compresser ' + taux + ' fois'),
+            h('div', { class: 'pp-meter', 'aria-hidden': 'true' }, h('span', { class: 'pp-meter__bar' + (part > 1 ? ' is-warn' : ''), style: 'width:' + Math.min(100, Math.round(part * 100)) + '%' })));
         })),
+        gbps > Math.min(...cfg.liens.map(l => l.gbps * .9)) ? h('p', { class: 'pp-note' }, 'Compression : codec léger type JPEG XS, ou H.264 et H.265.') : null,
         h('p', { class: 'pp-note' }, cfg.note + ' Les liens sont comptés à 90 % de leur capacité.'));
     }
     fill(box, h('div', { class: 'pp-form' },
@@ -289,6 +290,7 @@
       fill(out, 
         !(st.m > 0) ? verdict('info', 'Indiquez une distance en mètres.') : ok ? verdict(st.m > l.max * 0.9 ? 'warn' : 'ok', (st.m > l.max * 0.9 ? 'Juste : ' : 'Ça passe : ') + fmtNum(st.m, 0) + ' m pour ' + fmtNum(l.max, 0) + ' m maximum.')
           : verdict('bad', 'Trop long : ' + fmtNum(st.m, 0) + ' m pour ' + fmtNum(l.max, 0) + ' m maximum. ' + l.solution),
+        st.m > 0 ? h('div', { class: 'pp-regle', 'aria-hidden': 'true' }, h('b', { class: !ok ? 'is-over' : st.m > l.max * .9 ? 'is-warn' : null, style: 'width:' + st.m / Math.max(st.m, l.max) * 100 + '%' }), h('i', { style: 'left:calc(' + l.max / Math.max(st.m, l.max) * 100 + '% - 2px)' }), h('span', { style: 'right:' + (100 - l.max / Math.max(st.m, l.max) * 100) + '%' }, 'maximum ' + fmtNum(l.max, 0) + ' m')) : null,
         h('p', { class: 'pp-note' }, 'Référence : ' + l.source),
         l.produits && l.produits.length ? h('p', { class: 'pp-note' }, 'Dans le catalogue : ', l.produits.map((id, i) => [i ? ', ' : '', productLink(id)])) : null);
     }

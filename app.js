@@ -1214,6 +1214,7 @@
     }
     list.replaceChildren(...items);
     $('#journal-empty').hidden = items.length > 0;
+    $('#journal').hidden = !items.length;   // rien à relire à la première question
     $('#journal-count').textContent = String(steps.length).padStart(2, '0');
     list.scrollTop = list.scrollHeight;
   }
@@ -3352,7 +3353,10 @@
   /** Passe à la version déjà téléchargée, puis recharge. */
   function applyUpdate() {
     if (!waiting || waiting.state === 'activated' || waiting.state === 'redundant') { location.reload(); return; }   // déjà active : un autre onglet l'a appliquée
-    setTimeout(() => { $('#update-bar').hidden = false; }, 5000);   // pas de réponse : on la propose à nouveau
+    setTimeout(async () => {   // l'ancienne version ne laisse pas la place : on la retire et on repart du site en ligne
+      if (waiting.state === 'installed') { if (!navigator.onLine) { $('#update-bar').hidden = false; return; } try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.unregister(); } catch { /* rechargement simple */ } }
+      location.reload();
+    }, 3000);
     navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
     waiting.postMessage('activer');
   }
@@ -3381,7 +3385,7 @@
   window.DIAGSAV_STARTED = true;
 
   /* index.html et app.js doivent être de la même version. Sinon index.html reprend les bons fichiers (DIAGSAV_HEAL). */
-  const APP_VERSION = '1.48.0';
+  const APP_VERSION = '1.49.0';
   window.DIAGSAV_VERSION = APP_VERSION;
   { const v = document.getElementById('site-version'); if (v) v.textContent = 'Version ' + APP_VERSION; }
   const pageVersion = (document.querySelector('meta[name="diagsav-version"]') || {}).content;

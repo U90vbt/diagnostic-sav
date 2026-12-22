@@ -670,7 +670,7 @@
     const list = h('ul', { class: 'pj-asks' }), tally = h('div', { class: 'pj-tally' });
     const count = () => {
       const n = ctx.p.besoins.length, k = ctx.p.besoins.filter(E.answered).length;
-      fill(tally, n ? [h('span', null, k + ' sur ' + n + (k > 1 ? ' traitées' : ' traitée')), h('span', { class: 'pp-meter', 'aria-hidden': 'true' }, h('span', { class: 'pp-meter__bar', style: 'width:' + Math.round(k / n * 100) + '%' }))] : null);
+      fill(tally, n ? [h('span', null, k + ' sur ' + n + (n > 1 ? ' traitées' : ' traitée')), h('span', { class: 'pp-meter', 'aria-hidden': 'true' }, h('span', { class: 'pp-meter__bar', style: 'width:' + Math.round(k / n * 100) + '%' }))] : null);
       list.hidden = !n;
     };
     const card = b => {
@@ -694,10 +694,10 @@
       const proposition = (type, f) => {
         const [x, ...autres] = b.etat === 'valide' || b.solution.trim() ? [] : reponses(ctx, b), tout = h('button', { type: 'button', class: 'pj-filters__more', onclick: () => picker(ctx, { pour: b, qte: type.qte, famille: f.familles[0] }) }, x ? 'Tout voir' : 'Choisir : ' + f.label.toLowerCase());
         if (!x) return b.etat === 'valide' || b.solution.trim() ? null : h('div', { class: 'pj-prop__a' }, h('span', null, 'Aucun appareil du catalogue ne répond à toute cette demande.'), tout);
-        const n = nameOf(x.id), t = y => nameOf(y.id) + (y.taille ? ', ' + y.taille + ' pouces' : ''), deja = ctx.p.materiel.some(r => plain(r.nom) === plain(n) && !E.existant(r)), ancien = aRemplacer(ctx.p, x.id), dit = [...x.pourquoi, ...x.manque.map(m => 'À vérifier : ' + m)], hors = x.ignore && x.ignore.length ? h('p', { class: 'pj-prop__non' }, 'Non pris en compte : ' + x.ignore.join(', ')) : null;
+        const n = nameOf(x.id), t = y => nameOf(y.id) + (y.taille ? ', ' + y.taille + ' pouces' : ''), deja = ctx.p.materiel.some(r => plain(r.nom) === plain(n) && !E.existant(r)), ancien = aRemplacer(ctx.p, x.id), dit = [...x.pourquoi.filter(y => y !== x.taille + ' pouces'), ...x.manque.map(m => 'À vérifier : ' + m)], hors = x.ignore && x.ignore.length ? h('p', { class: 'pj-prop__non' }, 'Non pris en compte : ' + x.ignore.join(', ')) : null;
         return h('div', { class: 'pj-prop' }, h('div', { class: 'pj-prop__un' }, tile(FAMILY_ICON[A.data().products.get(x.id).family]), h('div', null, h('p', { class: 'pj-prop__h' }, 'Le site propose'), h('button', { type: 'button', class: 'pj-prop__n', onclick: () => fiche(x.id, '') }, (x.qte > 1 ? x.qte + ' × ' : '') + t(x)), dit.length ? h('ul', { class: 'pj-prop__w' }, dit.map(y => h('li', null, y))) : null, hors)),
-          h('button', { type: 'button', class: 'btn btn--small btn--primary', onclick: () => retenir(ctx, b, x) }, deja ? 'Retenir, déjà dans le matériel' : ancien ? 'Remplacer ' + ancien.nom : 'Ajouter au matériel'),
-          h('div', { class: 'pj-prop__a' }, autres.length ? h('span', null, 'Ou') : null, autres.map(y => h('button', { type: 'button', class: 'pj-prop__o', title: y.pourquoi.join(', ') || null, onclick: () => retenir(ctx, b, y) }, t(y))), tout));
+          h('button', { type: 'button', class: 'btn btn--small', onclick: () => retenir(ctx, b, x) }, deja ? 'Retenir, déjà dans le matériel' : ancien ? 'Remplacer ' + ancien.nom : 'Ajouter au matériel'),
+          h('details', { class: 'pj-prop__plus' }, h('summary', null, 'Autres choix'), h('div', { class: 'pj-prop__a' }, autres.map(y => h('button', { type: 'button', class: 'pj-prop__o', title: y.pourquoi.join(', ') || null, onclick: () => retenir(ctx, b, y) }, t(y))), tout)));
       };
       const show = () => {
         if (b.solution.trim() && b.etat === 'valide') b.etat = '';   // la réponse écrite prend le relais
@@ -1384,11 +1384,11 @@
     const tableau = (cols, rows) => { const k = cols.map((_, i) => rows.some(r => String(r[i] == null ? '' : r[i]).trim())), s = cols.reduce((a, c, i) => a + (k[i] ? c[1] : 0), 0); doc.table(cols.filter((_, i) => k[i]).map(([label, w]) => ({ label, w: w / s })), rows.map(r => r.filter((_, i) => k[i]))); };
     const t = (title, cols, rows) => { if (!rows.length) return; doc.heading(title, { keep: 60 }); tableau(cols, rows); };
     const paras = text => text.trim().split(/\n+/).forEach(x => doc.text(x, { after: 4 }));
-    doc.text(p.nom, { size: 20, bold: true, after: 2 });
+    doc.marque(); doc.text(p.nom, { size: 22, bold: true, after: 3 });
     doc.text([p.client, (client ? 'Présentation' : 'Dossier technique') + ' du ' + date, p.echeance ? 'fin du projet le ' + fmtDate(p.echeance) : ''].filter(Boolean).join(' · '), { size: 11, color: '#555555', after: 6 });
     { const s = salleTexte(p); if (p.brief.trim() || s.length) { doc.heading('Le besoin'); if (p.brief.trim()) paras(p.brief); s.forEach(x => doc.text(x, { after: 4 }));
-      if (s.length) try { const im = await planImage(p); if (im) doc.image(im, client ? 340 : 280); } catch (err) { console.error('[Assistant AV] plan absent du PDF', err); } } }
-    t('Réponse au besoin', [['Demande', .34], ['Solution', .5], ['État', .16]], p.besoins.map(b => [b.exigence, b.solution || (b.lien ? p.materiel.filter(r => E.lie(r, b.lien)).map(r => (E.qty(r) > 1 ? E.qty(r) + ' × ' : '') + r.nom + (E.tailleDe(r) ? ', ' + E.tailleDe(r) : '')).join(' ; ') : '') || '—', E.stateOf(b)]));
+      if (s.length) try { const im = await planImage(p); if (im) doc.image(im, 320); } catch (err) { console.error('[Assistant AV] plan absent du PDF', err); } } }
+    t('Réponse au besoin', [['Demande', .34], ['Solution', .5], ['État', .16]], p.besoins.map(b => [b.exigence, b.solution || (b.lien ? p.materiel.filter(r => E.lie(r, b.lien)).map(r => (E.qty(r) > 1 ? E.qty(r) + ' × ' : '') + r.nom + (E.tailleDe(r) ? ', ' + E.tailleDe(r) : '')).join(' ; ') : '') || '—', client && !E.answered(b) ? 'À définir ensemble' : E.stateOf(b)]));
     if (p.fonctionnement.trim()) { doc.heading('Le fonctionnement'); paras(p.fonctionnement); }
     t('Les choix et leur justification', client ? [['Sujet', .24], ['Retenu', .28], ['Pourquoi', .48]] : [['Sujet', .18], ['Retenu', .22], ['Écarté', .2], ['Pourquoi', .4]], p.choix.map(c => client ? [c.sujet, c.retenu, c.pourquoi] : [c.sujet, c.retenu, c.ecarte, c.pourquoi]));
     if (client || !E.options.details) for (const [titre, keep] of p.materiel.some(E.existant) ? [['Le matériel à ajouter', false], ['Le matériel déjà sur place', true]] : [[client ? 'Le matériel' : 'Liste du matériel', false]])

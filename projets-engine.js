@@ -388,6 +388,7 @@
   const ignored = p => new Set(p.ignore.split('\n').filter(Boolean));
   /** « 2 × 75 et 1 × 55 pouces » ; sans le détail si la quantité a été changée depuis. */
   function tailleDe(r) {
+    if (/(?<![\/\d])\d{2,3}"\s*$/.test(r.nom)) return '';   // « MeetingBoard Pro 65" »
     const min = String(r.taille || '').match(/^min (\d+)$/); if (min) return min[1] + ' pouces au moins';
     const l = [...String(r.taille || '').matchAll(/(\d+) × (\d+)/g)].map(m => [Number(m[1]), m[2]]);
     if (!l.length) return '';

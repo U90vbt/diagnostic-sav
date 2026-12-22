@@ -63,8 +63,9 @@
   /** roles : { fonction → { qte, place, id } }.
       o : { vue: 'micros' | 'camera', couv: portées, mic: positions choisies, onMic(positions), onBilan }. L'écran est sur le mur du fond, à gauche. */
   function plan(m, longueur, largeur, roles = {}, o = {}) {
+    const auPlafond = !!roles.micros && (roles.micros.unites || [roles.micros]).some(u => ((o.couv || {}).micros || {})[u.id]);
     const S = salle(m, longueur, largeur), L = longueur, W = largeur, cy = W / 2, C = o.couv || { micros: {}, cameras: {}, table: [] }, id = 'mp' + Math.random().toString(36).slice(2, 7);
-    const k = 620 / ((L + W) * COS), ox = W * COS * k, oy = HAUT * k, conf = m.reponses && m.reponses.type === 'conf';
+    const k = 620 / ((L + W) * COS), ox = W * COS * k, oy = HAUT * k, conf = m.reponses && m.reponses.type === 'conf', pied = conf && !auPlafond;   // conférence : micros sans fil sur pied, sauf au plafond
     const P = (x, y, z = 0) => [ox + (x - y) * COS * k, oy + ((x + y) / 2 - z) * k], pts = l => l.map(p => P(...p).map(v => v.toFixed(1)).join(',')).join(' ');
     const face = (cls, l) => svg('polygon', { class: cls, points: pts(l) });
     /** Boîte : dessus, face vers la gauche, face vers la droite. */
@@ -104,8 +105,8 @@
     g.push(ligne('mq-arete', [0, W, 0], [0, W, HAUT], [0, 0, HAUT], [L, 0, HAUT], [L, 0, 0]), ligne('mq-arete', [0, 0, 0], [0, 0, HAUT]));
 
     // zones : champ de la caméra, ou portée des micros
-    const unites = roles.micros && !conf ? (roles.micros.unites || []).map(u => ({ r: u, zone: C.micros[u.id] || null, table: (C.table || []).includes(u.id) })) : [], zone = (unites.find(u => u.zone) || {}).zone || null, barre = !roles.micros && !conf && roles.visio && (C.cameras[roles.visio.id] || {}).m;
-    const src = o.vue === 'camera' && [roles.camera, roles.visio].map(r => r && (C.cameras[r.id] || {}).a).find(Boolean), mics = roles.micros && !conf ? roles.micros : null;
+    const unites = roles.micros && !pied ? (roles.micros.unites || []).map(u => ({ r: u, zone: C.micros[u.id] || null, table: (C.table || []).includes(u.id) })) : [], zone = (unites.find(u => u.zone) || {}).zone || null, barre = !roles.micros && !conf && roles.visio && (C.cameras[roles.visio.id] || {}).m;
+    const src = o.vue === 'camera' && [roles.camera, roles.visio].map(r => r && (C.cameras[r.id] || {}).a).find(Boolean), mics = roles.micros && !pied ? roles.micros : null;
     const portee = (z, p, x, y) => !!z && (z.r ? Math.hypot(p.x - x, p.y - y) <= z.r : Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) <= z.c / 2);
     const lieux = S.places.map(p => ({ x: p.x / S.k, y: p.y / S.k, t: p.t / S.k, a: p.a }));
     /** Micros de table : répartis le long des tables. */
@@ -138,7 +139,10 @@
     if (src) {
       const a = src / 2 * Math.PI / 180, R = 2 * (L + W); fondu = degrade({ gradientUnits: 'userSpaceOnUse', cx: 0, cy, r: L });
       sol.push(svg('path', { class: 'mq-zone', fill: `url(#${id}d)`, d: `M0 ${cy}L${R * Math.cos(a)} ${cy - R * Math.sin(a)}V${cy + R * Math.sin(a)}Z` })); dans = p => Math.abs(Math.atan2(p.y - cy, p.x)) <= a;
-    } else if (zone && o.vue !== 'camera') { pos.forEach((_, i) => zones.push(unites[i].zone ? svg(unites[i].zone.r ? 'circle' : 'rect', { class: 'mq-zone', fill: `url(#${id}d)` }) : null)); sol.push(...zones.filter(Boolean)); dans = p => pos.some(([x, y], i) => portee(unites[i].zone, p, x * L, y * W)); }
+    } else if (zone && o.vue !== 'camera') { pos.forEach((_, i) => zones.push(unites[i].zone ? svg(unites[i].zone.r ? 'circle' : 'rect', { id: id + 'z' + i, style: 'vector-effect:non-scaling-stroke' }) : null));
+      // un seul contour autour de toute la surface couverte : l'intérieur des zones masque les traits qui s'y trouvent
+      const uses = cls => zones.map((z, i) => z && svg('use', Object.assign({ href: '#' + id + 'z' + i }, cls))).filter(Boolean);
+      sol.push(svg('defs', {}, ...zones.filter(Boolean)), svg('mask', { id: id + 'm', maskUnits: 'userSpaceOnUse', x: -40, y: -40, width: L + 80, height: W + 80 }, svg('rect', { x: -40, y: -40, width: L + 80, height: W + 80, fill: '#fff' }), ...uses({ fill: '#000' })), svg('g', { class: 'mq-nappe' }, ...uses({ fill: `url(#${id}d)` })), svg('g', { mask: `url(#${id}m)` }, ...uses({ class: 'mq-zone', fill: 'none' }))); dans = p => pos.some(([x, y], i) => portee(unites[i].zone, p, x * L, y * W)); }
     else if (barre && o.vue !== 'camera') { sol.push(svg('circle', { class: 'mq-zone', fill: `url(#${id}d)`, cx: 0, cy, r: barre })); dans = p => Math.hypot(p.x, p.y - cy) <= barre; }
     g.push(aplat(0, {}, svg('g', { 'clip-path': `url(#${id})` }, ...sol)));
 
@@ -151,7 +155,10 @@
     }
     const zv = image ? zb - .2 : 1.2;
     if (roles.visio) lots(roles.visio, 3).forEach(([u], i) => { const z = zv - i * .22; g.push(app(u, [.1, cy, z + .1], prise(.05, cy, z, 20), ...boite(0, cy - .45, z, .1, .9, .11), ...oeil(.1, cy, z + .055), ...(i ? [] : Array.from({ length: Math.max(0, (u.cam || 0) - 1) }, (_, q) => { const yc = cy + (q % 2 ? 1 : -1) * (Math.max(.7, larg / 2) + .25 + Math.floor(q / 2) * .4), h1 = zb + he * .5; return [prise(.1, yc, h1, 18), ...boite(0, yc - .11, h1 - .11, .2, .22, .2), ...oeil(.2, yc, h1)]; }).flat()))); });
-    if (roles.camera) { const y0 = cy - (roles.visio ? .85 : 0) - (Math.min(4, roles.camera.qte) - 1) * .15; for (const [u, n, d] of lots(roles.camera, 4)) g.push(app(u, [.1, y0 + d * .3, zv + .2], ...Array.from({ length: n }, (_, i) => [prise(.1, y0 + (d + i) * .3, zv + .1, 20), ...boite(0, y0 + (d + i) * .3 - .09, zv, .18, .18, .18), ...oeil(.18, y0 + (d + i) * .3, zv + .09)]).flat())); }
+    if (roles.camera) {   // de part et d'autre de l'image, bien séparées
+      const q = Math.min(4, roles.camera.qte), pas = Math.min(1.1, W * .8 / Math.max(1, q)), y0 = roles.visio && q === 1 ? cy - .85 : cy - (q - 1) * pas / 2;
+      for (const [u, n, d] of lots(roles.camera, 4)) g.push(app(u, [.1, y0 + d * pas, zv + .2], ...Array.from({ length: n }, (_, i) => { const y = y0 + (d + i) * pas, z = roles.visio && q > 1 ? zv - .24 : zv; return [prise(.1, y, z + .1, 20), ...boite(0, y - .13, z, .24, .26, .22), ...oeil(.24, y, z + .11)]; }).flat()));
+    }
     if (roles.enceintes) {
       const n = roles.enceintes.qte, r = roles.enceintes;
       if (n <= 2) { const e = Math.min(cy - .2, larg / 2 + .3), ys = Array.from({ length: n }, (_, i) => cy + (i ? -e : e)); g.push(app(r, [.1, ys[0], 1.95], ...ys.flatMap(y => [prise(.1, y, 1.7), ...boite(0, y - .11, 1.5, .18, .22, .42)]))); }
@@ -162,7 +169,7 @@
     }
     // switch, traitement du son et ampli : empilés dans le coin, chacun cliquable
     ['ampli', 'dsp', 'switch'].map(f => roles[f]).filter((r, i, l) => r && l.findIndex(x => x && x.id === r.id && x.nom === r.nom) === i).forEach((r, i) => { const z = .1 + i * .34, y = W - .85; g.push(app(r, [.35, y + .35, z + .24], ...boite(.08, y, z, .5, .7, .22), ...(r === roles.switch ? [.14, .28, .42, .56] : [.35]).map(d => voyant(.58, y + d, z + .11, r === roles.switch ? 1.7 : 3)))); });
-    if (roles.micros && conf) { const n = Math.min(4, roles.micros.qte, Math.max(1, Math.floor(W * .28 / .5))), x = Math.min(1.3, L * .14), ys = Array.from({ length: n }, (_, i) => W * .72 + i * .5); g.push(app(roles.micros, [x, ys[0], 1.6], ...ys.flatMap(y => { const [cx, cy] = P(x, y, 1.45); return [prise(x, y, 1.3), disque('mq-h', x, y, 0, .16), ligne('', [x, y, 0], [x, y, 1.38]), svg('circle', { class: 'mq-h', cx, cy, r: Math.max(4, .09 * k) })]; }))); }
+    if (roles.micros && pied) { const n = Math.min(4, roles.micros.qte, Math.max(1, Math.floor(W * .28 / .5))), x = Math.min(1.3, L * .14), ys = Array.from({ length: n }, (_, i) => W * .72 + i * .5); g.push(app(roles.micros, [x, ys[0], 1.6], ...ys.flatMap(y => { const [cx, cy] = P(x, y, 1.45); return [prise(x, y, 1.3), disque('mq-h', x, y, 0, .16), ligne('', [x, y, 0], [x, y, 1.38]), svg('circle', { class: 'mq-h', cx, cy, r: Math.max(4, .09 * k) })]; }))); }
 
     // mobilier, du fond vers l'avant
     const sieges = [];
@@ -260,7 +267,7 @@
   /** Plan complet : choix de la zone, dessin, places couvertes, légende. lignes : matériel de la salle ; mic : positions choisies ; onMic(positions ou null). */
   function schema(D, m, longueur, largeur, lignes, { mic = null, onMic, neuf = 'À installer', pouces = 0 } = {}) {
     const roles = rolesDuPlan(lignes), box = h('div', { class: 'mp-bloc' });
-    const C = D.couverture, conf = m.reponses.type === 'conf', aCam = [roles.camera, roles.visio].some(r => r && (C.cameras[r.id] || {}).a), aMic = !conf && ((roles.micros && C.micros[roles.micros.id]) || (!roles.micros && roles.visio && (C.cameras[roles.visio.id] || {}).m));
+    const C = D.couverture, conf = m.reponses.type === 'conf', aCam = [roles.camera, roles.visio].some(r => r && (C.cameras[r.id] || {}).a), aMic = (!conf || (roles.micros && C.micros[roles.micros.id])) && ((roles.micros && C.micros[roles.micros.id]) || (!roles.micros && roles.visio && (C.cameras[roles.visio.id] || {}).m));
     const dessine = () => {
       const v = vue === 'camera' && aCam ? 'camera' : 'micros', dit = h('p', { class: 'mp-bilan', role: 'status' });
       const onBilan = b => {
