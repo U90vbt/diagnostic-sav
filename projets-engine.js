@@ -402,7 +402,7 @@
   function autoCable(p, info, regles = []) {
     const no = ignored(p), same = (a, b) => norm(a) === norm(b);
     for (const k of ['switchs', 'ports', 'liaisons']) p[k] = p[k].filter(r => r.origine !== 'auto');
-    const rows = p.materiel.filter(r => norm(r.nom) && r.cable !== 'non').map(r => ({ r, i: Object.assign(existant(r) && r.fonction === 'switch' ? { sw: { ports: '', budget: '' } } : {}, info(r)), noms: aliases(r) })).filter(x => !x.i.sansCable);
+    const rows = p.materiel.filter(r => norm(r.nom) && r.cable !== 'non').map(r => ({ r, i: info(r) || {}, noms: aliases(r) })).map(x => !x.i.sw && existant(x.r) && x.r.fonction === 'switch' ? Object.assign(x, { i: Object.assign({}, x.i, { sw: { ports: '', budget: '' } }) }) : x).filter(x => !x.i.sansCable);
     const isSw = x => !!x.i.sw;
     for (const x of rows.filter(isSw)) for (let n = 1; n <= Math.min(8, Math.max(1, qty(x.r))); n++) {
       const s = { nom: qty(x.r) > 1 ? x.r.nom + ' n°' + n : x.r.nom, ports: str(x.i.sw.ports), budget: str(x.i.sw.budget), origine: 'auto' };
