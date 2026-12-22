@@ -200,8 +200,11 @@
   "raccordements": [
     {"de": ["micro-conference"], "vers": ["dsp"], "marque": "Biamp", "poe_out": true, "cable": "Cat 6 (PoE du processeur)"},
     {"de": ["camera-usb"], "vers": ["visio"], "cable": "USB"},
-    {"de": ["dsp"], "vers": ["visio"], "cable": "USB"},
-    {"de": ["visio"], "vers": ["ecran", "videoprojecteur", "ecran-interactif", "led-tout-en-un"], "cable": "HDMI", "sauf_de": ["biamp-parle-vbc-2500a", "biamp-parle-vbc-2800", "huddly-c1"]},
+    {"de": ["dsp"], "vers": ["visio"], "cable": "USB", "sauf_vers": ["neat-neat-bar-byod", "biamp-parle-vbc-2500a", "biamp-parle-vbc-2800", "biamp-parle-cbc-2500", "huddly-c1", "huddly-c1-crew", "vaddio-venture-videobar", "aver-vb150", "aver-vb342-pro"]},
+    {"de": ["dsp"], "vers": ["presentation-sans-fil"], "produits_vers": ["barco-clickshare-cx-20-cx-30-gen-2", "barco-clickshare-cx-50-gen-2"], "si_produits": ["neat-neat-bar-byod", "biamp-parle-vbc-2500a", "biamp-parle-vbc-2800", "biamp-parle-cbc-2500", "huddly-c1", "huddly-c1-crew", "vaddio-venture-videobar", "aver-vb150", "aver-vb342-pro"], "cable": "USB", "note": "Le son des micros, pour le portable"},
+    {"externe": "Ordinateur du participant", "vers": ["dsp"], "si_produits": ["neat-neat-bar-byod", "biamp-parle-vbc-2500a", "biamp-parle-vbc-2800", "biamp-parle-cbc-2500", "huddly-c1", "huddly-c1-crew", "vaddio-venture-videobar", "aver-vb150", "aver-vb342-pro"], "sauf_familles": ["presentation-sans-fil"], "cable": "USB", "note": "Le son des micros de la salle"},
+    {"externe": "Réseau du client", "vers": ["switch-reseau"], "un_seul": true, "si_familles": ["visio"], "cable": "Réseau (internet)", "note": "Accès internet pour la visio et les mises à jour"},
+    {"de": ["visio"], "vers": ["ecran", "videoprojecteur", "ecran-interactif", "led-tout-en-un"], "cable": "HDMI", "sauf_de": ["biamp-parle-vbc-2500a", "biamp-parle-vbc-2800", "huddly-c1", "huddly-c1-crew"]},
     {"de": ["presentation-sans-fil"], "produits_de": ["barco-clickshare-c-5-c-10-gen-2", "barco-clickshare-cx-20-cx-30-gen-2", "barco-clickshare-cx-50-gen-2", "biamp-max-connect"], "vers": ["visio"], "produits_vers": ["neat-neat-bar-2", "neat-neat-bar-pro", "neat-neat-board-pro", "yealink-mvc-s40", "yealink-mvc-s50", "yealink-mvc-s80", "yealink-mvc-s90", "yealink-meetingboard-pro-65", "yealink-meetingboard-pro-86", "yealink-meetingboard-c-65-75", "yealink-mcore-4"], "cable": "HDMI", "note": "Sur l'entrée HDMI du système de visio", "source": "https://www.barco.com/en/support/knowledge-base/clickshare-base-wireless-presentation-using-c-cx-devices-and-logitech-collabos-bars-in-appliance-only-mode"},
     {"de": ["presentation-sans-fil"], "produits_de": ["barco-clickshare-c-5-c-10-gen-2", "barco-clickshare-cx-20-cx-30-gen-2", "barco-clickshare-cx-50-gen-2", "biamp-max-connect"], "vers": ["ecran", "videoprojecteur", "ecran-interactif", "led-tout-en-un"], "sauf_produits": ["neat-neat-bar-2", "neat-neat-bar-pro", "neat-neat-board-pro", "yealink-mvc-s40", "yealink-mvc-s50", "yealink-mvc-s80", "yealink-mvc-s90", "yealink-meetingboard-pro-65", "yealink-meetingboard-pro-86", "yealink-meetingboard-c-65-75", "yealink-mcore-4"], "un_seul": true, "cable": "HDMI", "note": "Sur une entrée HDMI libre de l'écran"},
     {"de": ["presentation-sans-fil"], "produits_de": ["yealink-mshare-e2"], "vers": ["visio"], "cable": "USB"},
@@ -221,7 +224,7 @@
     {"de": ["ampli"], "vers": ["enceinte"], "cable": "Câble haut-parleur"},
     {"de": ["presentation-sans-fil"], "produits_de": ["barco-clickshare-cx-20-cx-30-gen-2", "barco-clickshare-cx-50-gen-2"], "vers": ["visio"], "cable": "USB", "note": "Caméra et micros de la salle pour le portable ; compatibilité à confirmer chez Barco", "source": "https://www.barco.com/en/support/knowledge-base/clickshare-base-flexible-meeting-room-usage"},
     {"externe": "Ordinateur du participant", "vers": ["visio"], "produits_vers": ["neat-neat-bar-byod", "biamp-parle-vbc-2500a", "biamp-parle-vbc-2800", "biamp-parle-cbc-2500", "huddly-c1", "huddly-c1-crew", "vaddio-venture-videobar", "aver-vb150", "aver-vb342-pro"], "sauf_produits": ["barco-clickshare-cx-20-cx-30-gen-2", "barco-clickshare-cx-50-gen-2"], "cable": "USB", "note": "Caméra, micros et son de la salle"},
-    {"externe": "Ordinateur du participant", "vers": ["ecran", "videoprojecteur", "ecran-interactif", "led-tout-en-un"], "si_produits": ["biamp-parle-vbc-2500a", "biamp-parle-vbc-2800", "huddly-c1"], "sauf_familles": ["presentation-sans-fil"], "cable": "HDMI", "note": "L'image du portable"}
+    {"externe": "Ordinateur du participant", "vers": ["ecran", "videoprojecteur", "ecran-interactif", "led-tout-en-un"], "si_produits": ["biamp-parle-vbc-2500a", "biamp-parle-vbc-2800", "huddly-c1", "huddly-c1-crew"], "sauf_familles": ["presentation-sans-fil"], "cable": "HDMI", "note": "L'image du portable"}
   ],
   "compatibilite": {
     "note": "Capacités relevées dans les fiches du catalogue (decisions.json, catalogue.json). switchs : ports RJ45, ports PoE, watts par port, budget. option : budget dépendant d'un module d'alimentation, jamais proposé d'office.",
@@ -493,11 +496,55 @@
     "teams_rooms": {
       "systemes": ["yealink-mvc-s40", "yealink-mvc-s50", "yealink-mvc-s80", "yealink-mvc-s90", "yealink-mvc-s98", "yealink-mcore-4"],
       "ecrans": 2, "cameras": 4, "cameras_du_systeme": ["yealink-uvc86", "yealink-smartvision-40", "yealink-smartvision-80"],
+      "autonomes": [
+        "yealink-a40",
+        "yealink-meetingbar-a10",
+        "yealink-meetingbar-a25",
+        "yealink-meetingbar-a50",
+        "neat-neat-bar-2",
+        "neat-neat-bar-pro",
+        "neat-neat-board-32",
+        "neat-neat-board-50",
+        "neat-neat-board-pro",
+        "yealink-meetingboard-pro-65",
+        "yealink-meetingboard-pro-86",
+        "yealink-meetingboard-c-65-75",
+        "dten-d7x-55-75",
+        "dten-d7x-dual"
+      ],
+      "cameras_reseau": [
+        "q-sys-nc-20x60"
+      ],
+      "ponts_video": [
+        "q-sys-core-8-flex",
+        "q-sys-nv-32-h"
+      ],
       "doublons": ["barco-clickshare-hub-core", "barco-clickshare-hub-pro"], "partage": "barco-clickshare-c-5-c-10-gen-2", "source_doublons": "Barco, page ClickShare Hub",
       "source_ecrans": "Microsoft, « Plan Microsoft Teams Rooms »", "url_ecrans": "https://learn.microsoft.com/microsoftteams/rooms/requirements",
       "source_cameras": "Microsoft, « Multiple camera view »", "url_cameras": "https://learn.microsoft.com/microsoftteams/rooms/multicamera-view"
     },
     "exige": [
+      {
+        "si": [
+          "shure-mxa901",
+          "shure-mxa920",
+          "shure-mxa925",
+          "shure-mxa710",
+          "shure-mxa310",
+          "shure-mxa320",
+          "biamp-bma360d-i"
+        ],
+        "un_de": [
+          "shure-p300",
+          "shure-aniusb-matrix",
+          "yealink-ap08",
+          "biamp-tesiraforte-x",
+          "biamp-tesiraforte",
+          "q-sys-core-8-flex"
+        ],
+        "texte": "sort en réseau Dante : il faut un processeur audio pour passer en USB vers la visio",
+        "source": "guide Shure MXA920"
+      },
       {
         "si": [
           "biamp-parle-tcm-x",

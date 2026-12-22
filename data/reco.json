@@ -1437,27 +1437,14 @@
           "si": "taille_ecran > 0 et type == \"reunion\" et non (type_affichage dans [\"projecteur\", \"deux\"]) et ecosysteme == \"yealink\" et taille_ecran >= 55 et taille_ecran <= 86",
           "niveaux": [
             "essentiel",
-            "confort"
+            "confort",
+            "premium"
           ],
           "items": [
             {
               "produit": "yealink-meetingdisplay",
               "qte": "max(1, nb_ecrans)",
               "pourquoi": "Écran de {taille_ecran} pouces synchronisé avec le système Teams Rooms.",
-              "hors_marque": true
-            }
-          ]
-        },
-        {
-          "si": "taille_ecran > 0 et type == \"reunion\" et non (type_affichage dans [\"projecteur\", \"deux\"]) et ecosysteme == \"yealink\" et taille_ecran >= 65 et taille_ecran <= 86",
-          "niveaux": [
-            "premium"
-          ],
-          "items": [
-            {
-              "produit": "yealink-meetingboard-pro-65",
-              "qte": "max(1, nb_ecrans)",
-              "pourquoi": "Écran interactif de {taille_ecran} pouces, tableau blanc.",
               "hors_marque": true
             }
           ]
@@ -1517,27 +1504,14 @@
           "si": "type == \"reunion\" et ecosysteme == \"yealink\" et non (type_affichage dans [\"projecteur\", \"deux\"])",
           "niveaux": [
             "essentiel",
-            "confort"
+            "confort",
+            "premium"
           ],
           "items": [
             {
               "produit": "yealink-meetingdisplay",
               "qte": "max(1, nb_ecrans)",
               "pourquoi": "Écran 55 à 86\" synchronisé avec le système Teams Rooms."
-            }
-          ],
-          "note": "Diagonale d'au moins {diagonale_pouces} pouces."
-        },
-        {
-          "si": "type == \"reunion\" et ecosysteme == \"yealink\" et non (type_affichage dans [\"projecteur\", \"deux\"])",
-          "niveaux": [
-            "premium"
-          ],
-          "items": [
-            {
-              "produit": "yealink-meetingboard-pro-65",
-              "qte": "max(1, nb_ecrans)",
-              "pourquoi": "Écran interactif 65 à 86\", tableau blanc."
             }
           ],
           "note": "Diagonale d'au moins {diagonale_pouces} pouces."

@@ -13,7 +13,7 @@
   /** Nom court d'un câble, pour le schéma ; le nom complet reste au survol et dans le détail. */
   const court = t => t.replace(/ \((sans PoE|câble du kit|[^)]*salles)\)/, '').replace(/^Réseau (PoE)/, '$1').replace(/ direct$/, '').replace(/^Câble haut-parleur$/, 'Haut-parleur');
   /** Appareils et liens. rangee(nom) : ligne du matériel ; stats : occupation de chaque switch. */
-  function graphe(p, rangee, stats) {
+  function graphe(p, rangee, stats, mural) {
     const N = new Map(), liens = [];
     const noeud = (nom, plus) => { const k = norm(nom); if (!N.has(k)) N.set(k, { k, nom: String(nom).trim(), r: rangee(nom), liens: [] }); return Object.assign(N.get(k), plus); };
     const relie = (a, b, x) => { if (a === b) return; const l = Object.assign({ a, b }, x); liens.push(l); a.liens.push(l); b.liens.push(l); };
@@ -21,8 +21,8 @@
     const premier = p.switchs.find(s => s.nom.trim());
     for (const r of p.ports) {
       if (!r.materiel.trim() || /^(libre|reserve)/.test(norm(r.materiel))) continue;
-      const s = r.sw.trim() || premier ? noeud(r.sw.trim() || premier.nom) : noeud('Switch à choisir', { absent: true });
-      if (!s.sw) s.sw = {};
+      const s = r.sw.trim() || premier ? noeud(r.sw.trim() || premier.nom) : mural ? noeud('Prise réseau murale') : noeud('Switch à choisir', { absent: true });
+      if (!s.sw && !mural) s.sw = {};
       relie(s, noeud(r.materiel), { type: 'reseau', texte: [r.port, /^(non|)$/i.test(r.poe.trim()) ? '' : /poe/i.test(r.poe) ? r.poe : 'PoE'].filter(Boolean).join(' · ') || 'Réseau', kind: 'ports', row: r });
     }
     for (const l of p.liaisons) if (l.de.trim() && l.vers.trim()) relie(noeud(l.de), noeud(l.vers), { type: typeDe(l.cable), texte: court(l.cable.trim()) || 'Câble à préciser', long: l.cable.trim(), kind: 'liaisons', row: l });
@@ -64,7 +64,7 @@
   }
   /** o : { rangee, stats, tuile(noeud), detail(noeud), ouvrir(kind, row), fiche(noeud), seuls: [noms] } → élément, ou null s'il n'y a rien à relier. */
   function schema(p, o) {
-    const { noeuds, liens } = graphe(p, o.rangee, o.stats);
+    const { noeuds, liens } = graphe(p, o.rangee, o.stats, o.mural);
     if (!liens.length) return null;
     /* Appareils sans aucun lien entre eux : dessinés en ensembles séparés, l'un sous l'autre. */
     const vu = new Set(), blocs = [];

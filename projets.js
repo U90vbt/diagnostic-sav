@@ -18,7 +18,11 @@
 
   /* ---------- stockage ---------- */
   function all() {
-    try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v.map(x => { try { return E.clean(x); } catch { return null; } }).filter(Boolean) : []; } catch { return []; }
+    try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v.map(x => { try { return E.clean(x); } catch { return null; } }).filter(Boolean) : []; } catch {
+      // contenu illisible : gardé de côté, jamais écrasé
+      try { const brut = localStorage.getItem(KEY); if (brut) { localStorage.setItem(KEY + '.illisible', brut); localStorage.removeItem(KEY); toast('Projets enregistrés illisibles : ils ont été mis de côté'); } } catch { /* stockage indisponible */ }
+      return [];
+    }
   }
   function write(list) {
     try { localStorage.setItem(KEY, JSON.stringify(list)); return true; }
@@ -59,12 +63,16 @@
       h('span', { class: 'pj-pcard__steps', 'aria-hidden': 'true' }, l.map((x, k) => h('span', { class: x[2] ? 'is-done' : x === suite ? 'is-now' : null }, h('i', null, x[2] ? '✓' : String(k + 1)), h('b', null, x[1])))),
       s.text ? h('p', { class: 'pj-state pj-state--' + s.cls }, s.text) : null));
   }
+  /** Efface les pièces jointes des projets qui n'existent plus. ids : seulement ceux-là. */
+  async function menage(ids) {
+    try { const l = all(), la = new Set(l.map(x => x.id)); if (localStorage.getItem(KEY + '.illisible') || JSON.parse(localStorage.getItem(KEY) || '[]').length !== l.length) return;   // un projet illisible a peut-être encore ses fichiers
+      for (const id of ids || await F.projets()) if (!la.has(id)) await F.clear(id); } catch (err) { console.warn('[Assistant AV] pièces jointes :', err); }
+  }
   /** Suppression, avec quelques secondes pour revenir en arrière ; les pièces jointes ne partent qu'ensuite. */
   function effacer(ids, apres) {
-    const partis = all().filter(x => ids.includes(x.id)), vider = () => ids.forEach(id => F.clear(id).catch(() => {}));
+    const partis = all().filter(x => ids.includes(x.id));
     if (!write(all().filter(x => !ids.includes(x.id)))) return;
-    const t = setTimeout(vider, 9000);
-    barre(partis.length === 1 ? 'Projet « ' + short(partis[0].nom || 'Sans nom', 40) + ' » supprimé' : plural(partis.length, 'projet supprimé', 'projets supprimés'), '', () => { clearTimeout(t); write([...partis, ...all().filter(x => !ids.includes(x.id))]); apres(); });
+    barre(partis.length === 1 ? 'Projet « ' + short(partis[0].nom || 'Sans nom', 40) + ' » supprimé' : plural(partis.length, 'projet supprimé', 'projets supprimés'), '', () => { write([...partis, ...all().filter(x => !ids.includes(x.id))]); apres(); }, () => menage(ids));
   }
   /** Un seul bouton pour un, plusieurs ou tous les projets : on coche, on supprime. Promesse : true si des projets sont partis. */
   function supprimerProjets() {
@@ -304,27 +312,7 @@
 
   /* ---------- catalogue : icône, descriptif, réseau ---------- */
   const GROUPS = ['Affichage', 'Visio et collaboration', 'Vidéo et captation', 'Audio', 'Réseau et connectique'];
-  const SVG = {   // dessins internes, jamais issus des données
-    screen: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>',
-    projector: '<rect x="3" y="8" width="18" height="9" rx="2"/><circle cx="15.5" cy="12.5" r="2.6"/><path d="M6 12.5h4M6 17v2M18 17v2M15.5 5V3M10.5 6 9 4.5M20.500 6 22 4.500"/>',
-    ledwall: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M9 5v14M15 5v14M3 12h18"/>',
-    camera: '<rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 11 6-3v8l-6-3"/><circle cx="9" cy="12" r="2"/>',
-    room: '<rect x="3" y="6" width="18" height="6" rx="3"/><circle cx="12" cy="9" r="1.4"/><path d="M6 9h2M16 9h2M7 17h10M9 20h6"/>',
-    touch: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M11 17h2"/>',
-    share: '<rect x="3" y="11" width="18" height="9" rx="1.5"/><path d="M12 8V3M9 5.500 12 3l3 2.500"/>',
-    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21M9 21h6"/>',
-    speaker: '<rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="14" r="3.400"/><circle cx="12" cy="7" r="1.200"/>',
-    rack: '<rect x="3" y="5" width="18" height="6" rx="1.500"/><rect x="3" y="13" width="18" height="6" rx="1.500"/><path d="M7 8h.01M10 8h.01M7 16h.01M10 16h.01M15 8h3M15 16h3"/>',
-    network: '<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',
-    light: '<path d="M8 3h8l2 8H6zM9 11v3h6v-3M7 18l-2 3M12 17v4M17 18l2 3"/>',
-    plug: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
-    box: '<path d="m12 3 8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>'
-  };
-  const FAMILY_ICON = { ecran: 'screen', 'ecran-interactif': 'screen', 'affichage-epaper': 'screen', 'led-caisson': 'ledwall', 'led-tout-en-un': 'ledwall', 'led-controleur': 'rack', videoprojecteur: 'projector', 'processeur-mur': 'rack', 'lecteur-media': 'box',
-    'presentation-sans-fil': 'share', visio: 'room', 'camera-usb': 'camera', 'camera-ptz': 'camera', 'gestion-salle': 'touch', 'pilotage-salle': 'touch', 'regie-captation': 'rack', 'av-ip': 'rack', 'commutateur-video': 'rack', 'logiciel-regie': 'box', 'interface-lumiere': 'light',
-    dsp: 'rack', ampli: 'rack', enceinte: 'speaker', 'enceinte-ip': 'speaker', 'micro-conference': 'mic', 'micro-hf': 'mic', 'diffusion-audio': 'speaker', 'interface-audio-reseau': 'plug', 'switch-reseau': 'network', connectique: 'plug' };
-  const ICONE = { ecran: 'screen', projecteur: 'projector', visio: 'room', camera: 'camera', micros: 'mic', dsp: 'rack', ampli: 'rack', enceintes: 'speaker', partage: 'share', regie: 'camera', switch: 'network', reservation: 'touch', controleur: 'ledwall', distribution: 'network' };
-  function tile(name) { const t = h('span', { class: 'pj-tile', 'aria-hidden': 'true' }); t.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (SVG[name] || SVG.box) + '</svg>'; return t; }
+  const { tile, FAMILY_ICON, ICONE } = A;   // icônes communes, dans app.js
   const plain = t => A.normalize(t).replace(/[ .]/g, '');
   const bare = t => A.normalize(t).replace(/\b(de|du|des|la|le|les|a|en)\b/g, '').replace(/[ .]/g, '');   // « Micro de plafond » = « Micro plafond »
   let book = null, facts = {}, net = { poe: new Map(), sw: new Map(), out: new Set() }, regCable = [], sansCable = [], regFit = null, filtres = [], fonctions = [], criteres = [];
@@ -345,12 +333,14 @@
   let conn = {};
   /** Ports de l'appareil ; pour un switch, sa capacité est déjà donnée. */
   const blocPorts = x => { const l = x && !capacite(x.id) && A.portsListe(conn, x.id); return l ? h('section', null, h('h3', { class: 'pj-sheet__h' }, 'Ports'), l) : null; };
+  let formes = null;   // data/modeles.json, pour lire la salle d'un projet
   async function loadBook() {
     const get = async f => { try { return await A.loadJson('data/' + f + '.json'); } catch (err) { console.error('[Assistant AV]', err); return {}; } };
     try { await A.loadCatalogue(); } catch (err) { console.error('[Assistant AV]', err); }   // produits associés
     const [cat, con, out, pj] = await Promise.all(['catalogue', 'connectique', 'outils', 'projets'].map(get));
     synonyms = cat.synonyms || {}; facts = cat.products || {}; regles = pj.incompatibilites || []; regCable = pj.raccordements || []; sansCable = pj.sans_cable || []; regFit = pj.compatibilite || null; filtres = pj.filtres || []; fonctions = pj.fonctions || []; criteres = pj.criteres || [];
-    conn = con;
+    conn = con; { const m = await get('modeles'); formes = m.modeles ? m : null; }
+    menage();
     const POE = { poe: 'PoE', 'poe+': 'PoE+', 'poe++3': 'PoE++', 'poe++4': 'PoE++ type 4' };
     const poe = new Map(), sw = new Map(), outs = new Set(), R = pj.reseau || {};
     for (const x of catalogue().list) {
@@ -471,7 +461,7 @@
     const d = l.length && Number(rep.longueur || rep.superficie_salle) ? Math.ceil(await A.diagonale(rep)) : 0;
     if (d) l.forEach(r => { r.taille = 'min ' + d; });
   }
-  async function garderModele(p, s) { p.piece = pieceTexte(s, true); p.demande = signature(p.piece); p.points = [p.points, ...(s.points || [])].filter(Boolean).join('\n'); await tailleMini(p, params(p.reco.split('?')[1] || '')); if (save(p)) { toast('Projet créé'); navigate(href(p, 'materiel')); } }
+  async function garderModele(p, s) { p.piece = pieceTexte(s, true); p.demande = signature(p); p.points = [p.points, ...(s.points || [])].filter(Boolean).join('\n'); await tailleMini(p, params(p.reco.split('?')[1] || '')); if (save(p)) { toast('Projet créé'); navigate(href(p, 'materiel')); } }
   /** « Trouver le matériel » : la forme choisie ouvre la page Besoin, du projet en cours ou d'un nouveau. */
   function partir(genre, lien) {
     const p = lien || E.create({ nom: 'Nouvelle salle' });
@@ -499,6 +489,15 @@
         x.fix && x.fix.sinon ? h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: () => drop(ctx, x.fix.sinon.row) }, 'Retirer ' + x.fix.sinon.nom) : null))));
   }
 
+  /* Le même projet modifié dans un autre onglet : la page se recharge sur la dernière version. */
+  window.addEventListener('storage', e => {
+    if (e.key !== KEY || !location.hash.startsWith('#/projets')) return;
+    const p = live && location.hash.startsWith('#/projets/' + live.p.id) ? live.p : null, neuf = p && all().find(x => x.id === p.id);
+    if (p && neuf && neuf.maj === p.maj) return;
+    if (p && neuf) toast('Projet mis à jour depuis un autre onglet');
+    dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+
   /* ---------- quantité, retrait, remplacement ---------- */
   function stepper(row, done, remove) {
     const n = h('span', { class: 'pj-step__n', 'aria-live': 'polite' }, String(E.qty(row)));
@@ -507,8 +506,8 @@
       h('button', { type: 'button', 'aria-label': 'Un de moins', onclick: () => set(-1) }, '−'), n, h('button', { type: 'button', 'aria-label': 'Un de plus', onclick: () => set(1) }, '+'));
   }
   /* Retirer est immédiat ; une barre permet de revenir en arrière pendant quelques secondes. */
-  let live = null, undoBar = null, undoTimer = 0;
-  const hideUndo = () => { clearTimeout(undoTimer); if (undoBar) undoBar.remove(); undoBar = null; };
+  let live = null, undoBar = null, undoTimer = 0, undoFin = null;
+  const hideUndo = () => { clearTimeout(undoTimer); if (undoBar) undoBar.remove(); undoBar = null; const f = undoFin; undoFin = null; if (f) f(); };
   window.addEventListener('hashchange', () => { if (undoBar && undoBar.dataset.id && !location.hash.startsWith('#/projets/' + undoBar.dataset.id)) hideUndo(); });
   /** back(ctx) remet ce qui a été retiré, dans la page du projet affichée à ce moment-là. */
   function removed(ctx, text, back) {
@@ -516,11 +515,11 @@
     barre(text, id, async () => { if (!live || live.p.id !== id) return; await back(live); if (live.onBack) live.onBack(); });
   }
   /** Barre « Annuler », 8 secondes. id : projet dont les pages la gardent ; vide : la page des projets et l'accueil. */
-  function barre(text, id, back) {
-    hideUndo();
+  function barre(text, id, back, fin = null) {
+    hideUndo(); undoFin = fin;
     const arm = () => { clearTimeout(undoTimer); undoTimer = setTimeout(hideUndo, 8000); };
     undoBar = h('div', { class: 'pj-undo', role: 'status', 'data-id': id, onmouseenter: () => clearTimeout(undoTimer), onmouseleave: arm }, h('span', { class: 'pj-undo__text' }, text),
-      h('button', { type: 'button', class: 'pj-undo__btn', onclick: () => { hideUndo(); back(); } }, 'Annuler'));
+      h('button', { type: 'button', class: 'pj-undo__btn', onclick: () => { undoFin = null; hideUndo(); back(); } }, 'Annuler'));
     document.getElementById('toast').hidden = true;
     (document.querySelector('dialog[open]') || document.body).append(undoBar);   // au-dessus d'une fenêtre ouverte
     arm();
@@ -932,8 +931,8 @@
     const la = new Set(p.materiel.filter(r => r.nom.trim()).flatMap(r => vue(r).roles)); if (!la.size) return [];
     return s.veut.split('.').map(id => USAGES.find(u => u.id === id)).filter(u => u && !COUVRE[u.id].some(x => la.has(x)));
   }
-  const signature = t => t.split('&').filter(x => !/^(mic|diag|auto)=/.test(x)).join('&');
-  const besoinChange = p => p.demande && p.materiel.some(r => r.origine === 'reco') && signature(p.piece) !== p.demande;
+  const signature = p => { if (!formes) return ''; const s = pieceDe(p, formes); return JSON.stringify([s.genre, s.jauge, s.longueur, s.largeur, s.veut.slice().sort(), s.veut.includes('visio') ? s.visio : '', s.gamme, s.hf, p.materiel.filter(E.existant).map(r => r.nom).sort()]); };
+  const besoinChange = p => { const s = signature(p); return !!(s && p.demande && p.materiel.some(r => r.origine === 'reco') && s !== p.demande); };
   /** Alertes de la proposition, gardées dans le projet jusqu'à ce qu'on les coche. Celles sur un appareil absent sont laissées de côté. */
   const vigilance = p => p.points.split('\n').filter(Boolean).filter(t => !catalogue().list.some(x => /\d/.test(x.p.model) && plain(x.p.model).length > 3 && plain(t).includes(plain(x.p.model)) && !p.materiel.some(r => plain(r.nom).includes(plain(x.p.model)))));
   function noterPoints(p, d) {
@@ -959,7 +958,7 @@
   const modeleDe = (D, s) => { const t = D.modeles.filter(y => y.plan === 'table'), g = GENRES.find(y => y[0] === s.genre); return s.genre === 'reunion' || s.genre === 'u' ? t.find(y => y.places >= s.jauge) || t[t.length - 1] : D.modeles.find(y => y.id === g[2]) || t[2]; };
   const formeDe = (D, s) => { const m = modeleDe(D, s); return { plan: s.genre === 'u' ? 'u' : m.plan, places: s.jauge, reponses: m.reponses }; };
   /** Lignes du matériel, avec leurs fonctions, pour le plan. */
-  const lignesPlan = (l, ctx) => l.filter(r => r.nom.trim()).map(r => { const v = vue(r); return { nom: r.nom, qte: v.qte, id: v.id, roles: v.roles, place: v.existant, pouces: Number((String(r.taille || '').match(/× (\d+)|^min (\d+)/) || []).slice(1).find(Boolean)) || 0, ouvre: ctx && (() => sheet(ctx, r)) }; });
+  const lignesPlan = (l, ctx) => l.filter(r => r.nom.trim() && E.qty(r) >= 1).map(r => { const v = vue(r); return { nom: r.nom, qte: v.qte, id: v.id, roles: v.roles, place: v.existant, pouces: Number((String(r.taille || '').match(/× (\d+)|^min (\d+)/) || []).slice(1).find(Boolean)) || 0, ouvre: ctx && (() => sheet(ctx, r)) }; });
 
   /* ---------- page Besoin : des questions, pas de matériel ---------- */
   function salle(ctx) {
@@ -1082,7 +1081,7 @@
     const p = ctx.p, trouve = nom => { const r = E.resolve(p, nom)[0]; return r ? { row: r, qte: (r.reperes || '').trim() ? 1 : E.qty(r), place: E.existant(r) } : null; };
     const noms = [...p.ports.map(r => r.materiel), ...p.liaisons.flatMap(l => [l.de, l.vers]), ...p.switchs.map(x => x.nom)].filter(x => x.trim()), relies = new Set(noms.flatMap(n => E.resolve(p, n)));
     return {
-      rangee: trouve, stats: E.switchStats(p), ouvrir,
+      rangee: trouve, stats: E.switchStats(p), mural: E.priseMurale(p), ouvrir,
       tuile: n => tile(n.r ? iconOf(n.r.row) : E.externe(n.nom) ? 'screen' : 'network'),
       detail: n => n.r ? (find(n.r.row) || {}).sub || (fonctions.find(f => f.id === n.r.row.fonction) || {}).label || '' : E.externe(n.nom) ? 'Apporté par l\'utilisateur' : 'Absent du matériel',
       capacite: n => { if (!n.sw || n.absent || n.sw.used == null) return ''; const u = n.sw.used; return u + (n.sw.ports ? ' / ' + n.sw.ports : '') + ' ports' + (n.sw.budget && n.sw.watts ? ', ' + n.sw.watts.toLocaleString('fr-FR') + ' / ' + n.sw.budget + ' W' : ''); },
@@ -1156,11 +1155,13 @@
         ports: [{ key: 'materiel', label: 'Équipement', list: 'pj-names' }, { key: 'port', label: 'Port', help: 'Un port ou une série : P1 à P3.', erreur: r => E.portErreur(ctx.p, r) }, { key: 'poe', label: 'PoE par port', list: 'pj-poe' }, { more: true, key: 'sw', label: 'Switch (si plusieurs)', list: 'pj-switchs' }, { more: true, key: 'usage', label: 'Usage' }, { more: true, key: 'lieu', label: 'Emplacement' }],
         liaisons: [{ key: 'de', label: 'De', list: 'pj-names' }, { key: 'vers', label: 'Vers', list: 'pj-names' }, { key: 'cable', label: 'Câble' }, { more: true, key: 'portDe', label: 'Port de départ' }, { more: true, key: 'portVers', label: 'Port d\'arrivée' }, { more: true, key: 'note', label: 'Remarque' }]
       };
-      const edition = h('section', { class: 'cb-edit', hidden: true, 'aria-label': 'Modifier ce câble' });
+      const edition = h('section', { class: 'cb-edit', hidden: true, 'aria-label': 'Modifier ce câble' }); let suivre = null;
       const ouvrir = (kind, row) => {
-        const fermer = () => { edition.hidden = true; edition.replaceChildren(); };
-        fill(edition, h('div', { class: 'cb-edit__head' }, h('h2', { class: 'mod-h' }, kind === 'ports' ? 'Réseau : ' + row.materiel : (row.cable || 'Câble') + ' : ' + row.de + ' → ' + row.vers), h('button', { type: 'button', class: 'pj-close', 'aria-label': 'Fermer', onclick: fermer }, '✕')),
-          form(row, CHAMPS[kind].filter(f => !f.more), () => { if (row.origine) row.origine = ''; ctx.changed(); }),
+        const titre = () => kind === 'ports' ? 'Réseau : ' + row.materiel : (row.cable || 'Câble') + ' : ' + row.de + ' → ' + row.vers, nom = h('h2', { class: 'mod-h' }, titre());
+        const fermer = () => { edition.hidden = true; edition.replaceChildren(); suivre = null; };
+        suivre = () => { if (!ctx.p[kind].includes(row)) fermer(); else nom.textContent = titre(); };
+        fill(edition, h('div', { class: 'cb-edit__head' }, nom, h('button', { type: 'button', class: 'pj-close', 'aria-label': 'Fermer', onclick: fermer }, '✕')),
+          form(row, CHAMPS[kind].filter(f => !f.more), () => { if (row.origine) row.origine = ''; ctx.changed(); remplir(); }),
           h('div', { class: 'pp-actions' }, h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: () => {
             const at = ctx.p[kind].indexOf(row), ignore = ctx.p.ignore; if (at < 0) return;
             ctx.p[kind].splice(at, 1); E.dismiss(ctx.p, kind, row); ctx.changed(); ctx.redraw();
@@ -1173,10 +1174,10 @@
         fill(dessin, el);
         listes.classList.toggle('is-seul', !el); if (!el) listes.open = true;
       }).catch(err => { console.error('[Assistant AV] schéma de câblage :', err); listes.classList.add('is-seul'); listes.open = true; });
-      ctx.onChange = () => { compteurs(); dessiner(); };
+      ctx.onChange = () => { compteurs(); dessiner(); if (suivre) suivre(); };
       ctx.onChange();
       const manque = ctx.p.materiel.length && !ctx.p.switchs.length && ctx.p.ports.length && !E.priseMurale(ctx.p);
-      const blocs = [
+      const blocs = () => [
         manque ? null : block('Switch', '', rows(ctx, 'switchs', { add: 'Ajouter un switch', onAdd: () => picker(ctx, { famille: 'switch-reseau' }), empty: 'Aucun switch dans le matériel.', title: r => r.nom, sub: tag, meta: r => [r.ports && r.ports + ' ports', r.budget && r.budget + ' W'].filter(Boolean).join(', '),
           fields: [{ key: 'nom', label: 'Nom', list: 'pj-names' }, { key: 'ports', label: 'Nombre de ports', num: true }, { key: 'budget', label: 'Budget PoE (W)', num: true }] }), stats),
         block('Ports', '', rows(ctx, 'ports', { add: 'Ajouter un port', empty: 'Aucun appareil à brancher au réseau.', title: r => r.materiel, sub: r => [r.sw, r.usage, r.lieu, tag(r)].filter(Boolean).join(' · '), meta: r => [r.port || 'Port à choisir', r.poe].filter(Boolean).join('\n'),
@@ -1184,7 +1185,8 @@
         block('Liaisons directes', '', rows(ctx, 'liaisons', { add: 'Ajouter une liaison', empty: 'Aucune liaison connue entre ces appareils.', title: r => r.de || r.vers ? (r.de || '?') + ' → ' + (r.vers || '?') : '', sub: r => [[r.portDe, r.portVers].filter(Boolean).join(' → '), r.note, tag(r)].filter(Boolean).join(' · '), meta: r => r.cable,
           fields: CHAMPS.liaisons })),
         ctx.p.ignore ? h('p', { class: 'pj-hint' }, 'Des propositions ont été supprimées. ', h('button', { type: 'button', class: 'footer__link', onclick: () => { ctx.p.ignore = ''; ctx.gear(); } }, 'Les proposer à nouveau')) : null];
-      fill(listes, h('summary', { class: 'pfold__head' }, h('span', { class: 'pfold__title' }, 'Détail des branchements')), h('div', { class: 'pfold__body' }, blocs));
+      const corps = h('div', { class: 'pfold__body' }), remplir = () => fill(corps, blocs());
+      remplir(); fill(listes, h('summary', { class: 'pfold__head' }, h('span', { class: 'pfold__title' }, 'Détail des branchements')), corps);
       return [ctx.p.materiel.length ? null : h('p', { class: 'pj-hint' }, 'Ajoutez du matériel : le switch, les ports et les liaisons connues se rempliront ici. ', h('a', { href: href(ctx.p, 'materiel') }, 'Choisir du matériel')),
         manque ? needSwitch(ctx) : null, h('div', { class: 'cb-page' }, dessin, edition, listes), ctx.p.materiel.length ? h('div', { class: 'pp-actions' }, h('a', { class: 'btn btn--primary', href: href(ctx.p, 'dossier') }, 'Voir le dossier')) : null];
     },
@@ -1200,13 +1202,13 @@
     controle: ctx => {
       const { list } = counts(ctx.p);
       const group = (niveau, title) => { const l = list.filter(x => x.niveau === niveau); return l.length ? block(title + ' (' + l.length + ')', '', h('ul', { class: 'pj-checks pj-checks--' + niveau }, l.map(x => h('li', null, h('span', null, x.texte), x.point ? h('button', { type: 'button', class: 'btn btn--small', onclick: () => { ctx.p.points = ctx.p.points.split('\n').filter(t => t !== x.texte).join('\n'); ctx.changed(); ctx.redraw(); } }, 'C\'est vérifié') : h('a', { href: href(ctx.p, ALIAS[x.onglet] || x.onglet), onclick: () => viser(x.texte) }, niveau === 'info' ? 'Voir' : 'Corriger'), x.garder ? h('button', { type: 'button', class: 'btn btn--small btn--ghost', onclick: () => { ctx.p.accepte = [ctx.p.accepte, x.texte].filter(Boolean).join('\n'); ctx.changed(); ctx.redraw(); } }, 'Garder quand même') : null)))) : null; };
-      return list.length ? [group('erreur', 'À corriger'), group('alerte', 'À vérifier'), group('info', 'À savoir')] : [block(ctx.p.materiel.length ? 'Dossier cohérent' : 'Rien à contrôler pour l\'instant', !ctx.p.materiel.length ? 'Ajoutez du matériel : les points à vérifier apparaîtront ici.' : 'Aucun écart trouvé entre le besoin, le matériel et le câblage.')];
+      return list.length ? [group('erreur', 'À corriger'), group('alerte', 'À vérifier'), group('info', 'À savoir')] : ctx.p.materiel.length ? [h('section', { class: 'pj-bon' }, h('span', { class: 'pj-bon__c', 'aria-hidden': 'true' }, '✓'), h('div', null, h('h2', { class: 'pp-h2' }, 'Dossier cohérent'), h('ul', null, ['Le besoin est couvert par le matériel', 'Les appareils vont ensemble', 'Le câblage tient sur le switch'].map(t => h('li', null, t))), h('a', { class: 'btn btn--primary', href: href(ctx.p, 'dossier') }, 'Voir le dossier')))] : [block(ctx.p.materiel.length ? 'Dossier cohérent' : 'Rien à contrôler pour l\'instant', !ctx.p.materiel.length ? 'Ajoutez du matériel : les points à vérifier apparaîtront ici.' : 'Aucun écart trouvé entre le besoin, le matériel et le câblage.')];
     },
 
     dossier: ctx => [
-      block('Remettre le dossier', '', h('ul', { class: 'pj-out' },
-        out('Pour le client', 'Salle, besoin, fonctionnement et matériel.', 'PDF client', () => exportPdf(ctx.p, true), true),
-        out('Pour l\'installateur', 'Dossier complet, avec le câblage.', 'PDF complet', () => exportPdf(ctx.p, false)))),
+      block('Remettre le dossier', '', h('ul', { class: 'pj-livres' },
+        out('Pour le client', 'Salle, besoin, fonctionnement et matériel.', 'PDF client', () => exportPdf(ctx.p, true), true, apercuSalle(ctx)),
+        out('Pour l\'installateur', 'Dossier complet, avec le câblage.', 'PDF complet', () => exportPdf(ctx.p, false), false, APERCU_CABLAGE()))),
       explication(ctx),
       block('Sauvegarde', ctx.p.sauve ? 'Dernière sauvegarde le ' + fmtDate(ctx.p.sauve) + '.' : 'Ce projet n\'existe que dans ce navigateur.', h('div', { class: 'pp-actions' },
         h('button', { type: 'button', class: 'btn', onclick: async () => {
@@ -1235,7 +1237,15 @@
     const b = /^Demande sans réponse/.test(texte) ? '.pj-asks' : /faudrait/.test(texte) ? '.pj-room__deja' : '';
     if (b) setTimeout(() => { const n = document.querySelector(b); if (!n) return; n.scrollIntoView({ block: 'center' }); const f = n.querySelector('textarea, input[type=number]'); if (f) f.focus({ preventScroll: true }); }, 700);
   }
-  const out = (title, text, label, run, fort) => h('li', null, h('div', null, h('strong', null, title), h('p', { class: 'pp-note' }, text)), h('button', { type: 'button', class: 'btn' + (fort ? ' btn--primary' : ''), onclick: run }, label));
+  /** Un document à remettre : sa page en miniature, son contenu, son bouton. */
+  const out = (title, text, label, run, fort, dessin) => h('li', { class: 'pj-livre' }, h('div', { class: 'pj-page', 'aria-hidden': 'true' }, h('b', null, title.replace('Pour ', '')), dessin, h('i'), h('i'), h('i')),
+    h('div', { class: 'pj-livre__t' }, h('h3', null, title), h('p', { class: 'pp-note' }, text), h('button', { type: 'button', class: 'btn' + (fort ? ' btn--primary' : ''), onclick: run }, label)));
+  const APERCU_CABLAGE = () => { const s = h('span', { class: 'pj-page__d' }); s.innerHTML = '<svg viewBox="0 0 120 80" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M32 20h14v14h10M32 60h14V46h10M76 34h12V20h8M76 46h12v14h8"/><g fill="#fff"><rect x="6" y="11" width="26" height="18" rx="3"/><rect x="6" y="51" width="26" height="18" rx="3"/><rect x="54" y="26" width="22" height="28" rx="3"/><rect x="92" y="11" width="22" height="18" rx="3"/><rect x="92" y="51" width="22" height="18" rx="3"/></g></svg>'; return s; };
+  function apercuSalle(ctx) {
+    const s = h('span', { class: 'pj-page__d mq-papier-mini' });
+    A.loadModeles().then(async M => { const D = await M.load(), x = pieceDe(ctx.p, D); s.append(x.genre === 'autre' ? APERCU_CABLAGE().firstChild : M.vignette(formeDe(D, x), x.longueur, x.largeur)); }).catch(err => console.warn('[Assistant AV] aperçu :', err));
+    return s;
+  }
 
   /* ---------- exports ---------- */
   function download(name, blob) {
@@ -1251,7 +1261,8 @@
   }
   async function exportPdf(p, client) {
     p = E.visible(p);
-    const e = counts(p).e + p.besoins.filter(b => b.exigence.trim() && !E.answered(b)).length;
+    const controle = counts(p), image = Number(params(p.piece).diag) || 0;
+    const e = controle.e + p.besoins.filter(b => b.exigence.trim() && !E.answered(b)).length;
     if (client && e && !await askUser(plural(e, 'point reste', 'points restent') + ' à corriger dans ce dossier. La liste s\'ouvre sous le nom du projet.', 'Créer quand même', { title: 'Créer le PDF client ?' })) return;
     let PDF;
     try { PDF = await A.loadScript('pdf.js', 'DIAGSAV_PDF'); } catch (err) { toast('Export indisponible : ' + err.message); return; }
@@ -1269,7 +1280,7 @@
     if (p.fonctionnement.trim()) { doc.heading('Le fonctionnement'); paras(p.fonctionnement); }
     t('Les choix et leur justification', client ? [['Sujet', .24], ['Retenu', .28], ['Pourquoi', .48]] : [['Sujet', .18], ['Retenu', .22], ['Écarté', .2], ['Pourquoi', .4]], p.choix.map(c => client ? [c.sujet, c.retenu, c.pourquoi] : [c.sujet, c.retenu, c.ecarte, c.pourquoi]));
     if (client || !E.options.details) for (const [titre, keep] of p.materiel.some(E.existant) ? [['Le matériel à ajouter', false], ['Le matériel déjà sur place', true]] : [[client ? 'Le matériel' : 'Liste du matériel', false]])
-      t(titre, [['Matériel', .38], ['Descriptif', .54], ['Qté', .08]], p.materiel.filter(r => E.existant(r) === keep).map(r => [r.nom, (E.demande(p, r) ? 'Demandé. ' : '') + (client && E.raisonDe(r) ? E.raisonDe(r).replace(/\.?$/, '. ') : '') + (describe(r) || (fonctions.find(f => f.id === r.fonction) || {}).label || '') + (r.inclus ? '. ' + r.inclus + ' : ne pas commander à part' : ''), r.inclus ? '(' + E.qty(r) + ')' : E.qty(r)]));
+      t(titre, [['Matériel', .38], ['Descriptif', .54], ['Qté', .08]], p.materiel.filter(r => E.existant(r) === keep).map(r => [r.nom, (E.demande(p, r) ? 'Demandé. ' : '') + (client && E.raisonDe(r) ? E.raisonDe(r).replace(/\.?$/, '. ') : '') + (describe(r) || (fonctions.find(f => f.id === r.fonction) || {}).label || '') + (image && !keep && vue(r).roles.includes('projecteur') ? '. Toile à prévoir : image de ' + image + ' pouces au moins' : '') + (r.inclus ? '. ' + r.inclus + ' : ne pas commander à part' : ''), r.inclus ? '(' + E.qty(r) + ')' : E.qty(r)]));
     if (client) { /* le câblage ne concerne que l'installateur */ }
     else {
       try { const f = (await A.loadCablage()).figure(p, optionsSchema({ p })); if (f) { doc.heading('Schéma de câblage', { keep: 160 }); doc.figure(f); } } catch (err) { console.error('[Assistant AV] schéma absent du PDF', err); }
@@ -1280,6 +1291,7 @@
         tableau([['Port', .13], ['Équipement', .37], ['PoE', .12], ['Usage', .19], ['Emplacement', .19]], p.ports.filter(r => r.sw ? A.normalize(r.sw) === A.normalize(s.nom) : first).map(r => [r.port, r.materiel, r.poe, r.usage, r.lieu])); }
       t('Liaisons directes', [['De', .22], ['Port', .1], ['Câble', .14], ['Vers', .22], ['Port', .1], ['Remarque', .22]], p.liaisons.map(l => [l.de, l.portDe, l.cable, l.vers, l.portVers, l.note]));
     }
+    if (!client) { const l = controle.list.filter(x => x.niveau !== 'info'); if (l.length) { doc.heading('À vérifier avant de commander', { keep: 60 }); l.forEach(x => doc.text('• ' + x.texte, { size: 10, after: 4 })); } }
     const open = p.reserves.filter(r => r.texte.trim() && r.etat !== 'clos' && (!client || /client|dsi/i.test(r.avec)));
     t(client ? 'À confirmer avec vous' : 'Points à confirmer', [['Point', .68], ['Avec', .16], ['Pour le', .16]], open.map(r => [r.texte, r.avec, fmtDate(r.echeance)]));
     if (!client) t('Risques et plans B', [['Risque', .28], ['Criticité', .1], ['Prévention', .31], ['Plan B', .31]], p.risques.map(r => [r.risque, (E.num(r.proba) || 0) * (E.num(r.impact) || 0) || '—', r.prevention, r.planb]));
@@ -1310,7 +1322,7 @@
           'pj-avec': opts(['Client', 'DSI', 'Prestataire', 'Fabricant', 'Interne'])
         };
       },
-      changed() { save(p); ctx.refresh(); if (ctx.onChange) ctx.onChange(); },
+      changed() { if (!all().some(x => x.id === p.id)) { toast('Ce projet a été supprimé dans un autre onglet'); navigate('#/projets'); return; } save(p); ctx.refresh(); if (ctx.onChange) ctx.onChange(); },
       /** Le matériel a changé : le câblage proposé est recalculé. */
       gear() {
         const bad = () => fit(p).list.filter(x => x.niveau !== 'info').map(x => x.sur), before = ctx.bad || [], done = settle(p);
@@ -1356,13 +1368,13 @@ const type = { reunion: 'reunion', u: 'reunion', formation: 'reunion', conferenc
     }   // ce qui était montré dans la page Besoin
     await tailleMini(r.projet, rep);
     noterPoints(r.projet, d);
-    settle(r.projet); r.projet.demande = signature(r.projet.piece);
+    settle(r.projet); r.projet.demande = signature(r.projet);
     if (!save(r.projet)) return;
     if (ancien.length) {
       const neuf = r.projet.materiel.filter(x => x.origine === 'reco').map(x => [x.nom, vue(x).roles]), parti = ancien.filter(a => !neuf.some(b => b[0] === a[0])), venu = neuf.filter(b => !ancien.some(a => a[0] === b[0])), l = [], vus = ['ecran', 'projecteur'];
       for (const a of parti) { const k = venu.findIndex(b => b[1].some(y => a[1].includes(y) || (vus.includes(y) && a[1].some(z => vus.includes(z))))); l.push(k < 0 ? a[0] + ' retiré' : a[0] + ' remplacé par ' + venu.splice(k, 1)[0][0]); }
       venu.forEach(b => l.push(b[0] + ' ajouté'));
-      if (l.length) barre(l.slice(0, 2).join(', ') + (l.length > 2 ? ' et ' + plural(l.length - 2, 'autre changement', 'autres changements') : ''), r.projet.id, () => { if (!live || live.p.id !== r.projet.id) return; Object.assign(live.p, JSON.parse(avantTout)); live.changed(); live.redraw(); });
+      if (l.length) barre(l.slice(0, 2).join(', ') + (l.length > 2 ? ' et ' + plural(l.length - 2, 'autre changement', 'autres changements') : ''), r.projet.id, () => { if (!live || live.p.id !== r.projet.id) return; const a = JSON.parse(avantTout); for (const k of ['materiel', 'switchs', 'ports', 'liaisons', 'reco', 'points', 'demande', 'ignore']) live.p[k] = a[k]; live.changed(); live.redraw(); });
       else toast('La proposition reste la même');
     } else toast(plural(r.ajoutes, 'matériel proposé', 'matériels proposés') + (r.gardes.length ? ', ' + plural(r.gardes.length, 'déjà présent', 'déjà présents') : ''));
     navigate(href(r.projet, lien ? 'materiel' : 'besoin'));

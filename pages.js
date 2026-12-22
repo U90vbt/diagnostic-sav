@@ -153,12 +153,12 @@
   async function pageOutils(root, sub) {
     if (!['poe', 'video', 'longueurs'].includes(sub[0])) {
       A.renderCrumbs([{ label: 'Accueil', href: '#/' }, { label: 'Outils' }]);
-      const card = ([href, title, text]) => h('li', null, h('a', { class: 'pp-card pp-card--link', href }, h('h3', { class: 'pp-card__title' }, title), h('p', { class: 'pp-card__text' }, text)));
+      const card = ([href, title, text, dessin]) => h('li', null, h('a', { class: 'pp-card pp-card--link pp-card--ico', href }, A.tile(dessin), h('h3', { class: 'pp-card__title' }, title), h('p', { class: 'pp-card__text' }, text)));
       const set = (title, items) => h('section', { class: 'pp-section' }, h('h2', { class: 'pp-h2' }, title), h('ul', { class: 'pp-grid pp-grid--3' }, items.map(card)));
       fill(root, h('div', { class: 'phead pp-head' }, h('h1', { class: 'phead__title', tabindex: '-1', 'data-focus': true }, 'Outils')),
-        set('Dépanner', [['#/diagnostic', 'Diagnostic', 'Un symptôme, quelques questions, la marche à suivre.'], ['#/journal', 'Mon journal', 'Les diagnostics faits sur cet appareil.']]),
-        set('Calculer', [['#/outils/poe', 'Budget PoE', 'Le switch alimente-t-il tout ?'], ['#/outils/video', 'Débit vidéo', 'Faut-il compresser, ou passer en 10 Gbit/s ?'], ['#/outils/longueurs', 'Longueurs de liaison', 'Ce câble est-il trop long ?']]),
-        set('Préparer', [['#/comparer', 'Comparer', 'Deux ou trois produits côte à côte.'], ['#/formation', 'Formation', 'Tutoriels courts et quiz.'], ['#/demos', 'Démos et prêt', 'Préparer une démonstration, suivre le matériel prêté.']]));
+        set('Dépanner', [['#/diagnostic', 'Diagnostic', 'Un symptôme, quelques questions, la marche à suivre.', 'stetho'], ['#/journal', 'Mon journal', 'Les diagnostics faits sur cet appareil.', 'list']]),
+        set('Calculer', [['#/outils/poe', 'Budget PoE', 'Le switch alimente-t-il tout ?', 'plug'], ['#/outils/video', 'Débit vidéo', 'Faut-il compresser, ou passer en 10 Gbit/s ?', 'film'], ['#/outils/longueurs', 'Longueurs de liaison', 'Ce câble est-il trop long ?', 'ruler']]),
+        set('Préparer', [['#/comparer', 'Comparer', 'Deux ou trois produits côte à côte.', 'balance'], ['#/formation', 'Formation', 'Tutoriels courts et quiz.', 'book'], ['#/demos', 'Démos et prêt', 'Préparer une démonstration, suivre le matériel prêté.', 'box']]));
       focusTitle(root);
       return;
     }

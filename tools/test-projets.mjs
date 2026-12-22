@@ -146,7 +146,12 @@ let threw = false; try { E.clean({ a: 1 }); } catch { threw = true; } ok('fichie
   let p = mk([[S, 1], [M, 2], ['shure-a900-r-gm', 2], [X, 1]], 'reco'); p.materiel[1].qte = '11'; p.materiel[1].origine = ''; E.autoCable(p, info, PJ.raccordements);
   const d = go(p);
   ok('adaptation des lignes proposées', d.length === 2 && C.switchs[by.get(p.materiel[0].nom)].poe === 24 && p.materiel[2].qte === '11' && p.switchs.length === 1 && p.switchs[0].nom === p.materiel[0].nom && !fit(p).some(x => x.niveau === 'erreur'), [d.map(x => x.texte), p.switchs]);
-  p = mk([[S, 1], [M, 11]]); ok('ligne choisie par la personne : prévenue, jamais changée', go(p).length === 0 && p.materiel[0].nom === nom(S) && fit(p).length === 1);
+  { const q = l => { const x = mk(l); E.autoCable(x, info, PJ.raccordements); return x; }, sur = x => fit(x).map(y => y.sur), lie = (x, a, b) => x.liaisons.some(l => a.test(l.de) && b.test(l.vers));
+    ok('deux systèmes de visio complets : signalés', sur(q([['yealink-mvc-s50', 1], ['neat-neat-bar-pro', 1]])).includes('deux-systemes') && !sur(q([['yealink-mcore-4', 2], ['yealink-meetingboard-pro-86', 2]])).includes('deux-systemes'));
+    ok('micro Dante sans processeur : signalé', sur(q([['yealink-mvc-s50', 1], ['shure-mxa920', 1]])).includes('shure-mxa901') && !sur(q([['yealink-mvc-s50', 1], ['shure-mxa920', 1], ['shure-p300', 1]])).includes('shure-mxa901'));
+    const b = q([['biamp-parle-vbc-2800', 1], ['shure-p300', 1], ['barco-clickshare-cx-20-cx-30-gen-2', 1]]), n = q([['biamp-parle-vbc-2800', 1], ['shure-p300', 1]]);
+    ok('barre USB : le son va au ClickShare ou au portable, jamais à la barre', lie(b, /P300/, /ClickShare/) && !lie(b, /P300/, /VBC/) && lie(n, /participant/, /P300/) && !lie(n, /P300/, /VBC/)); }
+  p = mk([[S, 1], [M, 11]]); ok('ligne choisie par la personne : prévenue, jamais changée', go(p).length === 0 && p.materiel[0].nom === nom(S) && fit(p).filter(x => x.sur === 'switch').length === 1);
   p = mk([[S, 1], [M, 2], [X, 1]]); ok('appareil sans PoE hors des ports PoE', p.ports.map(r => r.port).join() === 'P1 à P2,P9', p.ports.map(r => r.port));
   ok('contrôle : une seule alerte switch', E.check(mk([[S, 1], [M, 11]]), '2026-01-15', [], E.compat(mk([[S, 1], [M, 11]]), info, C, nom, marque)).filter(x => /port|PoE/.test(x.texte) && x.niveau === 'erreur').length === 1);
 }

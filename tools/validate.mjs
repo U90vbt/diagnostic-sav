@@ -331,8 +331,9 @@ if (P) {
 /* ---------------- versions : index.html, app.js et les adresses ?v= ---------------- */
 try {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..'), page = readFileSync(join(root, 'index.html'), 'utf8'), app = (readFileSync(join(root, 'app.js'), 'utf8').match(/APP_VERSION = '([^']+)/) || [])[1];
-  const seen = [(page.match(/diagsav-version" content="([^"]+)/) || [])[1], ...[...page.matchAll(/\?v=([\d.]+)"/g)].map(x => x[1])];
-  if (!app || seen.some(x => x !== app)) err('index.html', 'versions', `app.js ${app}, page ${[...new Set(seen)].join(', ')} : même valeur attendue partout`);
+  const cache = (readFileSync(join(root, 'sw.js'), 'utf8').match(/CACHE_VERSION = 'diagsav-v([^']+)/) || [])[1];
+  const seen = [cache, (page.match(/diagsav-version" content="([^"]+)/) || [])[1], ...[...page.matchAll(/\?v=([\d.]+)"/g)].map(x => x[1])];
+  if (!app || seen.some(x => x !== app)) err('index.html', 'versions', `app.js ${app}, page et sw.js ${[...new Set(seen)].join(', ')} : même valeur attendue partout`);
 } catch (e) { warn('index.html', 'versions', 'contrôle impossible : ' + e.message); }
 
 /* ---------------- modeles.json ---------------- */
@@ -388,7 +389,7 @@ if (PJ) {
       Object.keys(R.produits || {}).forEach(id => { if (!productIds.has(id)) err(F, 'reseau.produits', `produit « ${id} » introuvable`); });
       (R.familles || []).forEach(f => { if (!fams[f]) err(F, 'reseau.familles', `famille « ${f} » inconnue`); });
       const C = PJ.compatibilite || {}, ids = [...Object.keys(C.switchs || {}), ...Object.keys(C.processeurs || {}), ...Object.keys(C.amplis || {}), ...(C.ampli_propose || []), ...(C.enceintes_passives || []), ...Object.values(C.micros || {}).flat(), ...((C.sans_fil || {}).systemes || []), (C.sans_fil || {}).distributeur,
-        ...(C.accessoires || []).flatMap(a => [a.produit, ...a.pour]), ...(C.exige || []).flatMap(x => [...x.si, ...x.un_de]), ...((C.teams_rooms || {}).systemes || []), ...((C.teams_rooms || {}).cameras_du_systeme || []), ...((C.teams_rooms || {}).doublons || []), (C.teams_rooms || {}).partage].filter(Boolean);
+        ...(C.accessoires || []).flatMap(a => [a.produit, ...a.pour]), ...(C.exige || []).flatMap(x => [...x.si, ...x.un_de]), ...((C.teams_rooms || {}).systemes || []), ...((C.teams_rooms || {}).cameras_du_systeme || []), ...((C.teams_rooms || {}).autonomes || []), ...((C.teams_rooms || {}).cameras_reseau || []), ...((C.teams_rooms || {}).ponts_video || []), ...((C.teams_rooms || {}).doublons || []), (C.teams_rooms || {}).partage].filter(Boolean);
       ids.forEach(id => { if (!productIds.has(id)) err(F, 'compatibilite', `produit « ${id} » introuvable`); });
       Object.entries(C.switchs || {}).forEach(([id, s]) => { if (!['rj45', 'poe', 'w', 'budget'].every(k => s[k] > 0) || s.poe > s.rj45) err(F, `compatibilite.switchs.${id}`, 'rj45, poe, w et budget : nombres positifs, poe au plus égal à rj45'); });
       (PJ.raccordements || []).forEach((r, i) => {

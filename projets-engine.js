@@ -86,7 +86,7 @@
   const within = (a, b) => a.length > 0 && a.every(x => b.includes(x));
   const reperes = r => str(r.reperes).split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
   const RESEAU = /rj45|cat ?\d|ethernet|reseau|dante|avb|\blan\b|fibre|sfp|vch|codec|mtouch|gpio/;   // câble qui relie déjà l'appareil au reste de l'installation
-  const EXTERNE = /^(ordinateur|portable) d(u|'un) (presentateur|participant)$/;   // apporté par l'utilisateur : jamais dans la liste du matériel
+  const EXTERNE = /^((ordinateur|portable) d(u|'un) (presentateur|participant)|reseau du client)$/;   // apporté par l'utilisateur : jamais dans la liste du matériel
   const FREE = /^(libres?|reserve|non cable|-|)$/;
 
   /** Lignes de matériel désignées par un nom de câblage. [] si aucune. */
@@ -415,8 +415,8 @@
     const direct = new Set();
     for (const g of regles) {
       const pick = (list, ids) => rows.filter(x => list.includes(x.i.famille) && (!g.marque || x.i.marque === g.marque) && (!ids || ids.includes(x.i.id)));
-      if ((g.sauf && pick(g.sauf).length) || (g.sauf_produits && rows.some(x => g.sauf_produits.includes(x.i.id))) || (g.sauf_familles && rows.some(x => g.sauf_familles.includes(x.i.famille))) || (g.si_produits && !rows.some(x => g.si_produits.includes(x.i.id)))) continue;
-      let B = pick(g.vers, g.produits_vers).filter(x => !g.poe_out || x.i.poeOut);
+      if ((g.si_familles && !rows.some(x => g.si_familles.includes(x.i.famille))) || (g.sauf && pick(g.sauf).length) || (g.sauf_produits && rows.some(x => g.sauf_produits.includes(x.i.id))) || (g.sauf_familles && rows.some(x => g.sauf_familles.includes(x.i.famille))) || (g.si_produits && !rows.some(x => g.si_produits.includes(x.i.id)))) continue;
+      let B = pick(g.vers, g.produits_vers).filter(x => (!g.poe_out || x.i.poeOut) && !(g.sauf_vers || []).includes(x.i.id));
       if (g.un_seul && B.length > 1) B = [B.find(x => x.i.famille === g.vers[0]) || B[0]];   // une seule sortie : un seul appareil
       if (g.externe) {   // source apportée par l'utilisateur, si rien d'autre n'arrive déjà sur l'appareil
         for (const b of B) {
@@ -594,11 +594,17 @@
       if (vus > max && !partage) add('erreur', 'teams-ecrans', names(mtr) + ' : Teams Rooms affiche sur ' + max + ' écrans au maximum, il y en a ' + vus + '. Les autres peuvent seulement recopier une image, avec un distributeur HDMI à ajouter. Source : ' + T.source_ecrans + '.');
       const hub = of(T.doublons)[0];
       if (hub) add('erreur', 'teams-doublon', hub.r.nom + ' est déjà un système Teams Rooms complet : il fait double emploi avec ' + names(mtr) + '. Source : ' + T.source_doublons + '.', swapTo(hub, T.partage));
-      const cam = fam(['camera-usb', 'camera-ptz']).filter(x => !T.cameras_du_systeme.includes(x.i.id)), nCam = sum(cam);
+      const res = of(T.cameras_reseau || []), cam = fam(['camera-usb', 'camera-ptz']).filter(x => !T.cameras_du_systeme.includes(x.i.id) && !res.includes(x)), nCam = sum(cam);
+      if (res.length) { const pont = of(T.ponts_video); add(pont.length ? 'info' : 'erreur', 'camera-reseau', names(res) + ' : l\'image arrive par le réseau, puis ' + (pont.length ? names(pont) + ' la présente' : 'un Core 8 Flex ou un NV-32-H doit la présenter') + ' en USB au mini-PC. Source : Q-SYS, « NC Series Conference Integration ».', pont.length ? null : { type: 'ajouter', nom: nom(T.ponts_video[1]), qte: 1 }); }
       if (nCam > T.cameras * sum(mtr)) add('erreur', 'teams-cameras', nCam + ' caméras : Teams Rooms en accepte ' + T.cameras + ' au maximum. Source : ' + T.source_cameras + '.');
       else if (nCam) add('alerte', 'teams-cameras', names(cam) + ' avec ' + names(mtr) + ' : chaque caméra se branche en USB sur le mini-PC. Teams ne montre pas en même temps une caméra à cadrage intelligent multi-flux et d\'autres caméras : prévoir de choisir l\'image sur la console. Source : ' + T.source_cameras + '.');
     }
 
+    // un seul système de visio par salle ; avec un MCore 4, les écrans interactifs servent d'affichage
+    if (T) {
+      const seuls = rows.filter(x => (T.autonomes || []).concat(T.systemes).includes(x.i.id)), ids = [...new Set(seuls.map(x => x.i.id))];
+      if (ids.length > 1 && !ids.includes('yealink-mcore-4')) { const trop = seuls.filter(x => !existant(x.r)).pop(); add('erreur', 'deux-systemes', names(seuls) + ' : chacun est un système de visio complet. Un seul suffit dans la salle.', trop && { type: 'retirer', row: trop.r, nom: trop.r.nom }); }
+    }
     for (const a of C.accessoires) {
       const x = of([a.produit])[0], n = sum(of(a.pour));
       if (x && n && x.q !== n) add('alerte', a.produit, x.r.nom + ' : ' + x.q + ' pour ' + many(n, 'appareil', 'appareils') + ' (' + names(of(a.pour)) + ').', { type: 'quantite', row: x.r, qte: n, auto: true });

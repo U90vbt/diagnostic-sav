@@ -37,6 +37,7 @@
     const old = (await list(projet)).find(x => x.nom === file.name);
     await write(s => s.put(row(projet, file.name, file, old && old.id)));
   }
+  const projets = async () => [...new Set((await ask((await base()).transaction(STORE).objectStore(STORE).getAll())).map(x => x.projet))];
   const remove = id => write(s => s.delete(id));
   async function clear(projet) { const l = await list(projet); if (l.length) await write(s => l.forEach(x => s.delete(x.id))); }
   async function copy(from, to) { const l = await list(from); if (l.length) await write(s => l.forEach(x => s.put(row(to, x.nom, x.blob)))); }
@@ -117,5 +118,5 @@
     return [csv(t.replace(/^﻿/, ''))];
   }
 
-  window.DIAGSAV_FICHIERS = { list, add, remove, clear, copy, pack, unpack, open, sheets, ext };
+  window.DIAGSAV_FICHIERS = { list, projets, add, remove, clear, copy, pack, unpack, open, sheets, ext };
 })();

@@ -77,7 +77,7 @@
     const aplat = (z, attrs, ...kids) => svg('g', Object.assign({ transform: `matrix(${COS * k} ${k / 2} ${-COS * k} ${k / 2} ${ox} ${oy - z * k})` }, attrs), ...kids);
     const disque = (cls, x, y, z, r) => aplat(z, {}, svg('circle', { class: cls, cx: x, cy: y, r }));
     /** Zone de clic invisible, assez grande pour un doigt. */
-    const prise = (x, y, z, r = 26) => { const [cx, cy] = P(x, y, z); return svg('circle', { class: 'mp-prise', cx, cy, r }); };
+    const prise = (x, y, z, r = 26) => { const [cx, cy] = P(x, y, z); r = Math.min(r, Math.max(9, r / 26 * .5 * k)); return svg('circle', { class: 'mp-prise', cx, cy, r }); };
     const bulle = h('span', { class: 'mq-bulle', 'aria-hidden': 'true', hidden: true });
     /** Un appareil : son dessin, son nom au survol, sa fiche au clic. at : point où poser le nom. */
     const nomme = (n, r, at) => {
@@ -94,6 +94,8 @@
       if (clic) { n.addEventListener('click', () => r.ouvre()); n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); r.ouvre(); } }); }
       return nomme(n, r, () => P(...at));
     };
+    /** Appareils identiques regroupés : [appareil, combien, rang du premier]. */
+    const lots = (r, max = 99) => { const l = []; (r.unites || Array.from({ length: r.qte }, () => r)).slice(0, max).forEach((u, i) => { const d = l[l.length - 1]; if (d && d[0] === u) d[1]++; else l.push([u, 1, i]); }); return l; };
     const g = [], haut = [];
 
     // sol, quadrillage au mètre, arêtes des murs
@@ -102,9 +104,9 @@
     g.push(ligne('mq-arete', [0, W, 0], [0, W, HAUT], [0, 0, HAUT], [L, 0, HAUT], [L, 0, 0]), ligne('mq-arete', [0, 0, 0], [0, 0, HAUT]));
 
     // zones : champ de la caméra, ou portée des micros
-    const zone = roles.micros && !conf ? C.micros[roles.micros.id] : null, barre = !roles.micros && !conf && roles.visio && (C.cameras[roles.visio.id] || {}).m;
+    const unites = roles.micros && !conf ? (roles.micros.unites || []).map(u => ({ r: u, zone: C.micros[u.id] || null, table: (C.table || []).includes(u.id) })) : [], zone = (unites.find(u => u.zone) || {}).zone || null, barre = !roles.micros && !conf && roles.visio && (C.cameras[roles.visio.id] || {}).m;
     const src = o.vue === 'camera' && [roles.camera, roles.visio].map(r => r && (C.cameras[r.id] || {}).a).find(Boolean), mics = roles.micros && !conf ? roles.micros : null;
-    const surTable = mics && (C.table || []).includes(mics.id), zMic = surTable ? .77 : HAUT - .1, touche = (p, x, y) => zone.r ? Math.hypot(p.x - x, p.y - y) <= zone.r : Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) <= zone.c / 2;
+    const portee = (z, p, x, y) => !!z && (z.r ? Math.hypot(p.x - x, p.y - y) <= z.r : Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) <= z.c / 2);
     const lieux = S.places.map(p => ({ x: p.x / S.k, y: p.y / S.k, t: p.t / S.k, a: p.a }));
     /** Micros de table : répartis le long des tables. */
     const surTables = n => {
@@ -113,7 +115,15 @@
       const bouts = traits.flatMap(t => t.slice(1).map((q, i) => [t[i], q, Math.hypot(q[0] - t[i][0], q[1] - t[i][1])])), total = bouts.reduce((a, b) => a + b[2], 0);
       return Array.from({ length: n }, (_, i) => { let r = total * (i + .5) / n, b = bouts[0]; for (b of bouts) { if (r <= b[2]) break; r -= b[2]; } const f = Math.min(1, r / b[2]); return [(b[0][0] + (b[1][0] - b[0][0]) * f) / L, (b[0][1] + (b[1][1] - b[0][1]) * f) / W]; });
     };
-    const pos = mics ? (o.mic && o.mic.length === mics.qte ? o.mic : surTable ? surTables(mics.qte) : repartir({ places: lieux, L, W }, mics.qte, zone ? touche : () => false)).map(x => x.slice()) : [];
+    let pos = [];
+    if (mics) {
+      if (o.mic && o.mic.length === unites.length) pos = o.mic.map(x => x.slice());
+      else {   // micros de table le long des tables, les autres répartis au plafond
+        const t = unites.filter(u => u.table), h1 = unites.filter(u => !u.table), z = (h1.find(u => u.zone) || {}).zone;
+        const a = t.length ? surTables(t.length) : [], b = h1.length ? repartir({ places: lieux, L, W }, h1.length, z ? (p, x, y) => portee(z, p, x, y) : () => false) : [];
+        pos = unites.map(u => (u.table ? a : b).shift().slice());
+      }
+    }
     /** Hauteur sous un micro : le plateau de la table, ou le sol. */
     const aplomb = (x, y) => {
       const dans = (a, b, c, e) => x >= a && x <= a + c && y >= b && y <= b + e;
@@ -126,7 +136,7 @@
     if (src) {
       const a = src / 2 * Math.PI / 180, R = 2 * (L + W); fondu = degrade({ gradientUnits: 'userSpaceOnUse', cx: 0, cy, r: L });
       sol.push(svg('path', { class: 'mq-zone', fill: `url(#${id}d)`, d: `M0 ${cy}L${R * Math.cos(a)} ${cy - R * Math.sin(a)}V${cy + R * Math.sin(a)}Z` })); dans = p => Math.abs(Math.atan2(p.y - cy, p.x)) <= a;
-    } else if (zone && o.vue !== 'camera') { pos.forEach(() => zones.push(svg(zone.r ? 'circle' : 'rect', { class: 'mq-zone', fill: `url(#${id}d)` }))); sol.push(...zones); dans = p => pos.some(([x, y]) => touche(p, x * L, y * W)); }
+    } else if (zone && o.vue !== 'camera') { pos.forEach((_, i) => zones.push(unites[i].zone ? svg(unites[i].zone.r ? 'circle' : 'rect', { class: 'mq-zone', fill: `url(#${id}d)` }) : null)); sol.push(...zones.filter(Boolean)); dans = p => pos.some(([x, y], i) => portee(unites[i].zone, p, x * L, y * W)); }
     else if (barre && o.vue !== 'camera') { sol.push(svg('circle', { class: 'mq-zone', fill: `url(#${id}d)`, cx: 0, cy, r: barre })); dans = p => Math.hypot(p.x, p.y - cy) <= barre; }
     g.push(aplat(0, {}, svg('g', { 'clip-path': `url(#${id})` }, ...sol)));
 
@@ -135,17 +145,17 @@
     const pouces = (image && image.pouces) || o.pouces || 0;   // 16/9 : largeur en mètres = pouces × 0,0221
     let le = Math.min(pouces ? pouces * .0221 : roles.ecran ? 1.9 : 3.1, (W * .86 - (nEcr - 1) * jeu) / nEcr, 3.3), he = le * 9 / 16; const zb = Math.max(.75, 1.5 - he / 2), larg = nEcr * le + (nEcr - 1) * jeu;
     if (image) {
-      g.push(app(image, [0, cy, zb + he], ...Array.from({ length: nEcr }, (_, i) => { const y = cy - larg / 2 + i * (le + jeu); return face('mq-ecran', [[.04, y, zb], [.04, y + le, zb], [.04, y + le, zb + he], [.04, y, zb + he]]); })));
+      for (const [u, n, d] of roles.ecran ? lots(roles.ecran, nEcr) : [[image, 1, 0]]) g.push(app(u, [0, cy, zb + he], ...Array.from({ length: n }, (_, q) => { const i = d + q, y = cy - larg / 2 + i * (le + jeu); return face('mq-ecran', [[.04, y, zb], [.04, y + le, zb], [.04, y + le, zb + he], [.04, y, zb + he]]); })));
     }
     const zv = image ? zb - .2 : 1.2;
-    if (roles.visio) g.push(app(roles.visio, [.1, cy, zv + .1], prise(.05, cy, zv, 20), ...boite(0, cy - .45, zv, .1, .9, .11), voyant(.1, cy, zv + .055, 2.6)));
-    if (roles.camera) { const n = Math.min(4, roles.camera.qte), y0 = cy - (roles.visio ? .85 : 0) - (n - 1) * .15; g.push(app(roles.camera, [.1, y0, zv + .2], prise(.1, y0, zv + .1, 20), ...Array.from({ length: n }, (_, i) => boite(0, y0 + i * .3 - .09, zv, .18, .18, .18)).flat())); }
+    if (roles.visio) lots(roles.visio, 3).forEach(([u], i) => { const z = zv - i * .22; g.push(app(u, [.1, cy, z + .1], prise(.05, cy, z, 20), ...boite(0, cy - .45, z, .1, .9, .11), voyant(.1, cy, z + .055, 2.6))); });
+    if (roles.camera) { const y0 = cy - (roles.visio ? .85 : 0) - (Math.min(4, roles.camera.qte) - 1) * .15; for (const [u, n, d] of lots(roles.camera, 4)) g.push(app(u, [.1, y0 + d * .3, zv + .2], ...Array.from({ length: n }, (_, i) => [prise(.1, y0 + (d + i) * .3, zv + .1, 20), ...boite(0, y0 + (d + i) * .3 - .09, zv, .18, .18, .18)]).flat())); }
     if (roles.enceintes) {
       const n = roles.enceintes.qte, r = roles.enceintes;
       if (n <= 2) { const e = Math.min(cy - .2, larg / 2 + .3), ys = Array.from({ length: n }, (_, i) => cy + (i ? -e : e)); g.push(app(r, [.1, ys[0], 1.95], ...ys.flatMap(y => [prise(.1, y, 1.7), ...boite(0, y - .11, 1.5, .18, .22, .42)]))); }
       else {
         const l = Math.max(1, Math.round(Math.sqrt(n * W / L))), c = Math.ceil(n / l), pt = []; for (let j = 0; j < l; j++) { const s = Math.min(c, n - j * c); for (let i = 0; i < s; i++) pt.push([L * (s > 1 ? .42 + .48 * i / (s - 1) : .6), W * (j + .5) / l]); }
-        haut.push(app(r, [...pt[0], HAUT + .1], ...pt.flatMap(([x, y]) => [prise(x, y, HAUT, 20), disque('mq-h', x, y, HAUT, .18), disque('mq-coeur', x, y, HAUT, .06)])));
+        for (const [u, m1, d] of lots(r)) { const ici = pt.slice(d, d + m1); if (ici.length) haut.push(app(u, [...ici[0], HAUT + .1], ...ici.flatMap(([x, y]) => [prise(x, y, HAUT, 20), disque('mq-h', x, y, HAUT, .18), disque('mq-coeur', x, y, HAUT, .06)]))); }
       }
     }
     // switch, traitement du son et ampli : empilés dans le coin, chacun cliquable
@@ -190,12 +200,12 @@
     const cadre = h('div', { class: 'mq-cadre', style: `--ratio:${(vw / vh).toFixed(4)}` }, s, bulle);
     const compte = () => {
       let bilan = null;
-      if (dans) { const l = lieux.map(dans); sieges.forEach((n, i) => n.setAttribute('class', 'mq-place' + (l[i] ? '' : ' is-hors'))); bilan = { ok: l.filter(Boolean).length, total: l.length, vue: src ? 'camera' : 'micros', portee: src ? null : zone ? (zone.r ? zone.r + ' m autour de chaque micro' : zone.c + ' × ' + zone.c + ' m par micro') : barre + ' m depuis la barre' }; }
+      if (dans) { const l = lieux.map(dans); sieges.forEach((n, i) => n.setAttribute('class', 'mq-place' + (l[i] ? '' : ' is-hors'))); bilan = { ok: l.filter(Boolean).length, total: l.length, vue: src ? 'camera' : 'micros', portee: src || new Set(unites.map(u => u.r.id)).size > 1 ? null : zone ? (zone.r ? zone.r + ' m autour de chaque micro' : zone.c + ' × ' + zone.c + ' m par micro') : barre + ' m depuis la barre' }; }
       if (o.onBilan) o.onBilan(bilan);
     };
     /* Micros déplaçables : à la souris, au doigt ou avec les flèches. */
     pos.forEach((p, i) => {
-      const ouvre = mics.ouvre, n = svg('g', Object.assign({ class: 'mq-app mq-mic' + (mics.place ? ' is-place' : '') + (o.onMic ? '' : ' is-fixe') + (ouvre ? ' is-clic' : '') }, o.onMic || ouvre ? { tabindex: '0', role: 'button', 'aria-label': (mics.nom || 'Micro') + (pos.length > 1 ? ', ' + (i + 1) + ' sur ' + pos.length : '') + (ouvre ? ', ouvrir la fiche' : '') + (o.onMic ? ', ou déplacer avec les flèches' : '') } : {}));
+      const { r: mics, zone, table: surTable } = unites[i], zMic = surTable ? .77 : HAUT - .1, ouvre = mics.ouvre, n = svg('g', Object.assign({ class: 'mq-app mq-mic' + (mics.place ? ' is-place' : '') + (o.onMic ? '' : ' is-fixe') + (ouvre ? ' is-clic' : '') }, o.onMic || ouvre ? { tabindex: '0', role: 'button', 'aria-label': (mics.nom || 'Micro') + (pos.length > 1 ? ', ' + (i + 1) + ' sur ' + pos.length : '') + (ouvre ? ', ouvrir la fiche' : '') + (o.onMic ? ', ou déplacer avec les flèches' : '') } : {}));
       nomme(n, mics, () => P(p[0] * L, p[1] * W, zMic + .1));
       const pose = () => {
         const x = p[0] * L, y = p[1] * W, z = zones[i];
@@ -207,11 +217,12 @@
       let glisse = false;
       if (ouvre) { n.addEventListener('click', () => { if (!glisse) ouvre(); }); n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvre(); } }); }
       if (!o.onMic) return;
+      n.addEventListener('touchstart', e => e.preventDefault(), { passive: false });   // sinon la page défile et le micro s'arrête
       const sous = ev => { const q = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(s.getScreenCTM().inverse()), a = (q.x - ox) / (COS * k), b = 2 * ((q.y - oy) / k + zMic); return [(a + b) / 2 / L, (b - a) / 2 / W]; };
       n.addEventListener('pointerdown', e => {
         e.preventDefault(); n.setPointerCapture(e.pointerId); n.focus({ preventScroll: true }); glisse = false; const o0 = sous(e), dx = p[0] - o0[0], dy = p[1] - o0[1];
         const suit = ev => { if (!glisse && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 5) return; glisse = true; bulle.hidden = true; const q = sous(ev); va(q[0] + dx, q[1] + dy); };
-        const fin = () => { n.removeEventListener('pointermove', suit); if (glisse) o.onMic(pos); };
+        const fin = ev => { n.removeEventListener('pointermove', suit); if (glisse) o.onMic(pos); else if (ouvre && ev.type === 'pointerup' && ev.pointerType === 'touch') ouvre(); };
         n.addEventListener('pointermove', suit); n.addEventListener('pointerup', fin, { once: true }); n.addEventListener('pointercancel', fin, { once: true });
       });
       n.addEventListener('keydown', e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return; e.preventDefault(); va(p[0] + d[0] * .25 / L, p[1] + d[1] * .25 / W); o.onMic(pos); });
@@ -233,7 +244,16 @@
       return { octets: atob(c.toDataURL('image/jpeg', .9).split(',')[1]), w: c.width, h: c.height };
     } finally { boite.remove(); }
   }
-  const rolesDuPlan = lignes => { const roles = {}; for (const l of lignes) for (const f of l.roles) roles[f] = { qte: (roles[f] && !l.place ? roles[f].qte : 0) + l.qte, place: l.place, id: l.id || (roles[f] || {}).id, nom: l.nom, ouvre: l.ouvre, pouces: l.pouces }; return roles; };
+  /** Appareils par fonction. unites : un élément par appareil, chacun avec son nom et sa fiche ; le reste décrit le dernier de la liste. */
+  const rolesDuPlan = lignes => {
+    const roles = {};
+    for (const l of lignes) for (const f of l.roles) {
+      const u = { place: l.place, id: l.id, nom: l.nom, ouvre: l.ouvre, pouces: l.pouces }, avant = roles[f] ? roles[f].unites : [];
+      roles[f] = Object.assign({}, u, { unites: avant.concat(Array.from({ length: Math.min(60, Math.max(0, l.qte)) }, () => u)) }); roles[f].qte = roles[f].unites.length;
+    }
+    for (const f of Object.keys(roles)) if (!roles[f].qte) delete roles[f];
+    return roles;
+  };
   let vue = 'micros';   // zone affichée, gardée d'une salle à l'autre
   /** Plan complet : choix de la zone, dessin, places couvertes, légende. lignes : matériel de la salle ; mic : positions choisies ; onMic(positions ou null). */
   function schema(D, m, longueur, largeur, lignes, { mic = null, onMic, neuf = 'À installer', pouces = 0 } = {}) {
@@ -260,9 +280,9 @@ const conseil = !reste ? '' : b.vue === 'camera' ? 'Reculer la table ou ajouter 
   }
   /** Nombre réglable : − valeur +. */
   function reglage(id, label, { valeur, unite = '', pas = 1, borne, set }) {
-    let v = valeur;
-    const input = h('input', { class: 'mod-dim__n', type: 'number', inputmode: 'decimal', step: 'any', id, value: String(v), onchange: () => go(input.value) });
-    const go = x => { if (String(x).trim() === '') { input.value = String(v); return; } v = borne(x); input.value = String(v); set(v); }, nom = pas < 1 ? '50 cm' : String(pas);
+    let v = valeur; const ecrit = x => String(x).replace('.', ',');
+    const input = h('input', { class: 'mod-dim__n', type: 'text', inputmode: 'decimal', autocomplete: 'off', id, value: ecrit(v), onchange: () => go(input.value.replace(',', '.')), onkeydown: e => { const d = { ArrowUp: pas, ArrowDown: -pas }[e.key]; if (d) { e.preventDefault(); go(v + d); } } });
+    const go = x => { if (String(x).trim() === '' || Number.isNaN(Number(x))) { input.value = ecrit(v); return; } v = borne(x); input.value = ecrit(v); set(v); }, nom = pas < 1 ? '50 cm' : String(pas);
     return h('div', { class: 'mod-dim' }, h('label', { for: id }, label), h('div', { class: 'mod-dim__box' },
       h('button', { type: 'button', 'aria-label': label + ' : ' + nom + ' de moins', onclick: () => go(v - pas) }, '−'), input, unite ? h('span', { 'aria-hidden': 'true' }, unite) : null, h('button', { type: 'button', 'aria-label': label + ' : ' + nom + ' de plus', onclick: () => go(v + pas) }, '+')));
   }

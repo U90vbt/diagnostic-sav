@@ -912,20 +912,16 @@
     const cat = categoryOf(s);
     const hintId = state.searchHints.get(s.id);
     const hint = hintId && state.products.get(hintId);
-    const count = (state.productsBySymptom.get(s.id) || []).length;
     return h('li', null,
       h('a', {
-        class: 'card', href: diagHash(s.id, [s.start]),
+        class: 'card card--ligne', href: diagHash(s.id, [s.start]),
         onclick: () => { state.focusProduct = hintId || null; }
       },
-        h('span', { class: 'card__top' },
-          h('span', { class: 'card__cat' }, icon(cat.icon), cat.label)
-        ),
+        h('span', { class: 'card__ico', 'aria-hidden': 'true' }, icon(cat.icon)),
         h('h3', { class: 'card__title' }, s.title),
         s.summary ? h('p', { class: 'card__summary' }, s.summary) : null,
         hint ? h('p', { class: 'card__gear' }, h('strong', null, productLabel(hint)), ' · ' + productSourceLabel(hint))
-             : count ? h('p', { class: 'card__count' }, count + ' produit' + (count > 1 ? 's' : '') + ' du catalogue') : null,
-        h('span', { class: 'card__go', 'aria-hidden': 'true' }, 'Démarrer le diagnostic →')
+             : null
       )
     );
   }
@@ -999,7 +995,7 @@
   function renderRefs() {
     const box = $('#hub-refs'), all = [...state.products.values()], n = all.length;
     box.hidden = !n; if (!n) return;
-    box.replaceChildren(h('h2', { class: 'refs__h', id: 'hub-refs-title' }, h('span', null, h('strong', null, String(n)), ' produits '), h('span', null, h('strong', null, String(new Set(all.map(p => p.brand)).size)), ' marques')), h('a', { class: 'btn', href: '#/produits' }, 'Ouvrir le catalogue'));
+    box.replaceChildren(h('h2', { class: 'refs__h', id: 'hub-refs-title' }, h('span', null, h('strong', null, String(n)), ' produits '), h('span', null, h('strong', null, String(new Set(all.map(p => p.brand)).size)), ' marques')), h('nav', { class: 'refs__t', 'aria-label': 'Types de produits' }, [['ecran', 'Écrans'], ['projecteur', 'Vidéoprojecteurs'], ['visio', 'Visioconférence'], ['camera', 'Caméras'], ['micros', 'Micros'], ['enceintes', 'Enceintes'], ['switch', 'Réseau']].map(([id, l]) => h('a', { href: '#/produits?type=' + id, title: l, 'aria-label': l }, tile(ICONE[id])))), h('a', { class: 'btn', href: '#/produits' }, 'Ouvrir le catalogue'));
   }
 
   const newsSearch = (items, q) => { const toks = tokenize(q); return toks.length ? items.filter(it => { const t = normalize([it.title, it.summary, it.action].join(' ')); return toks.every(k => t.includes(k)); }) : items; };
@@ -1753,15 +1749,12 @@
     const fam = state.families.get(pr.family);
     return h('li', null,
       h('article', { class: 'pcard' },
-        h('header', { class: 'pcard__head' },
-          h('h3', { class: 'pcard__title' }, h('a', { href: '#/produits/' + encodeURIComponent(id) }, productLabel(pr)), pr.status === 'draft' ? [' ', draftMark()] : null),
-          h('p', { class: 'pcard__type' }, pr.type + (fam ? ' · ' + fam.label : ''))
+        h('header', { class: 'pcard__head' }, tile(FAMILY_ICON[pr.family]), h('div', null,
+          h('h3', { class: 'pcard__title' }, h('a', { href: '#/produits/' + encodeURIComponent(id) }, productLabel(pr))),
+          h('p', { class: 'pcard__type' }, pr.type || (fam ? fam.label : '')))
         ),
-        h('ul', { class: 'pcard__facts' }, facts.map((f, i) => factItem(f, r.matchedFacts.has(i) ? 'is-match' : null))),
-        h('p', { class: 'pcard__src' },
-          'Source : ' + productSourceLabel(pr) + (pr.ref ? ' · réf. ' + pr.ref : '')),
-        h('div', { class: 'pcard__actions' },
-          h('a', { class: 'btn btn--small btn--ghost', href: '#/produits/' + encodeURIComponent(id) }, 'Fiche et diagnostic →'))
+        h('ul', { class: 'pcard__facts' }, facts.map((f, i) => [f, r.matchedFacts.has(i)]).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([f, lit]) => h('li', { class: lit ? 'is-match' : null }, f.text))),
+        facts.length > 4 || pr.status === 'draft' ? h('p', { class: 'pcard__src' }, [facts.length > 4 ? (facts.length - 4) + ' de plus dans la fiche' : '', pr.status === 'draft' ? 'à valider' : ''].filter(Boolean).join(', ')) : null
       )
     );
   }
@@ -1803,16 +1796,19 @@
     if (q) { const s = productSearch(q); base = s.partial ? [] : s.results.map(r => r.entry); }
     const hits = facetFilter(base, b), step = facetStep(b);
     const go = next => { const n = Object.assign({ type: '', traits: [], min: 0 }, b, { group: '', brand: '' }, next); navigate(catalogueHash(n, q), { replace: true }); };
-    const chip = (key, label, n, on, next) => h('button', { type: 'button', class: 'pfacet', 'aria-pressed': String(on), dataset: { focusKey: key }, onclick: () => { state.pFacetKey = key; go(next); } }, label, n == null ? null : h('span', { class: 'pfacet__n' }, String(n)));
+    const chip = (key, label, n, on, next, dessin) => h('button', { type: 'button', class: 'pfacet' + (dessin ? ' pfacet--type' : ''), 'aria-pressed': String(on), dataset: { focusKey: key }, onclick: () => { state.pFacetKey = key; go(next); } }, dessin ? tile(dessin) : null, dessin ? h('span', { class: 'pfacet__l' }, label) : label, n == null ? null : h('span', { class: 'pfacet__n' }, String(n)));
     const row = (label, list) => list.length ? h('div', { class: 'pfacets__row', role: 'group', 'aria-label': label }, list) : null;
     const types = F.types.map(t => [t, facetFilter(base, Object.assign({}, b, { type: t.id, min: 0 })).length]).filter(([t, n]) => n || b.type === t.id)
-      .map(([t, n]) => chip('t:' + t.id, t.label, n, b.type === t.id, { type: b.type === t.id ? '' : t.id, min: 0 }));
+      .map(([t, n]) => chip('t:' + t.id, t.label, n, b.type === t.id, { type: b.type === t.id ? '' : t.id, min: 0 }, ICONE[t.id] || 'box'));
     const steps = step ? step.valeurs.map(v => [v, facetFilter(base, Object.assign({}, b, { min: v })).length]).filter(([v, n]) => n || b.min === v)
       .map(([v, n]) => chip('m:' + v, step.label.replace('{v}', v.toLocaleString('fr-FR')), n, b.min === v, { min: b.min === v ? 0 : v })) : [];
     const traits = F.traits.filter(f => facetOn(b) || q || !f.familles).map(f => [f.label, hits.filter(e => e.traits.includes(f.label)).length]).filter(([t, n]) => b.traits.includes(t) || (n && n < hits.length))
       .map(([t, n]) => chip('c:' + t, t, n, b.traits.includes(t), { traits: b.traits.includes(t) ? b.traits.filter(x => x !== t) : [...b.traits, t] }));
     const pos = [...box.querySelectorAll('.pfacets__row')].map(x => x.scrollLeft);
-    box.replaceChildren(...[row('Type d\'appareil', types), row('Caractéristiques', [...steps, ...traits]),
+    const plus = [...steps, ...traits], choisis = b.traits.length + (b.min ? 1 : 0);
+    const detail = plus.length ? h('details', { class: 'pfacets__plus', open: state.pPlus || choisis > 0, ontoggle: e => { state.pPlus = e.target.open; } }, h('summary', null, 'Caractéristiques' + (choisis ? ' (' + choisis + ')' : '')), row('Caractéristiques', plus)) : null, types1 = row('Type d\'appareil', types);
+    if (types1) types1.classList.add('pfacets__row--types');
+    box.replaceChildren(...[types1, detail,
       facetOn(b) ? h('button', { type: 'button', class: 'pfacets__clear', onclick: () => go({ type: '', traits: [], min: 0 }) }, 'Tout effacer') : null].filter(Boolean));
     box.querySelectorAll('.pfacets__row').forEach((x, i) => { x.scrollLeft = pos[i] || 0; });
     const back = state.pFacetKey && [...box.querySelectorAll('[data-focus-key]')].find(x => x.dataset.focusKey === state.pFacetKey);
@@ -2018,11 +2014,11 @@
     };
 
     box.replaceChildren(h('article', { class: 'pdetail' },
-      h('div', { class: 'pdetail__nav' }, back, h('div', { class: 'pdetail__acts' }, h('a', { class: 'btn btn--small btn--ghost', href: '#/comparer?ids=' + encodeURIComponent(pid) }, 'Comparer avec…'),
+      h('header', { class: 'pdetail__head' }, tile(FAMILY_ICON[pr.family]), h('div', null,
+        h('h1', { class: 'pdetail__title', tabindex: '-1', 'data-focus': true }, productLabel(pr)), h('p', { class: 'pdetail__type' }, pr.type || (fam ? fam.label : ''))),
+        h('div', { class: 'pdetail__acts' }, h('a', { class: 'btn btn--small btn--ghost', href: '#/comparer?ids=' + encodeURIComponent(pid) }, 'Comparer avec…'),
         h('button', { type: 'button', class: 'btn btn--small btn--primary', onclick: () => loadProjets().then(P => P.ajouterA(pid)) }, 'Ajouter à un projet'))),
-      h('header', { class: 'pdetail__head' },
-        h('p', { class: 'eyebrow' }, pr.type),
-        h('h1', { class: 'pdetail__title', tabindex: '-1', 'data-focus': true }, productLabel(pr)),
+      h('div', { class: 'pdetail__col' }, h('div', { class: 'pdetail__infos' },
         pr.status === 'draft' ? h('p', { class: 'pdetail__draft' }, draftMark(), pr.url && !pr.page ? ' Fiche créée à partir de la page web du constructeur, sans notice : caractéristiques à vérifier sur la notice.' : ' Fiche créée à partir d\'un guide distributeur : caractéristiques à vérifier sur la notice constructeur.') : null,
         pr.verifie ? h('p', { class: 'pdetail__ok' }, '✓ Vérifié sur la ', h('a', { href: pr.verifie.url, rel: 'noopener', target: '_blank' }, 'fiche du constructeur'), ' le ' + fmtDate(pr.verifie.date) + '.') : null,
         h('dl', { class: 'pdetail__meta' },
@@ -2037,10 +2033,9 @@
           entry && entry.facts && entry.facts.length
             ? h('ul', { class: 'pcard__facts' }, entry.facts.map(f => h('li', null, f)))
             : h('p', { class: 'muted' }, 'Aucune caractéristique saisie pour ce produit.'),
-          h('p', { class: 'pcard__src' }, 'Source : ' + productSourceLabel(pr) + (pr.ref ? ' · réf. ' + pr.ref : '')),
           ((entry && entry.extra) || []).map(ex => [
             h('h4', { class: 'pdetail__extra' }, h('span', null, 'Complément — ', ex.url ? h('a', { href: ex.url, rel: 'noopener', target: '_blank' }, sourceLabel(ex.source)) : sourceLabel(ex.source, ex.page)), ex.status === 'draft' ? [' ', draftMark()] : null),
-            h('ul', { class: 'pcard__facts' }, (ex.facts || []).map(f => h('li', null, f)))]))),
+            h('ul', { class: 'pcard__facts' }, (ex.facts || []).map(f => h('li', null, f)))])))),
       h('div', { id: 'pdetail-with' }),
       h('details', { class: 'pfold' },
         h('summary', { class: 'pfold__head' }, h('h3', { class: 'pfold__title' }, 'Diagnostic'), h('span', { class: 'pfold__count' }, symptomIds.length ? symptomIds.length + (symptomIds.length > 1 ? ' symptômes' : ' symptôme') : '')),
@@ -2211,8 +2206,35 @@
   }
 
   /* Interface exposée à editor.js (même origine, aucun appel externe). */
+  const SVG = {   // dessins internes, jamais issus des données
+    screen: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>',
+    projector: '<rect x="3" y="8" width="18" height="9" rx="2"/><circle cx="15.5" cy="12.5" r="2.6"/><path d="M6 12.5h4M6 17v2M18 17v2M15.5 5V3M10.5 6 9 4.5M20.5 6 22 4.5"/>',
+    ledwall: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M9 5v14M15 5v14M3 12h18"/>',
+    camera: '<rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 11 6-3v8l-6-3"/><circle cx="9" cy="12" r="2"/>',
+    room: '<rect x="3" y="6" width="18" height="6" rx="3"/><circle cx="12" cy="9" r="1.4"/><path d="M6 9h2M16 9h2M7 17h10M9 20h6"/>',
+    touch: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M11 17h2"/>',
+    share: '<rect x="3" y="11" width="18" height="9" rx="1.5"/><path d="M12 8V3M9 5.5 12 3l3 2.5"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>',
+    speaker: '<rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="14" r="3.400"/><circle cx="12" cy="7" r="1.200"/>',
+    rack: '<rect x="3" y="5" width="18" height="6" rx="1.5"/><rect x="3" y="13" width="18" height="6" rx="1.5"/><path d="M7 8h.01M10 8h.01M7 16h.01M10 16h.01M15 8h3M15 16h3"/>',
+    network: '<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',
+    light: '<path d="M8 3h8l2 8H6zM9 11v3h6v-3M7 18l-2 3M12 17v4M17 18l2 3"/>',
+    plug: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
+    balance: '<path d="M12 4v16M8 20h8M4 7h16M4 7l-2.5 6h5zM20 7l-2.5 6h5z"/>',
+    stetho: '<path d="M3 12h4l2.5-6 4 12 2.5-6h5"/>',
+    book: '<path d="M12 6v14M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2z"/>',
+    list: '<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+    ruler: '<rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/>',
+    film: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>',
+    box: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>'
+  };
+  const FAMILY_ICON = { ecran: 'screen', 'ecran-interactif': 'screen', 'affichage-epaper': 'screen', 'led-caisson': 'ledwall', 'led-tout-en-un': 'ledwall', 'led-controleur': 'rack', videoprojecteur: 'projector', 'processeur-mur': 'rack', 'lecteur-media': 'box',
+    'presentation-sans-fil': 'share', visio: 'room', 'camera-usb': 'camera', 'camera-ptz': 'camera', 'gestion-salle': 'touch', 'pilotage-salle': 'touch', 'regie-captation': 'rack', 'av-ip': 'rack', 'commutateur-video': 'rack', 'logiciel-regie': 'box', 'interface-lumiere': 'light',
+    dsp: 'rack', ampli: 'rack', enceinte: 'speaker', 'enceinte-ip': 'speaker', 'micro-conference': 'mic', 'micro-hf': 'mic', 'diffusion-audio': 'speaker', 'interface-audio-reseau': 'plug', 'switch-reseau': 'network', connectique: 'plug' };
+  const ICONE = { ecran: 'screen', projecteur: 'projector', visio: 'room', camera: 'camera', micros: 'mic', dsp: 'rack', ampli: 'rack', enceintes: 'speaker', partage: 'share', regie: 'camera', switch: 'network', reservation: 'touch', controleur: 'ledwall', distribution: 'network' };
+  function tile(name) { const t = h('span', { class: 'pj-tile', 'aria-hidden': 'true' }); t.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (SVG[name] || SVG.box) + '</svg>'; return t; }
   window.DIAGSAV = {
-    h, icon, normalize, truncate, toast, jsonErrorPosition, validateDetailed, severityInfo, SEVERITY_ORDER, isLocalImage,
+    tile, FAMILY_ICON, ICONE, h, icon, normalize, truncate, toast, jsonErrorPosition, validateDetailed, severityInfo, SEVERITY_ORDER, isLocalImage,
     published: () => state.published,
     loadPublishedJson: path => loadJson(path).then(o => JSON.parse(JSON.stringify(o))),
     validateReco, validateNews,
@@ -2963,7 +2985,7 @@
       return h('li', null, h('details', { class: 'news', open: shown.length === 1 },
         h('summary', { class: 'news__tete' },
           h('span', { class: 'news__titre' }, h('span', { class: 'news__title' }, it.title), it.action ? h('span', { class: 'news__faire' }, it.court || it.action) : null),
-          h('span', { class: 'news__cote' }, h('span', { class: 'badge badge--' + sev, title: imp.description || null }, 'Impact ' + String(imp.label || it.impact).toLowerCase()), h('span', { class: 'news__meta' }, catLabel(it.category) + ', ', h('time', { datetime: it.date }, fmtDate(it.date))))),
+          h('span', { class: 'news__cote' }, it.impact === 'eleve' ? h('span', { class: 'badge badge--' + sev, title: imp.description || null }, 'Impact ' + String(imp.label || it.impact).toLowerCase()) : null, h('span', { class: 'news__meta' }, catLabel(it.category) + ', ', h('time', { datetime: it.date }, fmtDate(it.date))))),
         h('div', { class: 'news__corps' },
           it.action ? h('p', { class: 'news__action' }, h('strong', null, 'À faire : '), it.action) : null,
           it.summary ? h('p', { class: 'news__summary' }, it.summary) : null,
