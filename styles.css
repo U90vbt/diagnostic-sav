@@ -2446,3 +2446,11 @@ button.cb-n:hover, .cb-n.is-vif { background: var(--boite-vif); box-shadow: 0 0 
 .pj-prop__o { min-height: 36px; padding: 4px 12px; border: 1px solid var(--line-strong); border-radius: var(--r); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .pj-prop__o:hover { border-color: var(--blue); }
 @media (pointer: coarse) { .pj-prop__o { min-height: 44px; } }
+
+/* Caméra : comprise dans un système, et reconnaissable sur le dessin */
+.pj-item__cam { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: var(--t-s); }
+.pj-item__cam svg { flex: none; width: 18px; height: 18px; color: var(--blue-ink); }
+.mod-item__cam { color: var(--text); }
+.mq-oeil { fill: var(--plein); stroke: var(--app); stroke-width: 1.8; }
+.mq-app.is-emet { --app-plein: #2b7fb0; stroke-width: 2.4; }
+:root[data-theme="light"] .mq-app.is-emet { --app-plein: #7dc1ea; }

@@ -392,6 +392,7 @@ if (PJ) {
         ...(C.accessoires || []).flatMap(a => [a.produit, ...a.pour]), ...(C.exige || []).flatMap(x => [...x.si, ...x.un_de]), ...((C.teams_rooms || {}).systemes || []), ...((C.teams_rooms || {}).cameras_du_systeme || []), ...((C.teams_rooms || {}).autonomes || []), ...((C.teams_rooms || {}).cameras_reseau || []), ...((C.teams_rooms || {}).ponts_video || []), ...((C.teams_rooms || {}).doublons || []), (C.teams_rooms || {}).partage].filter(Boolean);
       ids.forEach(id => { if (!productIds.has(id)) err(F, 'compatibilite', `produit « ${id} » introuvable`); });
       Object.entries(C.switchs || {}).forEach(([id, s]) => { if (!['rj45', 'poe', 'w', 'budget'].every(k => s[k] > 0) || s.poe > s.rj45) err(F, `compatibilite.switchs.${id}`, 'rj45, poe, w et budget : nombres positifs, poe au plus égal à rj45'); });
+      Object.entries(PJ.cameras_comprises || {}).forEach(([id, c]) => { if (!productIds.has(id) || !(c.n > 0) || !c.texte) err(F, `cameras_comprises.${id}`, 'produit connu, nombre (n) et texte attendus'); });
       (PJ.raccordements || []).forEach((r, i) => {
         const p = `raccordements[${i}]`;
         need(F, p, r, 'cable');

@@ -89,7 +89,7 @@
       return n;
     };
     const app = (r, at, ...kids) => {
-      const clic = !o.mini && r.ouvre, n = svg('g', Object.assign({ class: 'mq-app' + (r.place ? ' is-place' : '') + (clic ? ' is-clic' : '') }, clic ? { tabindex: '0', role: 'button', 'aria-label': (r.nom || 'Appareil') + ', ouvrir la fiche' } : {}), ...kids);
+      const clic = !o.mini && r.ouvre, n = svg('g', Object.assign({ class: 'mq-app' + (r.place ? ' is-place' : '') + (o.vue === 'camera' && !o.mini && [roles.visio, roles.camera].some(q => q && (q === r || (q.unites || []).includes(r))) ? ' is-emet' : '') + (clic ? ' is-clic' : '') }, clic ? { tabindex: '0', role: 'button', 'aria-label': (r.nom || 'Appareil') + ', ouvrir la fiche' } : {}), ...kids);
       if (o.mini) return n;
       if (clic) { n.addEventListener('click', () => r.ouvre()); n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); r.ouvre(); } }); }
       return nomme(n, r, () => P(...at));
@@ -130,6 +130,8 @@
       if (S.u) { const [x0, x1, y0, y1, e] = S.u.map(v => v / S.k); return dans(x0, y0, x1 - x0, e) || dans(x0, y1 - e, x1 - x0, e) || dans(x1 - e, y0, e, y1 - y0) ? .75 : 0; }
       return S.fond.some(([, a]) => dans(...[a.x, a.y, a.width, a.height].map(v => v / S.k))) ? .75 : 0;
     };
+    /** Objectif d'une caméra : un anneau et son centre. */
+    const oeil = (x, y, z) => { const [cx, cy] = P(x, y, z), r = Math.max(3.6, .055 * k); return [svg('circle', { class: 'mq-oeil', cx, cy, r }), svg('circle', { class: 'mq-coeur', cx, cy, r: r * .4 })]; };
     const voyant = (x, y, z, r) => { const [cx, cy] = P(x, y, z); return svg('circle', { class: 'mq-coeur', cx, cy, r }); };
     const zones = [], sol = []; let dans = null;
     const degrade = a => svg('radialGradient', Object.assign({ id: id + 'd' }, a), svg('stop', { offset: 0, class: 'mq-d0' }), svg('stop', { offset: 1, class: 'mq-d1' })); let fondu = degrade({});
@@ -148,8 +150,8 @@
       for (const [u, n, d] of roles.ecran ? lots(roles.ecran, nEcr) : [[image, 1, 0]]) g.push(app(u, [0, cy, zb + he], ...Array.from({ length: n }, (_, q) => { const i = d + q, y = cy - larg / 2 + i * (le + jeu); return face('mq-ecran', [[.04, y, zb], [.04, y + le, zb], [.04, y + le, zb + he], [.04, y, zb + he]]); })));
     }
     const zv = image ? zb - .2 : 1.2;
-    if (roles.visio) lots(roles.visio, 3).forEach(([u], i) => { const z = zv - i * .22; g.push(app(u, [.1, cy, z + .1], prise(.05, cy, z, 20), ...boite(0, cy - .45, z, .1, .9, .11), voyant(.1, cy, z + .055, 2.6))); });
-    if (roles.camera) { const y0 = cy - (roles.visio ? .85 : 0) - (Math.min(4, roles.camera.qte) - 1) * .15; for (const [u, n, d] of lots(roles.camera, 4)) g.push(app(u, [.1, y0 + d * .3, zv + .2], ...Array.from({ length: n }, (_, i) => [prise(.1, y0 + (d + i) * .3, zv + .1, 20), ...boite(0, y0 + (d + i) * .3 - .09, zv, .18, .18, .18)]).flat())); }
+    if (roles.visio) lots(roles.visio, 3).forEach(([u], i) => { const z = zv - i * .22; g.push(app(u, [.1, cy, z + .1], prise(.05, cy, z, 20), ...boite(0, cy - .45, z, .1, .9, .11), ...oeil(.1, cy, z + .055), ...(i ? [] : Array.from({ length: Math.max(0, (u.cam || 0) - 1) }, (_, q) => { const yc = cy + (q % 2 ? 1 : -1) * (Math.max(.7, larg / 2) + .25 + Math.floor(q / 2) * .4), h1 = zb + he * .5; return [prise(.1, yc, h1, 18), ...boite(0, yc - .11, h1 - .11, .2, .22, .2), ...oeil(.2, yc, h1)]; }).flat()))); });
+    if (roles.camera) { const y0 = cy - (roles.visio ? .85 : 0) - (Math.min(4, roles.camera.qte) - 1) * .15; for (const [u, n, d] of lots(roles.camera, 4)) g.push(app(u, [.1, y0 + d * .3, zv + .2], ...Array.from({ length: n }, (_, i) => [prise(.1, y0 + (d + i) * .3, zv + .1, 20), ...boite(0, y0 + (d + i) * .3 - .09, zv, .18, .18, .18), ...oeil(.18, y0 + (d + i) * .3, zv + .09)]).flat())); }
     if (roles.enceintes) {
       const n = roles.enceintes.qte, r = roles.enceintes;
       if (n <= 2) { const e = Math.min(cy - .2, larg / 2 + .3), ys = Array.from({ length: n }, (_, i) => cy + (i ? -e : e)); g.push(app(r, [.1, ys[0], 1.95], ...ys.flatMap(y => [prise(.1, y, 1.7), ...boite(0, y - .11, 1.5, .18, .22, .42)]))); }
@@ -248,7 +250,7 @@
   const rolesDuPlan = lignes => {
     const roles = {};
     for (const l of lignes) for (const f of l.roles) {
-      const u = { place: l.place, id: l.id, nom: l.nom, ouvre: l.ouvre, pouces: l.pouces }, avant = roles[f] ? roles[f].unites : [];
+      const u = { place: l.place, id: l.id, nom: l.nom, ouvre: l.ouvre, pouces: l.pouces, cam: l.cam || 0 }, avant = roles[f] ? roles[f].unites : [];
       roles[f] = Object.assign({}, u, { unites: avant.concat(Array.from({ length: Math.min(60, Math.max(0, l.qte)) }, () => u)) }); roles[f].qte = roles[f].unites.length;
     }
     for (const f of Object.keys(roles)) if (!roles[f].qte) delete roles[f];
@@ -320,7 +322,7 @@ const conseil = !reste ? '' : b.vue === 'camera' ? 'Reculer la table ou ajouter 
       dessin.replaceChildren(schema(D, m, e.longueur, e.largeur, x.lignes.map(l => Object.assign({}, l, l.id ? { ouvre: () => P.fiche(l.id) } : {})), { mic: e.mic, pouces, onMic: p => { e.mic = p; } }));
       const ligne = l => h('li', { class: 'mod-item' + (l.place ? ' is-place' : '') }, l.tile, h('div', { class: 'mod-item__t' }, h('span', { class: 'mod-item__r' }, l.titre),
         l.id ? h('button', { type: 'button', class: 'pj-card__open mod-item__n', onclick: () => P.fiche(l.id) }, (l.qte > 1 ? l.qte + ' × ' : '') + l.nom) : h('span', { class: 'mod-item__n' }, l.nom),
-        l.pourquoi ? h('span', { class: 'mod-item__w' }, l.pourquoi) : null));
+        l.pourquoi ? h('span', { class: 'mod-item__w' }, l.pourquoi) : null, l.comprend ? h('span', { class: 'mod-item__w mod-item__cam' }, l.comprend) : null));
       const neuf = x.lignes.filter(l => !l.place), ancien = x.lignes.filter(l => l.place), neufs = neuf.flatMap(l => l.roles);
       const notes = garde.filter(g => !g.si_ajout || g.si_ajout.some(f => neufs.includes(f))).map(g => g.verifier.replace('{pouces}', fmt(pouces))).concat(x.points.map(p => p.message));
       const proche = D.modeles.filter(y => y.plan === m.plan).map(y => [y, Math.abs(Math.log(y.longueur * y.largeur / (e.longueur * e.largeur)))]).sort((a, b) => a[1] - b[1])[0];
