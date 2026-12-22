@@ -1961,8 +1961,8 @@ body:has(.pj-undo) .toast { bottom: 96px; }
 .mod-card__n { margin: 2px 0 10px; color: var(--text-2); }
 .mod-card__d { margin: 0; color: var(--muted); font-size: var(--t-s); line-height: 1.45; }
 /* Maquette au trait : la pièce en gris, les appareils en lumière. */
-.mq-vue { --trait: #5f7d8d; --fin: #20333e; --plein: #14232c; --meuble: #a9bec9; --siege: #6d8796; --app: #6cc0f2; --app-plein: #12384f; display: block; width: 100%; height: auto; overflow: visible; }
-:root[data-theme="light"] .mq-vue, .mq-papier .mq-vue { --trait: #8a9da8; --fin: #cfdae1; --plein: #ffffff; --meuble: #3f525d; --siege: #7c909b; --app: #1471ab; --app-plein: #cfe7f6; }
+.mq-vue { --trait: #5f7d8d; --fin: #20333e; --plein: #1b2c36; --plateau: #21343f; --meuble: #a9bec9; --siege: #6d8796; --app: #6cc0f2; --app-plein: #12384f; display: block; width: 100%; height: auto; overflow: visible; }
+:root[data-theme="light"] .mq-vue, .mq-papier .mq-vue { --trait: #8a9da8; --fin: #cfdae1; --plein: #ffffff; --plateau: #ffffff; --meuble: #3f525d; --siege: #7c909b; --app: #1471ab; --app-plein: #cfe7f6; }
 .mq-vue * { vector-effect: non-scaling-stroke; }
 .mq-cadre { position: relative; width: min(100%, calc(var(--mq-max, 560px) * var(--ratio))); margin: 0 auto; }
 .mq-sol { fill: rgba(108, 192, 242, .045); stroke: var(--trait); stroke-width: 1.5; }
@@ -1971,7 +1971,7 @@ body:has(.pj-undo) .toast { bottom: 96px; }
 .mq-zone { stroke: var(--app); stroke-width: 1.5; stroke-dasharray: 5 6; }
 .mq-d0 { stop-color: var(--app); stop-opacity: .26; }
 .mq-d1 { stop-color: var(--app); stop-opacity: .05; }
-.mq-table * { fill: var(--plein); stroke: var(--meuble); stroke-width: 1.7; }
+.mq-table * { fill: var(--plateau); stroke: var(--meuble); stroke-width: 1.7; }
 .mq-assise *, .mq-dos * { fill: var(--plein); stroke: var(--siege); stroke-width: 1.4; }
 .mq-place.is-hors .mq-assise *, .mq-place.is-hors .mq-dos * { stroke: var(--sev-moderate); }
 .mq-app { stroke: var(--app); stroke-width: 1.8; outline: none; }
@@ -1984,16 +1984,16 @@ body:has(.pj-undo) .toast { bottom: 96px; }
 .mq-faisceau { fill: var(--app); fill-opacity: .1; pointer-events: none; }
 .mp-prise { fill: transparent; stroke: none; }
 .mq-app.is-clic { cursor: pointer; }
-.mq-app.is-clic:hover, .mq-app:focus-visible { --app-plein: #2b7fb0; stroke: #fff; stroke-width: 2.6; }
+.mq-app.is-clic:hover, .mq-app.is-vif, .mq-app:focus-visible { --app-plein: #2b7fb0; stroke: #fff; stroke-width: 2.6; }
 .mq-app.is-clic:hover .mq-ecran, .mq-app:focus-visible .mq-ecran { fill-opacity: .55; stroke-width: 3; }
-:root[data-theme="light"] .mq-app.is-clic:hover, :root[data-theme="light"] .mq-app:focus-visible { --app-plein: #7dc1ea; stroke: #0b3552; }
+:root[data-theme="light"] .mq-app.is-vif, :root[data-theme="light"] .mq-app.is-clic:hover, :root[data-theme="light"] .mq-app:focus-visible { --app-plein: #7dc1ea; stroke: #0b3552; }
 .mq-mic { touch-action: none; }
 .mq-mic:not(.is-clic):not(.is-fixe) { cursor: grab; }
 .mq-mic:active { cursor: grabbing; }
 .mq-cote { fill: var(--text-2); font: 500 14px var(--font-body); text-anchor: middle; }
 .pj-bref .mq-cote { font-size: 18px; }
 @media (max-width: 600px) { .mq-cote, .pj-bref .mq-cote { font-size: 22px; } }
-.mq-bulle { position: absolute; z-index: 2; padding: 5px 10px; border-radius: var(--r-sm); background: var(--text); color: var(--bg); font-size: var(--t-s); font-weight: 500; line-height: 1.3; white-space: nowrap; pointer-events: none; transform: translateY(calc(-100% - 8px)); }
+.mq-bulle { position: absolute; z-index: 2; padding: 5px 10px; border-radius: var(--r-sm); background: var(--text); color: var(--bg); font-size: var(--t-s); font-weight: 500; line-height: 1.3; white-space: nowrap; pointer-events: none; transform: translateY(calc(-100% - 18px)); }
 .mq-bulle[hidden] { display: none; }
 .mq-mini { width: auto; max-width: 100%; height: 112px; }
 .mq-mini * { stroke-width: 1.2; }
@@ -2343,3 +2343,6 @@ button.cb-n:hover, .cb-n.is-vif { background: var(--boite-vif); box-shadow: 0 0 
 .pj-bref__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
 .cb-n > :first-child:not(.cb-n__t) { width: 34px; height: 34px; }
 .cb-n { padding: 12px; column-gap: 10px; }
+:root:not([data-theme="light"]) .mp-scene .mq-ecran { filter: drop-shadow(0 0 8px rgba(108, 192, 242, .45)); }
+.cb-e--boucle span { background: var(--scene); }
+.cb-papier .cb-n__t b { font-size: 12px; }

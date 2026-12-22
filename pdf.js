@@ -204,8 +204,9 @@
         }
         for (const b of m.boxes) {
           rect(b.x, b.y, b.w, b.h, '#ffffff', '#8c95a1');
-          textLine(b.title, +X(b.x + 10), +Y(b.y + 18), 12 * k, true, '#111111');
-          textLine(b.sub, +X(b.x + 10), +Y(b.y + 34), 10.5 * k, false, '#555555');
+          const n = b.lignes.length, haut = b.y + (b.h - n * 15 - (b.sub ? 15 : 0)) / 2 + 11;   // texte centré en hauteur
+          b.lignes.forEach((t, i) => textLine(t, +X(b.x + 10), +Y(haut + i * 15), 12 * k, true, '#111111'));
+          if (b.sub) textLine(b.sub, +X(b.x + 10), +Y(haut + n * 15), 10.5 * k, false, '#555555');
         }
         for (const e of m.textes || []) {   // nom d'un câble, sur fond blanc
           ops.push(rgb('#ffffff') + ' rg ' + X(e.x) + ' ' + Y(e.y + e.h) + ' ' + (e.w * k).toFixed(2) + ' ' + (e.h * k).toFixed(2) + ' re f');

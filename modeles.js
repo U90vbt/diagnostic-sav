@@ -82,7 +82,9 @@
     /** Un appareil : son dessin, son nom au survol, sa fiche au clic. at : point où poser le nom. */
     const nomme = (n, r, at) => {
       const nom = r.nom || '';
-      const montre = () => { if (!nom) return; const [x, y] = at(); bulle.textContent = nom; bulle.hidden = false; const w = cadre.clientWidth, a = bulle.offsetWidth; bulle.style.left = Math.max(0, Math.min(w - a, (x + 12) / vw * w - a / 2)) + 'px'; bulle.style.top = (y + 8) / vh * 100 + '%'; }, cache = () => { bulle.hidden = true; };
+      const jumeaux = on => { for (const x of cadre.querySelectorAll('.mq-app')) if (nom && x.dataset.nom === nom) x.classList.toggle('is-vif', on); };   // le vidéoprojecteur et son image s'allument ensemble
+      n.dataset.nom = nom;
+      const montre = () => { if (!nom) return; jumeaux(true); const [x, y] = at(); bulle.textContent = nom; bulle.hidden = false; const w = cadre.clientWidth, a = bulle.offsetWidth; bulle.style.left = Math.max(0, Math.min(w - a, (x + 12) / vw * w - a / 2)) + 'px'; bulle.style.top = (y + 8) / vh * 100 + '%'; }, cache = () => { bulle.hidden = true; jumeaux(false); };
       n.addEventListener('pointerenter', montre); n.addEventListener('pointerleave', cache); n.addEventListener('focus', montre); n.addEventListener('blur', cache);
       return n;
     };
@@ -112,6 +114,13 @@
       return Array.from({ length: n }, (_, i) => { let r = total * (i + .5) / n, b = bouts[0]; for (b of bouts) { if (r <= b[2]) break; r -= b[2]; } const f = Math.min(1, r / b[2]); return [(b[0][0] + (b[1][0] - b[0][0]) * f) / L, (b[0][1] + (b[1][1] - b[0][1]) * f) / W]; });
     };
     const pos = mics ? (o.mic && o.mic.length === mics.qte ? o.mic : surTable ? surTables(mics.qte) : repartir({ places: lieux, L, W }, mics.qte, zone ? touche : () => false)).map(x => x.slice()) : [];
+    /** Hauteur sous un micro : le plateau de la table, ou le sol. */
+    const aplomb = (x, y) => {
+      const dans = (a, b, c, e) => x >= a && x <= a + c && y >= b && y <= b + e;
+      if (S.u) { const [x0, x1, y0, y1, e] = S.u.map(v => v / S.k); return dans(x0, y0, x1 - x0, e) || dans(x0, y1 - e, x1 - x0, e) || dans(x1 - e, y0, e, y1 - y0) ? .75 : 0; }
+      return S.fond.some(([, a]) => dans(...[a.x, a.y, a.width, a.height].map(v => v / S.k))) ? .75 : 0;
+    };
+    const voyant = (x, y, z, r) => { const [cx, cy] = P(x, y, z); return svg('circle', { class: 'mq-coeur', cx, cy, r }); };
     const zones = [], sol = []; let dans = null;
     const degrade = a => svg('radialGradient', Object.assign({ id: id + 'd' }, a), svg('stop', { offset: 0, class: 'mq-d0' }), svg('stop', { offset: 1, class: 'mq-d1' })); let fondu = degrade({});
     if (src) {
@@ -123,24 +132,25 @@
 
     // image, système de visio, caméra : sur le mur du fond
     const image = roles.ecran || roles.projecteur, nEcr = roles.ecran ? Math.min(4, roles.ecran.qte) : 1, jeu = .12;
-    let le = roles.ecran ? Math.min(1.9, (W * .86 - (nEcr - 1) * jeu) / nEcr) : Math.min(W * .6, 3.1), he = le * 9 / 16; const zb = Math.max(.75, 1.5 - he / 2), larg = nEcr * le + (nEcr - 1) * jeu;
+    const pouces = (image && image.pouces) || o.pouces || 0;   // 16/9 : largeur en mètres = pouces × 0,0221
+    let le = Math.min(pouces ? pouces * .0221 : roles.ecran ? 1.9 : 3.1, (W * .86 - (nEcr - 1) * jeu) / nEcr, 3.3), he = le * 9 / 16; const zb = Math.max(.75, 1.5 - he / 2), larg = nEcr * le + (nEcr - 1) * jeu;
     if (image) {
       g.push(app(image, [0, cy, zb + he], ...Array.from({ length: nEcr }, (_, i) => { const y = cy - larg / 2 + i * (le + jeu); return face('mq-ecran', [[.04, y, zb], [.04, y + le, zb], [.04, y + le, zb + he], [.04, y, zb + he]]); })));
     }
     const zv = image ? zb - .2 : 1.2;
-    if (roles.visio) g.push(app(roles.visio, [.1, cy, zv + .1], prise(.05, cy, zv, 20), ...boite(0, cy - .45, zv, .1, .9, .11)));
+    if (roles.visio) g.push(app(roles.visio, [.1, cy, zv + .1], prise(.05, cy, zv, 20), ...boite(0, cy - .45, zv, .1, .9, .11), voyant(.1, cy, zv + .055, 2.6)));
     if (roles.camera) { const n = Math.min(4, roles.camera.qte), y0 = cy - (roles.visio ? .85 : 0) - (n - 1) * .15; g.push(app(roles.camera, [.1, y0, zv + .2], prise(.1, y0, zv + .1, 20), ...Array.from({ length: n }, (_, i) => boite(0, y0 + i * .3 - .09, zv, .18, .18, .18)).flat())); }
     if (roles.enceintes) {
       const n = roles.enceintes.qte, r = roles.enceintes;
       if (n <= 2) { const e = Math.min(cy - .2, larg / 2 + .3), ys = Array.from({ length: n }, (_, i) => cy + (i ? -e : e)); g.push(app(r, [.1, ys[0], 1.95], ...ys.flatMap(y => [prise(.1, y, 1.7), ...boite(0, y - .11, 1.5, .18, .22, .42)]))); }
       else {
-        const l = Math.max(1, Math.round(Math.sqrt(n * W / L))), c = Math.ceil(n / l), pt = []; for (let j = 0; j < l; j++) { const s = Math.min(c, n - j * c); for (let i = 0; i < s; i++) pt.push([L * (i + .5) / s, W * (j + .5) / l]); }
+        const l = Math.max(1, Math.round(Math.sqrt(n * W / L))), c = Math.ceil(n / l), pt = []; for (let j = 0; j < l; j++) { const s = Math.min(c, n - j * c); for (let i = 0; i < s; i++) pt.push([L * (s > 1 ? .42 + .48 * i / (s - 1) : .6), W * (j + .5) / l]); }
         haut.push(app(r, [...pt[0], HAUT + .1], ...pt.flatMap(([x, y]) => [prise(x, y, HAUT, 20), disque('mq-h', x, y, HAUT, .18), disque('mq-coeur', x, y, HAUT, .06)])));
       }
     }
     // switch, traitement du son et ampli : empilés dans le coin, chacun cliquable
-    ['ampli', 'dsp', 'switch'].map(f => roles[f]).filter((r, i, l) => r && l.findIndex(x => x && x.id === r.id && x.nom === r.nom) === i).forEach((r, i) => { const z = .1 + i * .34, y = W - .85; g.push(app(r, [.35, y + .35, z + .24], ...boite(.08, y, z, .5, .7, .22))); });
-    if (roles.micros && conf) { const n = Math.min(4, roles.micros.qte), x = Math.min(1.3, L * .14), ys = Array.from({ length: n }, (_, i) => W * .16 + i * .5); g.push(app(roles.micros, [x, ys[0], 1.6], ...ys.flatMap(y => { const [cx, cy] = P(x, y, 1.45); return [prise(x, y, 1.3), ligne('mq-fil', [x, y, 0], [x, y, 1.38]), svg('circle', { class: 'mq-h', cx, cy, r: Math.max(4, .09 * k) })]; }))); }
+    ['ampli', 'dsp', 'switch'].map(f => roles[f]).filter((r, i, l) => r && l.findIndex(x => x && x.id === r.id && x.nom === r.nom) === i).forEach((r, i) => { const z = .1 + i * .34, y = W - .85; g.push(app(r, [.35, y + .35, z + .24], ...boite(.08, y, z, .5, .7, .22), ...(r === roles.switch ? [.14, .28, .42, .56] : [.35]).map(d => voyant(.58, y + d, z + .11, r === roles.switch ? 1.7 : 3)))); });
+    if (roles.micros && conf) { const n = Math.min(4, roles.micros.qte, Math.max(1, Math.floor(W * .28 / .5))), x = Math.min(1.3, L * .14), ys = Array.from({ length: n }, (_, i) => W * .72 + i * .5); g.push(app(roles.micros, [x, ys[0], 1.6], ...ys.flatMap(y => { const [cx, cy] = P(x, y, 1.45); return [prise(x, y, 1.3), disque('mq-h', x, y, 0, .16), ligne('', [x, y, 0], [x, y, 1.38]), svg('circle', { class: 'mq-h', cx, cy, r: Math.max(4, .09 * k) })]; }))); }
 
     // mobilier, du fond vers l'avant
     const sieges = [];
@@ -148,8 +158,8 @@
     const table = (x, y, dx, dy) => volume(() => svg('rect', { x, y, width: dx, height: dy, rx: m.plan === 'table' ? Math.min(dx, dy) * .3 : .06 }));
     /* Siège : une assise ronde et l'arc du dossier, tourné vers la table. */
     const chaise = (p, i) => {
-      const r = p.t * .4, sens = { n: -90, s: 90, e: 0 }[p.a] || 0, arc = z => Array.from({ length: 11 }, (_, q) => { const a = (sens - 85 + q * 17) * Math.PI / 180; return [p.x + r * Math.cos(a), p.y + r * Math.sin(a), z]; });
-      const assise = aplat(.44, { class: 'mq-assise' }, svg('circle', { cx: p.x, cy: p.y, r })), dossier = svg('g', { class: 'mq-dos' }, face('', [...arc(.46), ...arc(.72).reverse()]));
+      const r = p.t * .4, sens = { n: -90, s: 90, e: 0 }[p.a] || 0, arc = z => Array.from({ length: 11 }, (_, q) => { const a = (sens - 52 + q * 10.4) * Math.PI / 180; return [p.x + r * Math.cos(a), p.y + r * Math.sin(a), z]; });
+      const assise = aplat(.44, { class: 'mq-assise' }, svg('circle', { cx: p.x, cy: p.y, r })), dossier = svg('g', { class: 'mq-dos' }, face('', [...arc(.6), ...arc(.84).reverse()]));
       const n = svg('g', { class: 'mq-place' }, ...(o.mini ? [assise] : p.a === 'n' ? [dossier, assise] : [assise, dossier]));
       sieges[i] = n; return n;
     };
@@ -166,7 +176,7 @@
       else { const xs = [...new Set(lieux.map(p => p.x))].sort((a, b) => a - b); xs.forEach((x, r) => { if (T[r]) g.push(table(...T[r])); pose(p => p.x === x); }); }
     }
     if (roles.projecteur) {
-      const x = Math.min(L * .55, 3.4), z = HAUT - .3, r = roles.projecteur, y = cy;
+      const x = Math.min(L * .3, 2.4), z = HAUT - .3, r = roles.projecteur, y = cy;
       haut.push(face('mq-faisceau', [[x, y, z + .1], [.04, y - le / 2, zb + he], [.04, y - le / 2, zb], [.04, y + le / 2, zb], [.04, y + le / 2, zb + he]]), app(r, [x + .2, y, HAUT], prise(x + .2, y, z), ligne('mq-fil', [x + .2, y, z + .2], [x + .2, y, HAUT]), ...boite(x, y - .22, z, .44, .44, .16)));
     }
     // cotes, le long des deux bords avant
@@ -189,7 +199,7 @@
       nomme(n, mics, () => P(p[0] * L, p[1] * W, zMic + .1));
       const pose = () => {
         const x = p[0] * L, y = p[1] * W, z = zones[i];
-        n.replaceChildren(...(surTable ? [disque('mq-h', x, y, zMic, .12)] : [ligne('mq-fil', [x, y, 0], [x, y, zMic]), disque('mq-coeur', x, y, 0, .07), ...boite(x - .3, y - .3, zMic, .6, .6, .05)]), prise(x, y, zMic));
+        n.replaceChildren(...(surTable ? [disque('mq-h', x, y, zMic, .12)] : [ligne('mq-fil', [x, y, aplomb(x, y)], [x, y, zMic]), disque('mq-coeur', x, y, aplomb(x, y), .07), ...boite(x - .3, y - .3, zMic, .6, .6, .05)]), prise(x, y, zMic));
         if (z) for (const [a, v] of Object.entries(zone.r ? { cx: x, cy: y, r: zone.r } : { x: x - zone.c / 2, y: y - zone.c / 2, width: zone.c, height: zone.c })) z.setAttribute(a, v);
       };
       const va = (x, y) => { p[0] = Math.round(Math.min(.98, Math.max(.02, x)) * 1000) / 1000; p[1] = Math.round(Math.min(.97, Math.max(.03, y)) * 1000) / 1000; pose(); compte(); bulle.hidden = true; };
@@ -223,10 +233,10 @@
       return { octets: atob(c.toDataURL('image/jpeg', .9).split(',')[1]), w: c.width, h: c.height };
     } finally { boite.remove(); }
   }
-  const rolesDuPlan = lignes => { const roles = {}; for (const l of lignes) for (const f of l.roles) roles[f] = { qte: (roles[f] && !l.place ? roles[f].qte : 0) + l.qte, place: l.place, id: l.id || (roles[f] || {}).id, nom: l.nom, ouvre: l.ouvre }; return roles; };
+  const rolesDuPlan = lignes => { const roles = {}; for (const l of lignes) for (const f of l.roles) roles[f] = { qte: (roles[f] && !l.place ? roles[f].qte : 0) + l.qte, place: l.place, id: l.id || (roles[f] || {}).id, nom: l.nom, ouvre: l.ouvre, pouces: l.pouces }; return roles; };
   let vue = 'micros';   // zone affichée, gardée d'une salle à l'autre
   /** Plan complet : choix de la zone, dessin, places couvertes, légende. lignes : matériel de la salle ; mic : positions choisies ; onMic(positions ou null). */
-  function schema(D, m, longueur, largeur, lignes, { mic = null, onMic, neuf = 'À installer' } = {}) {
+  function schema(D, m, longueur, largeur, lignes, { mic = null, onMic, neuf = 'À installer', pouces = 0 } = {}) {
     const roles = rolesDuPlan(lignes), box = h('div', { class: 'mp-bloc' });
     const C = D.couverture, conf = m.reponses.type === 'conf', aCam = [roles.camera, roles.visio].some(r => r && (C.cameras[r.id] || {}).a), aMic = !conf && ((roles.micros && C.micros[roles.micros.id]) || (!roles.micros && roles.visio && (C.cameras[roles.visio.id] || {}).m));
     const dessine = () => {
@@ -238,7 +248,7 @@
 const conseil = !reste ? '' : b.vue === 'camera' ? 'Reculer la table ou ajouter une caméra.' : roles.micros ? 'Déplacez les micros, ou ajoutez-en un.' : 'Ajouter des micros au plafond ou sur la table.';
         dit.replaceChildren(h('strong', null, b.ok + ' / ' + b.total), h('span', null, 'places ' + verbe, h('small', null, conseil || (b.portee ? 'Portée annoncée : ' + b.portee.replace('.', ',') : 'Champ annoncé par le constructeur'))));
       };
-      const s = plan(m, longueur, largeur, roles, { vue: v, couv: C, mic, onBilan, onMic: onMic && (p => { mic = p; onMic(p); retour.hidden = false; }) });
+      const s = plan(m, longueur, largeur, roles, { vue: v, couv: C, pouces, mic, onBilan, onMic: onMic && (p => { mic = p; onMic(p); retour.hidden = false; }) });
       const retour = h('button', { type: 'button', class: 'mp-retour', hidden: !(mic && roles.micros && mic.length === roles.micros.qte), onclick: () => { mic = null; onMic(null); dessine(); } }, 'Replacer automatiquement');
       box.replaceChildren(...[
         aCam && aMic ? h('div', { class: 'mp-vues', role: 'group', 'aria-label': 'Zone affichée' }, [['micros', 'Micros'], ['camera', 'Caméra']].map(([x, t]) => h('button', { type: 'button', 'aria-pressed': String(x === v), onclick: () => { vue = x; dessine(); box.querySelector('[aria-pressed="true"]').focus(); } }, t))) : null,
@@ -287,7 +297,7 @@ const conseil = !reste ? '' : b.vue === 'camera' ? 'Reculer la table ou ajouter 
       const r = await A.proposer(Object.assign({ longueur: e.longueur, largeur: e.largeur, type_affichage: pouces > (m.ecran_max || D.ecran_max) ? 'projecteur' : 'ecran' }, m.reponses), couvre);
       const x = await P.modele(r.dossier, r.hash, m.titre, garde);
       if (n !== tour) return;   // une saisie plus récente est en cours
-      dessin.replaceChildren(schema(D, m, e.longueur, e.largeur, x.lignes.map(l => Object.assign({}, l, l.id ? { ouvre: () => P.fiche(l.id) } : {})), { mic: e.mic, onMic: p => { e.mic = p; } }));
+      dessin.replaceChildren(schema(D, m, e.longueur, e.largeur, x.lignes.map(l => Object.assign({}, l, l.id ? { ouvre: () => P.fiche(l.id) } : {})), { mic: e.mic, pouces, onMic: p => { e.mic = p; } }));
       const ligne = l => h('li', { class: 'mod-item' + (l.place ? ' is-place' : '') }, l.tile, h('div', { class: 'mod-item__t' }, h('span', { class: 'mod-item__r' }, l.titre),
         l.id ? h('button', { type: 'button', class: 'pj-card__open mod-item__n', onclick: () => P.fiche(l.id) }, (l.qte > 1 ? l.qte + ' × ' : '') + l.nom) : h('span', { class: 'mod-item__n' }, l.nom),
         l.pourquoi ? h('span', { class: 'mod-item__w' }, l.pourquoi) : null));

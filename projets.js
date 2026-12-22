@@ -959,7 +959,7 @@
   const modeleDe = (D, s) => { const t = D.modeles.filter(y => y.plan === 'table'), g = GENRES.find(y => y[0] === s.genre); return s.genre === 'reunion' || s.genre === 'u' ? t.find(y => y.places >= s.jauge) || t[t.length - 1] : D.modeles.find(y => y.id === g[2]) || t[2]; };
   const formeDe = (D, s) => { const m = modeleDe(D, s); return { plan: s.genre === 'u' ? 'u' : m.plan, places: s.jauge, reponses: m.reponses }; };
   /** Lignes du matériel, avec leurs fonctions, pour le plan. */
-  const lignesPlan = (l, ctx) => l.filter(r => r.nom.trim()).map(r => { const v = vue(r); return { nom: r.nom, qte: v.qte, id: v.id, roles: v.roles, place: v.existant, ouvre: ctx && (() => sheet(ctx, r)) }; });
+  const lignesPlan = (l, ctx) => l.filter(r => r.nom.trim()).map(r => { const v = vue(r); return { nom: r.nom, qte: v.qte, id: v.id, roles: v.roles, place: v.existant, pouces: Number((String(r.taille || '').match(/× (\d+)|^min (\d+)/) || []).slice(1).find(Boolean)) || 0, ouvre: ctx && (() => sheet(ctx, r)) }; });
 
   /* ---------- page Besoin : des questions, pas de matériel ---------- */
   function salle(ctx) {
@@ -1062,7 +1062,7 @@
     (async () => {
       const M = await A.loadModeles(), D = await M.load(), s = pieceDe(p, D);
       if (s.genre === 'autre') { box.remove(); return; }
-      box.append(M.schema(D, formeDe(D, s), s.longueur, s.largeur, lignesPlan(p.materiel, ctx), { neuf: 'À installer', mic: s.mic, onMic: v => { s.mic = v; p.piece = pieceTexte(s, s.auto || !p.reco); ctx.changed(); } }));
+      box.append(M.schema(D, formeDe(D, s), s.longueur, s.largeur, lignesPlan(p.materiel, ctx), { neuf: 'À installer', pouces: s.diag, mic: s.mic, onMic: v => { s.mic = v; p.piece = pieceTexte(s, s.auto || !p.reco); ctx.changed(); } }));
     })().catch(err => { console.error('[Assistant AV] plan :', err); box.remove(); });
     return box;
   }
@@ -1247,7 +1247,7 @@
   /** Plan de la salle en image, sur fond blanc, pour le PDF. */
   async function planImage(p) {
     const M = await A.loadModeles(), D = await M.load(), s = pieceDe(p, D);
-    return s.genre === 'autre' ? null : M.image(formeDe(D, s), s.longueur, s.largeur, M.rolesDuPlan(lignesPlan(p.materiel)), { mic: s.mic, couv: D.couverture });
+    return s.genre === 'autre' ? null : M.image(formeDe(D, s), s.longueur, s.largeur, M.rolesDuPlan(lignesPlan(p.materiel)), { mic: s.mic, couv: D.couverture, pouces: s.diag });
   }
   async function exportPdf(p, client) {
     p = E.visible(p);

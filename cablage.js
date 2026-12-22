@@ -49,6 +49,10 @@
     // ordre : chacun en face de ce à quoi il est relié
     const rangs = () => cols.forEach(l => l.forEach((n, i) => { n.o = (i + .5) / l.length; })); rangs();
     for (let t = 0; t < 6; t++) { for (const l of t % 2 ? cols.slice().reverse() : cols) { l.forEach(n => { const v = n.liens.map(x => x.a === n ? x.b : x.a).filter(o => o.c !== n.c); n.w = v.length ? v.reduce((s, o) => s + o.o, 0) / v.length : n.o; }); l.sort((a, b) => a.w - b.w); } rangs(); }
+    // puis on échange deux voisins chaque fois que cela évite des croisements
+    const traits = noeuds.flatMap(n => n.liens.filter(l => l.a === n && Math.abs(l.a.c - l.b.c) === 1).map(l => l.a.c < l.b.c ? [l.a, l.b] : [l.b, l.a]));
+    const croise = () => { const at = n => cols[n.c].indexOf(n); let t = 0; traits.forEach(([a, b], i) => { for (const [c, d] of traits.slice(i + 1)) if (a.c === c.c && (at(a) - at(c)) * (at(b) - at(d)) < 0) t++; }); return t; };
+    for (let t = 0, n = croise(), mieux = true; mieux && n && t < 5; t++) { mieux = false; for (const l of cols) for (let i = 0; i + 1 < l.length; i++) { [l[i], l[i + 1]] = [l[i + 1], l[i]]; const m = croise(); if (m < n) { n = m; mieux = true; } else [l[i], l[i + 1]] = [l[i + 1], l[i]]; } }
     return cols;
   }
 
@@ -89,7 +93,7 @@
     function place() {
       const dispo = cadre.clientWidth - 48; if (dispo <= 0) return;
       // couloirs : montées des câbles, puis place pour leurs noms
-      for (const B of blocs) B.couloir = B.cols.map((_, c) => { const l = B.liens.filter(x => Math.min(x.a.c, x.b.c) === c), entre = l.filter(x => x.a.c !== x.b.c), boucle = l.filter(x => x.a.c === x.b.c); return { entre, boucle, w: l.length ? 34 + l.length * LANE + Math.max(...l.map(x => x.el.firstChild.offsetWidth + 16)) : c === B.cols.length - 1 ? 0 : 24 }; });
+      for (const B of blocs) B.couloir = B.cols.map((_, c) => { const l = B.liens.filter(x => Math.min(x.a.c, x.b.c) === c), entre = l.filter(x => x.a.c !== x.b.c), boucle = l.filter(x => x.a.c === x.b.c); return { entre, boucle, noms: boucle.length ? Math.max(...boucle.map(x => x.el.firstChild.offsetWidth)) + 4 : 0, w: l.length ? 34 + l.length * LANE + (boucle.length ? Math.max(...boucle.map(x => x.el.firstChild.offsetWidth)) + 4 : 0) + (entre.length ? Math.max(...entre.map(x => x.el.firstChild.offsetWidth + 16)) : 0) : c === B.cols.length - 1 ? 0 : 24 }; });
       const nw = Math.max(134, Math.min(230, ...blocs.map(B => Math.floor((dispo - B.couloir.reduce((s, x) => s + x.w, 0)) / B.cols.length))));
       toile.classList.toggle('is-serre', nw < 175);
       let large = 0, y0 = 0;
@@ -114,13 +118,15 @@
         n.el.style.height = n.h + 'px'; n.el.style.transform = `translate(${cols[n.c].x}px, ${n.y}px)`;
         for (const cote of ['G', 'D']) { const l = n[cote], y = z => { const q = z.a === n ? z.b : z.a; return q.y + q.h / 2; }; l.sort((a, b) => y(a) - y(b)); l.forEach((z, i) => { z[z.a === n ? 'ya' : 'yb'] = n.y + n.h / 2 + (i - (l.length - 1) / 2) * PAS; }); }
       }
-      couloir.forEach(({ entre, boucle }, c) => {
+      couloir.forEach(({ entre, boucle, noms }, c) => {
         const x0 = cols[c].x + nw, x1 = cols[c + 1] ? cols[c + 1].x : 0, sw = cols[c + 1] && cols[c + 1].some(n => n.sw) && !cols[c].some(n => n.sw);   // vers le switch : les noms restent près des appareils
         const bouts = l => l.a.c === c ? [l.ya, l.yb] : [l.yb, l.ya];
         // montées : celles qui descendent et celles qui montent se rangent sans se croiser
         const bas = entre.filter(l => bouts(l)[1] > bouts(l)[0]).sort((a, b) => bouts(b)[0] - bouts(a)[0]), up = entre.filter(l => bouts(l)[1] <= bouts(l)[0]).sort((a, b) => bouts(a)[0] - bouts(b)[0]), tri = bas.concat(up);
+        // deux câbles à la même hauteur dans le couloir se confondraient : l'un des deux se décale
+        for (const l of tri) for (const z of tri) if (l !== z && Math.abs(bouts(l)[1] - bouts(z)[0]) < 5 && Math.abs(bouts(l)[1] - bouts(l)[0]) > 5) l[l.a.c === c ? 'yb' : 'ya'] += 9;
         tri.forEach((l, i) => {
-          const [y0, y1] = bouts(l), m = sw ? x1 - 22 - (tri.length - 1 - i) * LANE : x0 + 22 + (boucle.length + i) * LANE, r = Math.min(12, Math.abs(y1 - y0) / 2), s = Math.sign(y1 - y0);
+          const [y0, y1] = bouts(l), m = sw ? x1 - 22 - (tri.length - 1 - i) * LANE : x0 + 22 + boucle.length * LANE + noms + i * LANE, r = Math.min(12, Math.abs(y1 - y0) / 2), s = Math.sign(y1 - y0);
           l.trace(r < 1 ? `M${x0} ${y0}H${x1}` : `M${x0} ${y0}H${m - r}Q${m} ${y0} ${m} ${y0 + s * r}V${y1 - s * r}Q${m} ${y1} ${m + r} ${y1}H${x1}`, [x0, y0], [x1 - 8, y1]);
           const w = l.el.offsetWidth; l.el.style.transform = `translate(${sw ? x0 + 12 : x1 - w - 12}px, ${(sw ? y0 : y1) - l.el.offsetHeight + 1}px)`;
         });
@@ -131,7 +137,7 @@
           // nom : sur la montée, à l'endroit le plus dégagé
           let best = (y0 + y1) / 2, loin = -1;
           for (let y = y0 + 12; y <= y1 - 12; y += 4) { const d = Math.min(40, ...poses.map(z => Math.abs(z - y))); if (d > loin || (d === loin && Math.abs(y - (y0 + y1) / 2) < Math.abs(best - (y0 + y1) / 2))) { loin = d; best = y; } }
-          poses.push(best); l.el.style.transform = `translate(${m - 6}px, ${best - l.el.offsetHeight / 2}px)`;
+          poses.push(best); l.el.classList.add('cb-e--boucle'); l.el.style.transform = `translate(${x0 + 14 + (boucle.length - 1) * LANE + 10}px, ${best - l.el.offsetHeight / 2}px)`;
         });
       });
       return [x, haut];
@@ -153,13 +159,15 @@
       el.place();
       const T = el.querySelector('.cb-toile'), R = T.getBoundingClientRect(), rel = n => { const b = n.getBoundingClientRect(); return { x: b.left - R.left, y: b.top - R.top, w: b.width, h: b.height }; };
       const coul = { image: '#33424c', reseau: '#1c71a5', audio: '#18754a', usb: '#95600a', autre: '#5b6871' }, coupe = (t, w, s) => { let x = t; while (x.length > 3 && x.length * s * .55 > w) x = x.slice(0, -1); return x === t ? t : x.trim() + '…'; };
+      /** Nom sur deux lignes au plus. */
+      const deux = (t, w) => { const mots = t.split(' '), l = ['']; for (const m of mots) { const s = (l[l.length - 1] + ' ' + m).trim(); if (s.length * 12 * .56 <= w || !l[l.length - 1] || l.length === 2) l[l.length - 1] = s; else l.push(m); } return l.map(x => coupe(x, w, 12)); };
       const nature = z => [...z.classList].find(k => /^cb-l--/.test(k)).slice(6);
       const paths = [...T.querySelectorAll('path.cb-l')].map(z => {
         const pts = []; let x = 0, y = 0;
         for (const c of z.getAttribute('d').match(/[MHVQ][^MHVQ]*/g)) { const v = c.slice(1).trim().split(/[ ,]+/).map(Number); if (c[0] === 'M') [x, y] = v; else if (c[0] === 'H') x = v[0]; else if (c[0] === 'V') y = v[0]; else { pts.push([v[0], v[1]]); [x, y] = [v[2], v[3]]; } pts.push([x, y]); }
         return { pts, color: coul[nature(z)] };
       });
-      const boxes = [...T.querySelectorAll('.cb-n')].map(n => { const b = rel(n); return Object.assign(b, { title: coupe(n.querySelector('b').textContent, b.w - 18, 12), sub: coupe((n.querySelector('.cb-n__c') || n.querySelector('small')).textContent, b.w - 18, 10.5) }); });
+      const boxes = [...T.querySelectorAll('.cb-n')].map(n => { const b = rel(n); return Object.assign(b, { lignes: deux(n.querySelector('b').textContent, b.w - 20), sub: n.querySelector('.cb-n__c') ? coupe(n.querySelector('.cb-n__c').textContent, b.w - 18, 10.5) : '' }); });
       const textes = [...T.querySelectorAll('.cb-e span')].map(n => Object.assign(rel(n), { text: n.textContent })), H = T.offsetHeight;
       return { W: Math.max(T.offsetWidth, 620), H: H + 44, zones: [], boxes, paths, textes, legend: [...new Set([...T.querySelectorAll('path.cb-l')].map(nature))].map((k, i) => ({ x: i * 110, y: H + 30, color: coul[k], label: TYPES.find(t => t[0] === k)[1] })) };
     } finally { boite.remove(); }
