@@ -83,12 +83,13 @@
     }
     for (const l of liens) {
       const p1 = cls => { const x = document.createElementNS(NS, 'path'); x.setAttribute('class', cls); svg.append(x); return x; };
-      l.gaine = p1('cb-g'); l.path = p1('cb-l cb-l--' + l.type); l.flux = p1('cb-i'); l.flux.setAttribute('pathLength', '100'); l.prises = [0, 1].map(() => { const r = document.createElementNS(NS, 'rect'); r.setAttribute('class', 'cb-p cb-l--' + l.type); r.setAttribute('width', 8); r.setAttribute('height', 10); r.setAttribute('rx', 2); svg.append(r); return r; });
-      l.trace = (d, a, b) => { for (const x of [l.gaine, l.path, l.flux]) x.setAttribute('d', d); [a, b].forEach(([x, y], i) => { l.prises[i].setAttribute('x', x); l.prises[i].setAttribute('y', y - 5); }); };
+      l.gaine = p1('cb-g'); l.path = p1('cb-l cb-l--' + l.type); l.zone = p1('cb-z'); l.flux = p1('cb-i'); l.flux.setAttribute('pathLength', '100'); l.prises = [0, 1].map(() => { const r = document.createElementNS(NS, 'rect'); r.setAttribute('class', 'cb-p cb-l--' + l.type); r.setAttribute('width', 8); r.setAttribute('height', 10); r.setAttribute('rx', 2); svg.append(r); return r; });
+      l.trace = (d, a, b) => { for (const x of [l.gaine, l.path, l.zone, l.flux]) x.setAttribute('d', d); [a, b].forEach(([x, y], i) => { l.prises[i].setAttribute('x', x); l.prises[i].setAttribute('y', y - 5); }); };
       l.el = h('button', { type: 'button', class: 'cb-e', title: l.long || l.texte, 'aria-label': 'Modifier : ' + l.a.nom + ' vers ' + l.b.nom + ', ' + (l.long || l.texte), onclick: () => o.ouvrir(l.kind, l.row) }, h('span', null, l.texte));
       toile.append(l.el);
       const vif = on => { for (const x of [l.path, l.flux, l.el, l.a.el, l.b.el]) x.classList.toggle('is-vif', on); };
       for (const [e, v] of [['pointerenter', true], ['pointerleave', false], ['focus', true], ['blur', false]]) l.el.addEventListener(e, () => vif(v));
+      l.zone.addEventListener('pointerenter', () => vif(true)); l.zone.addEventListener('pointerleave', () => vif(false)); l.zone.addEventListener('click', () => l.el.click());
     }
     function place() {
       const dispo = cadre.clientWidth - 48; if (dispo <= 0) return;

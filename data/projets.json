@@ -20,17 +20,17 @@
     {"label": "Garantie", "motif": "[Gg]arantie"}
   ],
   "fonctions": [
-    {"id": "ecran", "label": "Écran", "familles": ["ecran", "ecran-interactif", "led-tout-en-un", "led-caisson"], "aussi": ["neat-neat-board-32", "neat-neat-board-50", "neat-neat-board-pro", "yealink-meetingboard-pro-65", "yealink-meetingboard-pro-86", "yealink-meetingboard-c-65-75", "dten-d7x-55-75", "dten-d7x-dual"], "seuils": {"unite": "pouce", "valeurs": [65, 75, 86, 98], "label": "{v} pouces ou plus"}, "mots": "[ée]crans?|moniteurs?"},
-    {"id": "projecteur", "label": "Vidéoprojecteur", "familles": ["videoprojecteur"], "seuils": {"unite": "lumen", "valeurs": [5000, 8000, 12000], "label": "{v} lumens ou plus"}, "mots": "vid[ée]o ?-?projecteurs?|projecteurs?"},
+    {"id": "ecran", "label": "Écran", "familles": ["ecran", "ecran-interactif", "led-tout-en-un", "led-caisson"], "aussi": ["neat-neat-board-32", "neat-neat-board-50", "neat-neat-board-pro", "yealink-meetingboard-pro-65", "yealink-meetingboard-pro-86", "yealink-meetingboard-c-65-75", "dten-d7x-55-75", "dten-d7x-dual"], "seuils": {"unite": "pouce", "valeurs": [65, 75, 86, 98], "label": "{v} pouces ou plus"}, "mots": "[ée]crants?|[ée]crans?(?! (de projection|motoris))|t[ée]l[ée](viseurs?|visions?|s)?|TV|moniteurs?"},
+    {"id": "projecteur", "label": "Vidéoprojecteur", "familles": ["videoprojecteur"], "seuils": {"unite": "lumen", "valeurs": [5000, 8000, 12000], "label": "{v} lumens ou plus"}, "mots": "vid[ée]o ?-?projecteurs?|vid[ée]oproj|projecteurs?|VP"},
     {"id": "visio", "label": "Visioconférence", "familles": ["visio"], "sauf": ["yealink-mcore-4", "yealink-mtouch-plus", "yealink-avhub"], "mots": "barres? (de )?visio\\w*|syst[èe]mes? (de )?visio\\w*|visio(conf[ée]rences?)?"},
     {"id": "camera", "label": "Caméra", "familles": ["camera-usb", "camera-ptz"], "sauf": ["panasonic-aw-rp60"], "mots": "cam[ée]ras?"},
     {"id": "micros", "label": "Micros", "familles": ["micro-conference", "micro-hf"], "accessoires": ["shure-a900-r-gm", "shure-ua844-swb", "shure-ua874"], "mots": "micros?|microphones?"},
     {"id": "dsp", "label": "Traitement audio", "familles": ["dsp"], "sauf": ["biamp-tesira-ex-ubt", "biamp-tesira-connect-tc5", "shure-aniusb-matrix"], "mots": "DSP|processeurs? audio"},
     {"id": "ampli", "label": "Amplificateur", "familles": ["ampli"], "mots": "amplis?|amplificateurs?"},
-    {"id": "enceintes", "label": "Enceintes", "familles": ["enceinte", "enceinte-ip"], "aussi": ["sonos-era-300"], "mots": "enceintes?|haut-parleurs?"},
+    {"id": "enceintes", "label": "Enceintes", "familles": ["enceinte", "enceinte-ip"], "aussi": ["sonos-era-300"], "mots": "enceintes?|haut-?parleurs?|HP"},
     {"id": "partage", "label": "Partage d'écran", "familles": ["presentation-sans-fil"], "mots": "partage (d'[ée]crans?|sans[ -]fil)|pr[ée]sentation sans[ -]fil"},
     {"id": "regie", "label": "Captation", "familles": ["regie-captation"]},
-    {"id": "switch", "label": "Switch réseau", "familles": ["switch-reseau"], "seuils": {"unite": "port_poe", "valeurs": [8, 24, 48], "label": "{v} ports PoE ou plus"}, "mots": "switch(s|es)?"},
+    {"id": "switch", "label": "Switch réseau", "familles": ["switch-reseau"], "seuils": {"unite": "port_poe", "valeurs": [8, 24, 48], "label": "{v} ports PoE ou plus"}, "mots": "switch(s|es)?|commutateurs? r[ée]seau"},
     {"id": "reservation", "label": "Réservation de salle", "familles": ["gestion-salle"], "sauf": ["roomz-sensors", "yealink-yps20", "yealink-roomsensor"], "mots": "panneaux? de r[ée]servation"},
     {"id": "controleur", "label": "Contrôleur d'image", "familles": ["led-controleur", "processeur-mur"]},
     {"id": "distribution", "label": "Distribution d'image", "familles": ["av-ip", "commutateur-video"]}
@@ -229,6 +229,7 @@
   "raccordements": [
     {"de": ["micro-conference"], "vers": ["dsp"], "marque": "Biamp", "poe_out": true, "cable": "Cat 6 (PoE du processeur)"},
     {"de": ["camera-usb"], "vers": ["visio"], "cable": "USB"},
+    {"de": ["camera-ptz"], "produits_de": ["yealink-uvc86", "aver-tr535", "aver-ptz211", "panasonic-aw-ue50", "panasonic-aw-ue20", "panasonic-aw-ue4"], "vers": ["visio"], "cable": "USB", "note": "Prolongateur à prévoir au-delà de 5 m"},
     {"de": ["dsp"], "vers": ["visio"], "cable": "USB", "sauf_vers": ["neat-neat-bar-byod", "biamp-parle-vbc-2500a", "biamp-parle-vbc-2800", "biamp-parle-cbc-2500", "huddly-c1", "huddly-c1-crew", "vaddio-venture-videobar", "aver-vb150", "aver-vb342-pro"]},
     {"de": ["dsp"], "vers": ["presentation-sans-fil"], "produits_vers": ["barco-clickshare-cx-20-cx-30-gen-2", "barco-clickshare-cx-50-gen-2"], "si_produits": ["neat-neat-bar-byod", "biamp-parle-vbc-2500a", "biamp-parle-vbc-2800", "biamp-parle-cbc-2500", "huddly-c1", "huddly-c1-crew", "vaddio-venture-videobar", "aver-vb150", "aver-vb342-pro"], "cable": "USB", "note": "Le son des micros, pour le portable"},
     {"externe": "Ordinateur du participant", "vers": ["dsp"], "si_produits": ["neat-neat-bar-byod", "biamp-parle-vbc-2500a", "biamp-parle-vbc-2800", "biamp-parle-cbc-2500", "huddly-c1", "huddly-c1-crew", "vaddio-venture-videobar", "aver-vb150", "aver-vb342-pro"], "sauf_familles": ["presentation-sans-fil"], "cable": "USB", "note": "Le son des micros de la salle"},
@@ -246,8 +247,12 @@
     {"externe": "Ordinateur du présentateur", "vers": ["dsp"], "sauf_produits": ["yealink-ap08"], "sauf_familles": ["visio"], "cable": "USB ou jack (son)", "note": "Le son des vidéos"},
     {"externe": "Ordinateur du présentateur", "vers": ["ampli"], "produits_vers": ["cloud-serie-mpa", "dynacord-u120-1m"], "sauf_familles": ["visio", "dsp"], "cable": "Jack vers entrée ligne (son)", "note": "Le son des vidéos"},
     {"externe": "Ordinateur du présentateur", "vers": ["ecran", "videoprojecteur", "ecran-interactif", "led-tout-en-un"], "sauf": ["visio", "presentation-sans-fil", "lecteur-media", "commutateur-video", "processeur-mur", "av-ip"], "sauf_produits": ["pixelhue-s16", "arec-ls-410"], "cable": "HDMI", "note": "Prolongateur à prévoir si l'écran est loin"},
-    {"de": ["micro-hf"], "vers": ["dsp"], "cable": "XLR"},
-    {"de": ["micro-hf"], "vers": ["ampli"], "produits_vers": ["cloud-serie-mpa", "dynacord-u120-1m"], "sauf": ["dsp"], "cable": "Audio (XLR)", "note": "Sur une entrée micro de l'ampli-mélangeur", "source": "https://cloud.co.uk/uploads/2022/01/MPA Series_Datasheet_v3_EN.pdf"},
+    {"de": ["micro-hf"], "produits_de": ["shure-ua844-swb"], "vers": ["micro-hf"], "produits_vers": ["shure-slxd", "shure-slxd-plus"], "cable": "Coaxial BNC", "note": "Le signal des antennes, réparti entre les récepteurs"},
+    {"de": ["micro-hf"], "produits_de": ["shure-ua874"], "vers": ["micro-hf"], "produits_vers": ["shure-ua844-swb"], "cable": "Coaxial BNC", "note": "Alimente aussi l'antenne"},
+    {"de": ["micro-hf"], "produits_de": ["shure-ua874"], "vers": ["micro-hf"], "produits_vers": ["shure-slxd", "shure-slxd-plus"], "sauf_produits": ["shure-ua844-swb"], "cable": "Coaxial BNC"},
+    {"de": ["micro-hf"], "produits_de": ["shure-slxd-plus"], "vers": ["dsp"], "cable": "XLR ou Dante", "note": "En Dante avec la version SLXD4QDAN+"},
+    {"de": ["micro-hf"], "sauf_de": ["shure-ua844-swb", "shure-ua874", "shure-slxd-plus"], "vers": ["dsp"], "cable": "XLR"},
+    {"de": ["micro-hf"], "sauf_de": ["shure-ua844-swb", "shure-ua874"], "vers": ["ampli"], "produits_vers": ["cloud-serie-mpa", "dynacord-u120-1m"], "sauf": ["dsp"], "cable": "Audio (XLR)", "note": "Sur une entrée micro de l'ampli-mélangeur", "source": "https://cloud.co.uk/uploads/2022/01/MPA Series_Datasheet_v3_EN.pdf"},
     {"de": ["interface-audio-reseau"], "vers": ["ampli"], "cable": "Audio ligne"},
     {"de": ["dsp"], "vers": ["ampli"], "hors_reseau": true, "cable": "Audio ligne"},
     {"de": ["ampli"], "vers": ["enceinte"], "cable": "Câble haut-parleur"},
@@ -483,6 +488,10 @@
       ],
       "distributeur": "shure-ua844-swb",
       "par": 4,
+      "canaux": {"shure-slxd-plus": 4},
+      "dante": {"shure-slxd-plus": "SLXD4QDAN+"},
+      "entrees": {"cloud-serie-mpa": 4, "dynacord-u120-1m": 2},
+      "source_entrees": "fiches Cloud MPA et Dynacord U120",
       "source": "Guide de l'audio 2025, p. 204"
     },
     "enceintes_passives": ["bose-freespace-fs4se", "bose-freespace-fs4ce", "bose-designmax-dm5c", "bose-designmax-dm5se", "q-sys-ad-s6t", "q-sys-ad-c6t-zb", "biamp-desono-dx",
@@ -522,7 +531,13 @@
         ]
       }
     ],
+    "par_paire": ["biamp-desono-dx"],
+    "a_preciser": {"barco-g62-w9": "objectif à choisir selon la distance de projection. Vérifier s'il est compris dans l'offre."},
+    "switchs_conseilles": [
+      {"si": ["yealink-cm20"], "switchs": ["yealink-rch40-e2", "yealink-rch80", "yealink-rch240"], "texte": "demande un switch dont l'économie d'énergie (EEE) est désactivée : RCH40 E2, RCH80 ou RCH240. Vérifier ce réglage sur un autre modèle.", "source": "fiche Yealink CM20"}
+    ],
     "teams_rooms": {
+      "sans_son": ["yealink-mvc-s80", "yealink-mvc-s90", "yealink-mvc-s98"], "son_propose": "yealink-cs10-d",
       "systemes": ["yealink-mvc-s40", "yealink-mvc-s50", "yealink-mvc-s80", "yealink-mvc-s90", "yealink-mvc-s98", "yealink-mcore-4"],
       "ecrans": 2, "cameras": 4, "cameras_du_systeme": ["yealink-uvc86", "yealink-smartvision-40", "yealink-smartvision-80"],
       "autonomes": [
@@ -578,7 +593,8 @@
         "si": [
           "biamp-parle-tcm-x",
           "biamp-parle-tcm-1",
-          "biamp-parle-ttm-x"
+          "biamp-parle-ttm-x",
+          "biamp-parle-micros"
         ],
         "un_de": [
           "biamp-tesiraforte-x",

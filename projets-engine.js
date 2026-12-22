@@ -280,7 +280,7 @@
     }
     for (const s of p.switchs) if (s.nom.trim()) resolve(p, s.nom).forEach(r => wired.add(r));
     if (ends.length) for (const r of p.materiel) {
-      if (r.nom.trim() && r.cable !== 'non' && !wired.has(r)) add(options.details ? 'alerte' : 'info', 'cablage', q(r.nom) + ' est dans la liste, mais n\'est relié à rien.');
+      if (r.nom.trim() && r.cable !== 'non' && !wired.has(r)) add(options.details || !existant(r) ? 'alerte' : 'info', 'cablage', q(r.nom) + ' est dans la liste, mais n\'est relié à rien.');
     }
     const portUse = new Map();
     for (const r of p.ports) for (const x of expandPorts(r.port)) {
@@ -341,6 +341,7 @@
   const aliases = r => [r.nom, ...reperes(r)].filter(x => norm(x));
   /** Un appareil est remplacé : ses repères, ses ports et ses liaisons prennent le nouveau nom.
       Rien ne bouge si une autre ligne porte encore l'ancien nom. Renvoie le nombre de branchements mis à jour. */
+  let ficheDe = null;   // fiche d'une ligne du matériel (info), pour reprendre le PoE du nouvel appareil
   function rename(p, row, before, after) {
     if (!norm(before) || !norm(after) || norm(before) === norm(after) || p.materiel.some(r => r !== row && norm(r.nom) === norm(before))) return 0;
     const map = new Map([[norm(before), after]]);
@@ -348,7 +349,7 @@
     row.reperes = reps.join(', ');
     let n = 0;
     const move = (o, k) => { const y = map.get(norm(o[k])); if (y && y !== o[k]) { o[k] = y; if (o.origine === 'reco') o.origine = ''; n++; } };
-    p.ports.forEach(r => move(r, 'materiel'));
+    p.ports.forEach(r => { const k = norm(r.materiel); move(r, 'materiel'); if (norm(r.materiel) !== k && r.origine !== 'auto') { const x = ficheDe && ficheDe(row); if (x && x.reseau != null) r.poe = x.reseau; } });
     p.liaisons.forEach(l => { move(l, 'de'); move(l, 'vers'); });
     return n;
   }
@@ -543,7 +544,7 @@
     }
 
     // Micros et processeurs audio
-    const dsp = of(Object.keys(C.processeurs)), P = x => C.processeurs[x.i.id], hf = of(C.sans_fil.systemes), nHf = sum(hf);
+    const dsp = of(Object.keys(C.processeurs)), P = x => C.processeurs[x.i.id], hf = of(C.sans_fil.systemes), canaux = x => (C.sans_fil.canaux || {})[x.i.id] || 1, nHf = hf.reduce((t, x) => t + canaux(x) * x.q, 0), nRec = sum(hf);   // nHf : micros possibles ; nRec : récepteurs
     const mics = { dante: of(C.micros.dante), avb: of(C.micros.avb) }, kinds = Object.keys(mics).filter(k => mics[k].length), LABEL = { dante: 'Dante', avb: 'AVB' }, total = kinds.reduce((t, k) => t + sum(mics[k]), 0);
     const better = (x, voies, ana) => best(Object.keys(C.processeurs).filter(id => { const c = C.processeurs[id]; return id !== x.i.id && kinds.every(k => c.reseau.includes(k)) && (c.voies || 0) >= voies && (c.analogique || 0) >= ana; }), x.i.marque, id => (C.processeurs[id].voies || 0));
     // aucun processeur ne suffit seul : deux du même au plus, sinon le plus grand, en plusieurs exemplaires
@@ -568,13 +569,17 @@
       }
     }
     const ana = dsp.filter(x => P(x).analogique != null), capA = ana.reduce((t, x) => t + P(x).analogique * x.q, 0);
-    if (nHf && ana.length === dsp.length && ana.length && nHf > capA) {
+    const numerique = C.sans_fil.dante || {}, passe = hf.length > 0 && hf.every(x => numerique[x.i.id]) && dsp.some(x => P(x).reseau.includes('dante'));   // récepteurs vendus aussi en Dante
+    if (nHf > capA && passe) add('info', 'sans-fil', names(hf) + ' : commander la version Dante (' + [...new Set(hf.map(x => numerique[x.i.id]))].join(', ') + '), car ' + names(dsp) + ' n\'a que ' + many(capA, 'entrée analogique', 'entrées analogiques') + '. Source : fiche du récepteur.');
+    else if (nHf && ana.length === dsp.length && ana.length && nHf > capA) {
       const id = dsp.length === 1 ? better(dsp[0], total, nHf) : null;
       add('alerte', 'sans-fil', nHf + ' micros sans fil pour ' + many(capA, 'entrée analogique', 'entrées analogiques') + ' (' + names(dsp) + '). Prendre des récepteurs en version Dante, ou un processeur avec plus d\'entrées. Source : ' + P(dsp[0]).source + '.', id && swapTo(dsp[0], id, false));
     }
-    if (nHf > C.sans_fil.par) {
-      const want = Math.ceil(nHf / C.sans_fil.par), has = of([C.sans_fil.distributeur]);
-      if (sum(has) < want) add('alerte', 'antennes', nHf + ' micros sans fil : il faut ' + many(want, 'distributeur d\'antennes', 'distributeurs d\'antennes') + ' (' + C.sans_fil.par + ' récepteurs chacun). Source : ' + C.sans_fil.source + '.',
+    { const mel = of(Object.keys(C.sans_fil.entrees || {})), n = mel.reduce((t, x) => t + C.sans_fil.entrees[x.i.id] * x.q, 0);
+      if (nHf > n && mel.length && !dsp.length) { const id = Object.keys(C.processeurs).filter(k => (C.processeurs[k].analogique || 0) >= nHf).sort((a, b) => C.processeurs[a].analogique - C.processeurs[b].analogique)[0]; add('erreur', 'melangeur', nHf + ' micros sans fil pour ' + many(n, 'entrée micro', 'entrées micro') + ' (' + names(mel) + '). Il faut un processeur audio avant l\'ampli. Source : ' + C.sans_fil.source_entrees + '.', id && { type: 'ajouter', nom: nom(id), qte: 1 }); } }
+    if (nRec > C.sans_fil.par) {
+      const want = Math.ceil(nRec / C.sans_fil.par), has = of([C.sans_fil.distributeur]);
+      if (sum(has) < want) add('alerte', 'antennes', many(nRec, 'récepteur', 'récepteurs') + ' de micros sans fil : il faut ' + many(want, 'distributeur d\'antennes', 'distributeurs d\'antennes') + ' (' + C.sans_fil.par + ' récepteurs chacun). Source : ' + C.sans_fil.source + '.',
         has.length === 1 ? { type: 'quantite', row: has[0].r, qte: want, auto: true } : has.length ? null : { type: 'ajouter', nom: nom(C.sans_fil.distributeur), qte: want });
     }
 
@@ -605,6 +610,16 @@
       const seuls = rows.filter(x => (T.autonomes || []).concat(T.systemes).includes(x.i.id)), ids = [...new Set(seuls.map(x => x.i.id))];
       if (ids.length > 1 && !ids.includes('yealink-mcore-4')) { const trop = seuls.filter(x => !existant(x.r)).pop(); add('erreur', 'deux-systemes', names(seuls) + ' : chacun est un système de visio complet. Un seul suffit dans la salle.', trop && { type: 'retirer', row: trop.r, nom: trop.r.nom }); }
     }
+    if (T) {
+      const muet = of(T.sans_son || []);
+      if (muet.length && !rows.some(x => ['enceinte', 'enceinte-ip'].includes(x.i.famille) || (existant(x.r) && x.r.fonction === 'enceintes'))) add('alerte', 'sans-son', names(muet) + ' : aucun haut-parleur dans sa fiche. Prévoir des enceintes pour entendre les participants à distance.', { type: 'ajouter', nom: nom(T.son_propose), qte: 2 });
+    }
+    for (const x of of(C.par_paire || [])) add('info', 'paire-' + x.i.id, x.r.nom + ' se vend par paire : ' + many(x.q, 'enceinte', 'enceintes') + ', soit ' + many(Math.ceil(x.q / 2), 'paire', 'paires') + ' à commander.');
+    for (const [id, t] of Object.entries(C.a_preciser || {})) for (const x of of([id])) if (!existant(x.r)) add('alerte', 'preciser-' + id, x.r.nom + ' : ' + t);
+    for (const g of C.switchs_conseilles || []) {
+      const l = of(g.si), sw = rows.filter(x => x.i.sw && x.i.id), autre = sw.filter(x => !g.switchs.includes(x.i.id));
+      if (l.length && sw.length && autre.length === sw.length) add('alerte', 'switch-conseille', names(autre) + ' : ' + names(l) + ' ' + g.texte + ' Source : ' + g.source + '.');
+    }
     for (const a of C.accessoires) {
       const x = of([a.produit])[0], n = sum(of(a.pour));
       if (x && n && x.q !== n) add('alerte', a.produit, x.r.nom + ' : ' + x.q + ' pour ' + many(n, 'appareil', 'appareils') + ' (' + names(of(a.pour)) + ').', { type: 'quantite', row: x.r, qte: n, auto: true });
@@ -630,6 +645,7 @@
   }
   /** Applique une correction proposée par compat. */
   function applyFix(p, fix, info) {
+    ficheDe = info;
     if (fix.type === 'ajouter') { p.materiel.push(create({ materiel: [{ nom: fix.nom, qte: String(fix.qte || 1) }] }).materiel[0]); return; }
     if (fix.type === 'retirer') { p.materiel = p.materiel.filter(x => x !== fix.row); return; }
     const r = fix.row, before = r.nom;
@@ -689,10 +705,12 @@
     if (kind === 'liaisons') { let end = null; heads.forEach((x, i) => { if (cols[i] === 'de' || cols[i] === 'vers') end = cols[i]; else if (!cols[i] && /port/.test(x) && end) cols[i] = end === 'de' ? 'portDe' : 'portVers'; }); }
     const hasHead = used.size >= 2 || (g[0].length <= 2 && used.size >= 1);
     if (!hasHead) ORDER[kind].forEach((f, i) => { cols[i] = f; });
+    const quant = kind === 'besoins' && hasHead ? heads.findIndex((x, i) => !cols[i] && /^(qte|quantite|nombre|nb)/.test(x)) : -1;
     let sum = null; const rows = [];
     for (const line of g.slice(hasHead ? 1 : 0)) {
       const r = Object.fromEntries(SCHEMA[kind].map(c => [c, '']));
       line.forEach((c, i) => { if (cols[i]) r[cols[i]] = c; });
+      if (quant >= 0 && norm(r.exigence) && num(line[quant]) > 1 && !/^\d/.test(r.exigence.trim())) r.exigence = num(line[quant]) + ' × ' + r.exigence;
       if (kind === 'besoins' && !norm(r.solution)) r.solution = '';   // « — » n'est pas une réponse
       if (kind === 'besoins') r.etat = /confirmer/.test(norm(r.etat)) ? 'confirmer' : /ecart/.test(norm(r.etat)) ? 'ecart' : /^valide/.test(norm(r.etat)) && !norm(r.solution) ? 'valide' : '';
       if (kind === 'materiel' && /^total/.test(norm(line.find(c => c) || ''))) { const v = line.map(num).filter(n => n != null); if (v.length) sum = v[v.length - 1]; continue; }
@@ -789,25 +807,44 @@
     }
     return out;
   }
-  /** Type de matériel demandé sans modèle (« 3 écrans 98 pouces ») → { id, qte } ou null. */
+  /** Type de matériel demandé sans modèle (« je voudrais 3 écrans 98 pouces ») → { id, qte } ou null. Seuls des mots de liaison peuvent précéder le type. */
+  const AVANT = new Set(('je j nous on il elle ils le la les l client me vous leur faut faudrait faudra voudrais voudrait voudrions voulons veut veulent veux souhaite souhaitons souhaiterait souhaitent souhaiterais aimerait aimerais besoin a avons ai de d du des un une prevoir fournir installer ajouter mettre remplacer avec pour et aussi egalement si possible grand grande grands gros petit petite petits beau nouveau nouvel nouveaux nouvelle bon x serait est ce c qu que voulez idealement plutot').split(' '));
   function typeDemande(texte, fonctions) {
+    let mieux = null; const t = String(texte || '').trim().replace(/([a-zé]{4,})(\d{2,3})(?!\w)/gi, '$1 $2');
     for (const f of fonctions) {
-      const m = f.mots && texte.trim().match(new RegExp('^(?:(?:il (?:faut|faudrait)|pr[ée]voir|fournir|installer|ajouter|besoin d(?:e |\'))\\s*)?(?:(\\d{1,2}|' + Object.keys(NOMBRES).join('|') + ')\\s*(?:x\\s*)?|(?:des|le|la|les)\\s+)?(?:' + f.mots + ')(?![\\wé])', 'i'));
-      if (m) return { id: f.id, qte: m[1] ? Number(m[1]) || NOMBRES[m[1].toLowerCase()] || 1 : 1 };
+      const m = f.mots && t.match(new RegExp("(?<![\\wéèêàç])(?:" + f.mots + ")(?![a-zéèêàç])", 'i')); if (!m || (mieux && mieux.i <= m.index)) continue;
+      const mots = norm(t.slice(0, m.index)).split(' ').filter(Boolean); if (!mots.every(w => AVANT.has(w) || /^\d{1,2}x?$/.test(w) || NOMBRES[w])) continue;
+      const n = mots.filter(w => /^\d{1,2}x?$/.test(w) || (NOMBRES[w] && NOMBRES[w] > 1)).pop();
+      mieux = { i: m.index, id: f.id, qte: n ? parseInt(n, 10) || NOMBRES[n] : 1, mot: m[0] };
     }
-    return null;
+    return mieux && { id: mieux.id, qte: mieux.qte };
   }
+  /** Mots d'une demande qui portent du sens et que rien n'a encore expliqué : « col de cygne », « 100 V », « Cisco ». */
+  const VIDES = new Set([...AVANT, ...'salle reunion salles compatible compatibles type modele marque pouces pouce ports port lumens lumen zoom optique ptz poe tactile interactif mural murale murales murals sans fil hf main cravate serre tete table plafond suspendu dante avb teams zoom microsoft 4k uhd hdmi usb sdi ndi hdbaset byod led ou au aux en sur dans par qui se pas trop assez bien svp merci minimum moins maximum environ reseau audio video projection ecran ecrans image'.split(' ')]);
+  function compris(texte, o) {
+    const t = String(texte || '').replace(/[\u00a0\u202f]/g, ' '), unites = [...t.matchAll(/(\d[\d ]*(?:[.,]\d+)?)\s*(volts?|v|nits|cd|ohms?|hz|canaux|voies)\b/gi)].map(m => m[1].replace(/ /g, '') + ' ' + m[2]);
+    let reste = t.replace(/\d[\d ]*(?:[.,]\d+)?\s*(?:"|''|”|″|[a-zé²%/]+)?/gi, ' ');
+    for (const f of o.fonctions) if (f.mots) reste = reste.replace(new RegExp("(?<![\\wéèêàç])(?:" + f.mots + ")(?![a-zéèêàç])", 'gi'), ' ');
+    const groupes = []; let g = [];
+    for (const w of reste.split(/[^\wéèêëàâçîïôûù'-]+/)) { const k = norm(w); if (k && !VIDES.has(k) && !k.split(' ').every(y => VIDES.has(y) || y.length < 3)) g.push(w); else if (/^(de|du|d)$/.test(k) && g.length) g.push(w); else if (g.length) { groupes.push(g); g = []; } }
+    if (g.length) groupes.push(g);
+    return unites.concat(groupes.map(x => { while (x.length && AVANT.has(norm(x[x.length - 1]))) x.pop(); return x.join(' '); }).filter(Boolean));
+  }
+  /** Ce que la réponse retenue ne couvre pas, parmi ces mots. */
+  const nonPris = (mots, tout) => { const n = ' ' + norm(tout) + ' '; return mots.filter(m => !norm(m).split(' ').filter(w => w.length > 2 || /\d/.test(w)).every(w => n.includes(w.replace(/s$/, '')))); };
   /** Ce qu'une demande précise : taille, ports, puissance, zoom, caractéristiques, mots qui orientent le choix. */
   const TAILLES = [32, 43, 50, 55, 65, 75, 86, 98];   // tailles d'écran courantes, en pouces
   function precisions(texte, type, filtres) {
-    const t = texte.replace(/[\u00a0\u202f]/g, ' '), n = (re, k = 1) => { const m = t.match(re); return m ? Number(m[k].replace(/ /g, '')) : 0; };
+    const t = texte.replace(/[\u00a0\u202f]/g, ' ').replace(/([a-zé]{4,})(\d{2,3})(?!\w)/gi, '$1 $2'), n = (re, k = 1) => { const m = t.match(re); return m ? Number(m[k].replace(/ /g, '')) : 0; };
     const d = { tactile: /tactile|interactif/i.test(t), mur: /murale?s?\b|en saillie/i.test(t), hf: /sans[ -]fil|\bHF\b|cravate|serre-t[êe]te|micros? main/i.test(t), special: /\bLED\b|vitrine|ultra-?large|21:9|58:9|mur (d'images|vid[ée]o)|e-?paper/i.test(t) };
     if (type === 'ecran') d.pouces = n(/(\d{2,3})\s*(?:"|''|”|″|pouces?|p\b)/i) || n(/\b(3[2-9]|[4-9]\d|10\d|11\d)\b(?!\s*(?:hz|cd|nits|cm|m\b|k\b|ports))/i);
-    if (type === 'switch') { d.ports = n(/(\d{1,2})\s*ports?/i); d.poe = /poe/i.test(t); d.watts = n(/(\d{2,4})\s*W\b/); }
+    { const m = t.match(/(\d{2,3})\s*W\b(?=[^.;]*par port)|poe\s*\+\+[^\d]*(\d{2})?\s*W?/i); d.parPort = m ? Number(m[1] || m[2]) || 60 : 0; }
+    d.suivi = /suivi|suit |autotracking|tracking|qui parle/i.test(t);
+    if (type === 'switch') { d.ports = n(/(\d{1,2})\s*ports?/i); d.poe = /poe/i.test(t); d.watts = d.parPort ? 0 : n(/(\d{2,4})\s*W\b/); }
     if (type === 'projecteur') d.lumens = n(/(\d[\d ]{2,6})\s*(?:lumens?|lm)\b/i);
     if (type === 'camera') d.zoom = n(/(\d{1,2})\s*x\b/i);
     if (d.pouces > 105) d.special = true;   // au-delà, il n'y a que du LED ou une projection
-    d.mots = [/\bptz\b/i, /\bbarre/i].filter(re => re.test(t));
+    d.mots = [/\bptz\b/i, /\bbarre/i, /col de cygne/i].filter(re => re.test(t));
     d.traits = filtres.filter(f => !['Sans fil', 'PoE'].includes(f.label) && !(f.label === 'Tactile') && new RegExp(f.motif, 'i').test(t)).map(f => f.label);
     return d;
   }
@@ -824,7 +861,7 @@
       o : { fonctions, filtres, phrases(id), gout(id) : préférence des règles de proposition, marques : celles déjà dans le projet, visio : un système de visio est déjà là }. */
   function solutions(texte, items, o) {
     const type = typeDemande(texte, o.fonctions); if (!type) return [];
-    const f = o.fonctions.find(x => x.id === type.id), d = precisions(texte, type.id, o.filtres), dit = ' ' + norm(texte) + ' ', cite = [...new Set(items.map(x => x.marque))].filter(m => dit.includes(' ' + norm(m) + ' ')), out = [];
+    const f = o.fonctions.find(x => x.id === type.id), d = precisions(texte, type.id, o.filtres), libres = compris(texte, o), dit = ' ' + norm(texte) + ' ', cite = [...new Set(items.map(x => x.marque))].filter(m => dit.includes(' ' + norm(m) + ' ')), out = [];
     for (const x of items) {
       if (!rolesOf({ id: x.id, famille: x.famille }, o.fonctions).includes(type.id) || accessoire(x.id, o.fonctions)) continue;
       const ph = o.phrases(x.id).concat(x.sub || ''), tout = ph.join(' | '), pourquoi = [], manque = [], max = re => Math.max(0, ...[...tout.matchAll(re)].map(m => Number(m[1].replace(/[ \u00a0\u202f]/g, '')))); let s = o.gout(x.id), taille = 0;
@@ -846,18 +883,27 @@
         const total = (o.ports ? o.ports(x.id) : 0) || x.poe || 0, a = d.poe ? x.poe || 0 : total;
         if (d.ports) { if (a < d.ports) continue; s += 5 - Math.min(5, (a - d.ports) / 6); pourquoi.push(a + ' ports' + (d.poe ? ' PoE' : '')); } else if (d.poe && !x.poe) continue;
         if (d.watts) { if ((x.budget || 0) < d.watts) continue; }
+        if (d.parPort) { const w = (o.parPort ? o.parPort(x.id) : 0) || 0; if (w < d.parPort) continue; pourquoi.push(w + ' W par port'); }
         if (x.budget && (d.poe || d.watts)) pourquoi.push(x.budget + ' W de PoE');
       }
       if (type.id === 'projecteur' && d.lumens) { const v = max(/(\d[\d \u00a0\u202f]*)\s*(?:lumens|lm)\b/gi); if (v && v < d.lumens) continue; if (v) { s += 5 - Math.min(4, (v - d.lumens) / 2000); pourquoi.push(v.toLocaleString('fr-FR') + ' lumens'); } else manque.push('luminosité à vérifier'); }
+      if (type.id === 'enceintes' && /^(ampli|hub)/i.test(x.sub)) continue;
+      if (type.id === 'camera' && d.suivi) { if (/suivi/i.test(tout)) { s += 5; pourquoi.push('Suivi automatique'); } else manque.push('suivi : pas indiqué dans la fiche'); }
       if (type.id === 'camera' && d.zoom) { const v = max(/zoom(?: optique)? (\d+)\s*x/gi); if (v && v < d.zoom) continue; if (v) { s += 4 - Math.min(3, (v - d.zoom) / 4); pourquoi.push('Zoom optique ' + v + 'x'); } else manque.push('zoom à vérifier'); }
       for (const t of d.traits) if (x.traits.includes(t)) { s += 3; pourquoi.push(t); } else { s -= 4; manque.push(t + ' : pas indiqué dans la fiche'); }
-      out.push({ id: x.id, qte: type.qte, taille, pourquoi, manque, s: s - manque.length });
+      const plus = [tout, x.marque, x.modele, x.value].join(' '), ignore = nonPris(libres, plus), can = (o.canaux || {})[x.id] || 1;
+      for (const m of libres) if (!ignore.includes(m)) { s += 4; if (!cite.some(c => norm(c) === norm(m))) pourquoi.push(m.charAt(0).toUpperCase() + m.slice(1)); }
+      if (can > 1 && type.qte > 1) pourquoi.push(can + ' micros par récepteur');
+      if (d.parPort && !d.ports) s -= ((o.ports ? o.ports(x.id) : 0) || 0) / 5;   // à besoin égal, le plus petit switch
+      out.push({ id: x.id, qte: Math.ceil(type.qte / can), taille, pourquoi: [...new Set(pourquoi)], manque, ignore, s: s - manque.length });
     }
     out.sort((a, b) => b.s - a.s);
-    return out.filter(x => x.manque.length <= (out[0] || x).manque.length);   // pas d'autre choix moins bon sur ce qui est demandé
+    return out.filter(x => x.manque.length <= (out[0] || x).manque.length && x.ignore.length <= (out[0] || x).ignore.length);   // pas d'autre choix moins bon sur ce qui est demandé
   }
   /** Ligne demandée par une exigence encore présente. */
-  const demande = (p, r) => !!r.lien && p.besoins.some(b => b.lien === r.lien);
+  /** L'appareil répond-il à la demande qui porte ce lien ? Une ligne peut en porter plusieurs, séparés par une espace. */
+  const lie = (r, lien) => !!lien && String(r.lien || '').split(' ').includes(lien);
+  const demande = (p, r) => !!r.lien && p.besoins.some(b => lie(r, b.lien));
 
   /** Réseau audio connu par les données de compatibilité, même si la fiche ne le cite pas : phrases à ajouter pour les filtres. */
   function reseauAudio(id, C) {
@@ -895,7 +941,7 @@
     }).filter(Boolean);
   }
 
-  const api = { options, solutions, precisions, taillesDe, raisonDe, priseMurale, portErreur, externe: x => EXTERNE.test(norm(x)), reconnaitre, typeDemande, demande, reseauAudio, comparaison, existant, rolesOf, accessoire, explain, suggest, similar, sansRedite, filter, traitsOf, visible, rank, SCHEMA, ETAT, answered, stateOf, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, tailleDe, applyReco, autoCable, compat, verdict, applyFix, adapt, dismiss, rename, orphans, parseTable };
+  const api = { lie, nonPris, compris, options, solutions, precisions, taillesDe, raisonDe, priseMurale, portErreur, externe: x => EXTERNE.test(norm(x)), reconnaitre, typeDemande, demande, reseauAudio, comparaison, existant, rolesOf, accessoire, explain, suggest, similar, sansRedite, filter, traitsOf, visible, rank, SCHEMA, ETAT, answered, stateOf, FOURNI, create, clean, num, euro, qty, linePrice, total, watts, resolve, expandPorts, switchStats, check, tailleDe, applyReco, autoCable, compat, verdict, applyFix, adapt, dismiss, rename, orphans, parseTable };
   if (typeof window !== 'undefined') window.DIAGSAV_PROJETS_ENGINE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

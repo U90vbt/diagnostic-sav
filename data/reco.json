@@ -1306,6 +1306,35 @@
               "qte": "nb_distributeurs",
               "pourquoi": "Une sortie d'antenne par récepteur, au-delà de 4 systèmes."
             }
+          ],
+          "niveaux": [
+            "essentiel"
+          ]
+        },
+        {
+          "si": "type == \"conf\" et nb_hf > 4",
+          "niveaux": [
+            "premium"
+          ],
+          "items": [
+            {
+              "produit": "shure-ua844-swb",
+              "qte": "arrondi_sup(nb_hf / 16)",
+              "pourquoi": "Alimente les antennes déportées et répartit leur signal entre les récepteurs 4 canaux."
+            }
+          ]
+        },
+        {
+          "si": "type == \"conf\" et nb_hf > 16",
+          "niveaux": [
+            "confort"
+          ],
+          "items": [
+            {
+              "produit": "shure-ua844-swb",
+              "qte": "arrondi_sup(nb_hf / 16)",
+              "pourquoi": "Une sortie d'antenne par récepteur 4 canaux."
+            }
           ]
         },
         {
@@ -1316,7 +1345,7 @@
           "items": [
             {
               "produit": "shure-ua874",
-              "qte": "2 * nb_distributeurs",
+              "qte": "2 * arrondi_sup(nb_hf / 16)",
               "pourquoi": "Antennes directives actives déportées, en vue de la scène."
             }
           ]

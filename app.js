@@ -2692,7 +2692,7 @@
         if (it.inclus || !it.product) continue;
         const roles = projets.rolesDe(it.product);
         if (hors.length && roles.length && roles.every(x => hors.includes(x))) { it.voulu = it.voulu || it.qty; it.couvert = true; it.deja = 'Pas dans le besoin'; continue; }
-        const voir = ['ecran', 'projecteur'], here = place.filter(x => !x.accessoire && x.roles.some(y => roles.includes(y) || (x.existant && voir.includes(y) && roles.some(z => voir.includes(z)))));   // un écran gardé remplace aussi le vidéoprojecteur proposé
+        const voir = ['ecran', 'projecteur'], here = place.filter(x => !x.accessoire && x.roles.some(y => roles.includes(y) || ((x.existant || x.demande) && voir.includes(y) && roles.some(z => voir.includes(z)))));   // un écran gardé remplace aussi le vidéoprojecteur proposé
         it.voulu = it.voulu || it.qty; it.couvert = false; it.deja = '';
         if (!here.length) continue;
         const asked = here.filter(x => x.demande);
@@ -3351,7 +3351,8 @@
   let waiting = null;
   /** Passe à la version déjà téléchargée, puis recharge. */
   function applyUpdate() {
-    if (!waiting) { location.reload(); return; }
+    if (!waiting || waiting.state === 'activated' || waiting.state === 'redundant') { location.reload(); return; }   // déjà active : un autre onglet l'a appliquée
+    setTimeout(() => { $('#update-bar').hidden = false; }, 5000);   // pas de réponse : on la propose à nouveau
     navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
     waiting.postMessage('activer');
   }

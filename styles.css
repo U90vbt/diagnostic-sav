@@ -2454,3 +2454,12 @@ button.cb-n:hover, .cb-n.is-vif { background: var(--boite-vif); box-shadow: 0 0 
 .mq-oeil { fill: var(--plein); stroke: var(--app); stroke-width: 1.8; }
 .mq-app.is-emet { --app-plein: #2b7fb0; stroke-width: 2.4; }
 :root[data-theme="light"] .mq-app.is-emet { --app-plein: #7dc1ea; }
+
+.cb-z { stroke: transparent; stroke-width: 18; pointer-events: stroke; cursor: pointer; }
+.cb-i { pointer-events: none; }
+.pj-sheet__head { position: sticky; top: 0; z-index: 2; background: inherit; }
+
+.pj-lu:not(:empty) { display: grid; gap: 12px; justify-items: start; margin-top: 14px; padding: 16px; border: 1px solid var(--scene-bord); border-radius: var(--r-lg); }
+.pj-lu__t { margin: 0; color: var(--text-2); font-size: var(--t-s); }
+.pj-lu__l { display: flex; flex-wrap: wrap; gap: 8px; }
+.pj-prop__non { margin: 6px 0 0; color: var(--sev-moderate); font-size: var(--t-s); }

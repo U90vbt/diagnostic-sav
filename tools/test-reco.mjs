@@ -34,6 +34,8 @@ eq('plus de 7 micros : switch 24 ports', items(conf('table', { jauge: 40 }), 'co
 const q = E.questions(data).find(x => x.id === 'nb_hf');
 eq('sans fil proposé', [20, 100, 300].map(jauge => E.proposal(data, q, { jauge })), [2, 2, 4]);
 eq('nombre demandé seulement pour le sans-fil', ['sans_fil', 'plafond', 'suspendu', 'table'].map(m => E.visibleQuestions(data, { type: 'conf', micro_conf: m }).some(x => x.id === 'nb_hf')), [true, false, false, false]);
+const ant = (nb_hf, n) => items(conf('sans_fil', { jauge: 200, nb_hf }), n).filter(([p]) => /slxd|ua8/.test(p || '')).map(x => x.join(' ')).join(', ');
+for (const [nb, n, v] of [[4, 'essentiel', 'shure-slxd 4'], [6, 'essentiel', 'shure-slxd 6, shure-ua844-swb 2'], [8, 'confort', 'shure-slxd-plus 2'], [20, 'confort', 'shure-slxd-plus 5, shure-ua844-swb 2'], [8, 'premium', 'shure-slxd-plus 2, shure-ua844-swb 1, shure-ua874 2'], [20, 'premium', 'shure-slxd-plus 5, shure-ua844-swb 2, shure-ua874 4']]) eq('antennes, ' + nb + ' micros, ' + n, ant(nb, n), v);
 eq('distance demandée seulement avec une régie', ['non', 'oui'].map(regie => E.visibleQuestions(data, { type: 'conf', regie }).some(x => x.id === 'distance_regie')), [false, true]);
 eq('réunion', mics(reu('plafond', 'libre'), 'confort'), [['shure-mxa920', 1]]);
 eq('réunion Biamp plafond', mics(reu('plafond', 'biamp'), 'confort').filter(x => /tcm|ttm|mxa/.test(x[0])), [['biamp-parle-tcm-x', 2]]);

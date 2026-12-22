@@ -212,5 +212,16 @@ ok('import nettoyé', E.clean({ nom: 'X', id: '<b>', besoins: 'x', materiel: [nu
   ok('processeur inadapté : à remplacer, pas à doubler', e && e.fix.type === 'remplacer' && e.fix.nom === 'pb', e);
   ok('verdict sur un remplaçant', v('pb').length === 0 && v('pa').length === 1, [v('pa'), v('pb')]);
 }
+{   // demandes du client : tournures, plusieurs demandes, mots non reconnus
+  const D = JSON.parse(readFileSync(new URL('../data/projets.json', import.meta.url), 'utf8')), T = t => { const x = E.typeDemande(t, D.fonctions); return x ? x.id + x.qte : ''; };
+  for (const [t, v] of [['je voudrais un écran 86 pouces', 'ecran1'], ['il nous faut 2 VP', 'projecteur2'], ['télé 75 pouces', 'ecran1'], ['TV 65', 'ecran1'], ['ecran78', 'ecran1'], ['écrant 98', 'ecran1'], ['haut-parleurs 100 V', 'enceintes1'], ['écran motorisé', ''], ['les participants voient l\'écran', ''], ['partage d\'écran', 'partage1']]) ok('demande « ' + t + ' »', T(t) === v, T(t));
+  const C = t => E.compris(t, { fonctions: D.fonctions }).join('|');
+  ok('mots qui comptent', ['visio Cisco', 'micro col de cygne', 'je voudrais un écran 86 pouces', 'haut-parleurs 100 V au plafond'].map(C).join(' ; ') === 'Cisco ; col de cygne ;  ; 100 V', ['visio Cisco', 'micro col de cygne', 'je voudrais un écran 86 pouces', 'haut-parleurs 100 V au plafond'].map(C));
+  ok('non pris en compte', E.nonPris(['Cisco', '100 V'], 'Ampli 100 V').join() === 'Cisco');
+  const p = E.create({ nom: 'N', besoins: [{ exigence: 'a', lien: 'x' }, { exigence: 'b', lien: 'y' }], materiel: [{ nom: 'M', lien: 'x y' }, { nom: 'L', lien: 'xy' }] });
+  ok('un appareil pour deux demandes', E.lie(p.materiel[0], 'y') && E.demande(p, p.materiel[0]) && !E.demande(p, p.materiel[1]));
+  const q = E.parseTable('besoins', 'Exigence\tQuantité\nÉcran 65 pouces\t3\n2 micros\t2\nCaméra\t1').rows.map(r => r.exigence).join('|');
+  ok('quantités d\'un tableau joint', q === '3 × Écran 65 pouces|2 micros|Caméra', q);
+}
 console.log(`${n - ko}/${n} tests réussis`);
 process.exit(ko ? 1 : 0);
